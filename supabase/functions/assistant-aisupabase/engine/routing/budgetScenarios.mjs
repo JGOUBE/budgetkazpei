@@ -79,6 +79,11 @@ export function buildBudgetScenarioFollowUp({question="",history=[],language="fr
     let duration=q.match(/^(?:et |mais )?(?:sur|en|pendant|au bout de) (\d{1,3}) (?:mois|mwa)$/)
     let months=duration?Number(duration[1]):/^(?:et |mais )?(?:sur|en|pendant|au bout d) (?:un an|une annee)$/.test(q)?12:null
     if(monthsOK(months))return renderSavingsProjection(saving.monthly,months,kr(language))
+    const yearly=/^(?:et |mais )?(?:sur|en|pendant|au bout d|au bout de) (?:un an|une annee|1 an)$/
+    if(yearly.test(q)||/^(?:et )?(?:ca ferait combien|ca fait combien|combien) (?:sur|en) (?:un an|une annee|1 an|12 mois)$/.test(q))return renderSavingsProjection(saving.monthly,12,kr(language))
+    const revised=q.match(new RegExp("^(?:et si je|finalement je|et si mi) (?:mets|met|economise|economiz) "+a+euros+"(?: de cote| de kote)?(?: par (?:mois|mwa))?$"))
+    if(revised){const monthly=amount(revised[1]);if(positive(monthly))return renderSavingsProjection(monthly,saving.months,kr(language))}
+    return null
   }
   // Older frontend versions did not keep scenario metadata; reparse only the
   // preceding user question with the exact deterministic parser.
