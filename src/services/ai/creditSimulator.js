@@ -16,3 +16,36 @@ export function simulateRepaymentCapacity({income,fixed,essentials,existingCredi
  const stress=income*(1-stressPercent/100)-committed-newPayment-extraMonthlyCost
  return {margin:round(margin),theoreticalCapacity:round(Math.max(0,margin-extraMonthlyCost)),after:round(after),stress:round(stress),creditRatio:round((existingCredit+newPayment)/income*100)}
 }
+
+// A budget ceiling, not a predicted lender rate. Round down to avoid exceeding it.
+export function calculateAffordableRate({principal,months,monthlyInsurance=0,upfrontFees=0,budget,protectStress=true}={}){
+ const capacity=simulateRepaymentCapacity({...budget,newPayment:0})
+ const zero=simulateCredit({principal,months,monthlyInsurance,upfrontFees,annualRate:0})
+ if(!capacity||!zero)return null
+ const ceiling=Math.min(capacity.after,protectStress?capacity.stress:capacity.after)
+ const result={ceiling:round(Math.max(0,ceiling)),maxRate:null,zeroRateFits:zero.monthlyTotal<=ceiling}
+ if(!result.zeroRateFits)return result
+ let lo=0,hi=100
+ for(let i=0;i<60;i++){
+  const mid=(lo+hi)/2
+  if(simulateCredit({principal,months,monthlyInsurance,upfrontFees,annualRate:mid}).monthlyTotal<=ceiling)lo=mid
+  else hi=mid
+ }
+ return {...result,maxRate:Math.floor(lo*100)/100,aboveModelRange:lo>=99.999}
+}
+export function buildCreditBudgetSuggestions(insights={}){
+ const income=insights.budgetInputs?.income
+ const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
+ const items=insights.dataAvailability?.recurringCharges===true&&Array.isArray(insights.recurringCharges)?insights.recurringCharges:[]
+ const rows=items.map(x=>{
+  const raw=x.montant??x.amount
+  const amount=raw==null||raw===""?NaN:Number(raw)
+  const frequency=norm(x.frequency||x.frequence||"")
+  const factor=({monthly:1,mensuel:1,mensuelle:1,annual:1/12,yearly:1/12,annuel:1/12,annuelle:1/12,quarterly:1/3,trimestriel:1/3,weekly:52/12,hebdomadaire:52/12})[frequency]
+  const label=String(x.nom||x.label||"")
+  const category=norm(x.categorie||x.category||x.categoryKey)
+  const credit=/^(credit|credits|emprunt|pret|loan)$/.test(category)||/\b(credit|emprunt|pret immobilier|pret auto|pret personnel)\b/.test(norm(label))
+  return {label,amount:Number.isFinite(amount)&&amount>=0&&factor?round(amount*factor):null,credit}
+ })
+ return {income:finite(income,1,1000000)?income:null,rows,creditEstimate:rows.some(r=>r.credit&&r.amount!==null)?round(rows.filter(r=>r.credit&&r.amount!==null).reduce((s,r)=>s+r.amount,0)):null,fixedEstimate:rows.some(r=>!r.credit&&r.amount!==null)?round(rows.filter(r=>!r.credit&&r.amount!==null).reduce((s,r)=>s+r.amount,0)):null,unknownFrequencyCount:rows.filter(r=>r.amount===null).length,observedExpenses:insights.dataAvailability?.transactions===true&&insights.previousMonth?.expenseTransactionsCount>0?insights.previousMonth.expenses:null}
+}
