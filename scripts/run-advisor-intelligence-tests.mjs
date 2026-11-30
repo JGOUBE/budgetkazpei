@@ -307,3 +307,17 @@ assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 0 mois ?",history:[sa
 assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 121 mois ?",history:[savingsGoal]}),null)
 assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 6 mois ? Et quelles aides CAF ?",history:[savingsGoal]}),null)
 console.log("OK: 84 additional savings goal scenarios and scope checks.")
+
+import { buildGroceryKnowHow } from "../src/services/ai/groceryKnowHow.js"
+for(const language of ["fr","kreol"]){
+ const dates=buildGroceryKnowHow({question:"Quelle est la différence entre la DLC et la DDM ?",language})
+ assert.equal(dates?.source,"local_grocery_knowledge")
+ assert.match(dates.answer,/economie\.gouv\.fr/)
+ assert.ok(buildGroceryKnowHow({question:"Comment profiter des produits à dates courtes ?",language}))
+ assert.ok(buildGroceryKnowHow({question:"Comment optimiser les coupons de réduction ?",language}))
+ assert.ok(buildGroceryKnowHow({question:"C'est quoi la shrinkflation ?",language}))
+}
+assert.equal(buildGroceryKnowHow({question:"DLC et DDM ? Et quelles aides CAF ?"}),null)
+assert.equal(buildGroceryKnowHow({question:"DLC et DDM",mode:"comprendre_courrier"}),null)
+assert.equal(buildGroceryKnowHow({question:"Puis-je manger mon poulet dont la DLC est dépassée ?"}),null)
+console.log("OK: grocery education, safe scope and bilingual responses.")
