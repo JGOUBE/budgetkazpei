@@ -286,3 +286,24 @@ assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 121 mois ?",history:[
 assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 3 mois ? Quelles aides CAF ?",history:[yearly]}),null)
 assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 3 mois ?",history:[{source:"local_smalltalk"},yearly]}),null)
 console.log("OK: 120 additional savings projection scenarios and continuity checks.")
+
+let savingsTargetCases=0
+for(const language of ["fr","kreol"])for(const target of [1,33.34,100,500,1000,2000,10000])for(const months of [1,3,6,12,24,120]){
+ const question=language==="fr"?"Je veux économiser "+target+" € en "+months+" mois":"Mi ve ekonomiz "+target+" € en "+months+" mwa"
+ const first=buildBudgetScenario({question,language})
+ assert.equal(first?.scenarioContext?.target,Math.round(target*100),question)
+ assert.equal(first.scenarioContext.months,months)
+ const changed=buildBudgetScenarioFollowUp({question:language==="fr"?"Et sur 6 mois ?":"Et sur 6 mwa ?",history:[{question,...first}],language})
+ assert.equal(changed?.scenarioContext?.months,6)
+ assert.equal(changed.scenarioContext.target,Math.round(target*100))
+ const expected=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(Math.ceil(Math.round(target*100)/6)/100)
+ assert.ok(changed.answer.includes(expected))
+ savingsTargetCases++
+}
+assert.equal(savingsTargetCases,84)
+const savingsGoal=buildBudgetScenario({question:"Je veux économiser 2000 € en 12 mois"})
+assert.equal(buildBudgetScenarioFollowUp({question:"Finalement je veux économiser 3000 €",history:[savingsGoal]})?.scenarioContext?.target,300000)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 0 mois ?",history:[savingsGoal]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 121 mois ?",history:[savingsGoal]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 6 mois ? Et quelles aides CAF ?",history:[savingsGoal]}),null)
+console.log("OK: 84 additional savings goal scenarios and scope checks.")
