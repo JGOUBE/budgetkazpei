@@ -1,6 +1,5 @@
 import { buildCreditConversation } from "../../services/ai/creditConversation.js"
 import AdvisorCreditSimulator from "./AdvisorCreditSimulator"
-import AdvisorDiscoveries from "./AdvisorDiscoveries"
 import { useEffect, useMemo, useState } from "react"
 import {
   Bot,
@@ -398,7 +397,6 @@ function selectAidesForContext(aides = [], profile = {}, conversationContext = {
 }
 
 export default function AssistantConseiller({
-  discoveryTarget,
   isMobile,
   t,
   user,
@@ -424,8 +422,8 @@ export default function AssistantConseiller({
   const [loadingAssistant, setLoadingAssistant] = useState(false)
   const [showCredit, setShowCredit] = useState(false)
   const [creditPreset, setCreditPreset] = useState(null)
-  const [showDiscoveries, setShowDiscoveries] = useState(Boolean(discoveryTarget?.open))
-  useEffect(()=>{if(discoveryTarget?.open){setShowCredit(false);setShowDiscoveries(true)}},[discoveryTarget])
+  const toolThreadRef = useRef(null)
+  useEffect(()=>{if(toolThreadRef.current)toolThreadRef.current.scrollTop=0},[showCredit])
   const [history, setHistory] = useState(() =>
     readAdvisorSession(user?.id)
   )
@@ -486,12 +484,12 @@ export default function AssistantConseiller({
   useEffect(() => {
     // Leave the introduction and its three choices visible on first open.
     // Auto-scroll only when there is an actual conversation to follow.
-    if (history.length === 0 && !pendingMessage && !errorMessage) return
+    if (showCredit || history.length === 0 && !pendingMessage && !errorMessage) return
     messagesEndRef.current?.scrollIntoView({
       behavior: "auto",
       block: "end",
     })
-  }, [history.length, pendingMessage, loadingAssistant, errorMessage])
+  }, [history.length, pendingMessage, loadingAssistant, errorMessage, showCredit])
 
   useEffect(() => {
     function handleExternalAssistantPrompt(event) {
@@ -1040,8 +1038,7 @@ export default function AssistantConseiller({
           </div>
 
           <div className="bkp-advisor-header-actions">
-            {access?.canUseAdvisor && <button type="button" className="bkp-discovery-trigger" aria-label={isKreol ? "Simile in crédit" : "Simuler un crédit"} aria-expanded={showCredit} onClick={()=>{setCreditPreset(null);setShowDiscoveries(false);setShowCredit(v=>!v)}}><Calculator size={20} aria-hidden="true"/></button>}
-            {access?.canUseAdvisor && <button type="button" className="bkp-discovery-trigger" aria-label={isKreol ? "Ou té koné ?" : "Le saviez-vous ?"} aria-expanded={showDiscoveries} onClick={()=>{setShowCredit(false);setShowDiscoveries(v=>!v)}}><Lightbulb size={20} aria-hidden="true"/></button>}
+            {access?.canUseAdvisor && <button type="button" className="bkp-discovery-trigger" title={isKreol ? "Similatèr crédit" : "Simulateur de crédit"} aria-label={isKreol ? "Similatèr crédit" : "Simulateur de crédit"} aria-expanded={showCredit} onClick={()=>{setCreditPreset(null);setShowCredit(v=>!v)}}><Calculator size={20} aria-hidden="true"/></button>}
             <button
               type="button"
               className="bkp-advisor-reset"
@@ -1055,10 +1052,9 @@ export default function AssistantConseiller({
           </div>
         </header>
 
-        <div className="bkp-advisor-thread" aria-live="polite" aria-busy={loadingAssistant}>
+        <div ref={toolThreadRef} className="bkp-advisor-thread" aria-live="polite" aria-busy={loadingAssistant}>
           {showCredit && access?.canUseAdvisor && <AdvisorCreditSimulator key={user?.id} preset={creditPreset} isKreol={isKreol} configuredIncome={loadingInsights || financialContextError ? null : financialInsights?.budgetInputs?.income} insights={loadingInsights || financialContextError ? undefined : financialInsights} onClose={()=>setShowCredit(false)}/>}
-          {!showCredit && access?.canUseAdvisor && user?.id && <AdvisorDiscoveries focusId={discoveryTarget?.id} key={user.id} userId={user.id} isKreol={isKreol} open={showDiscoveries} onClose={()=>setShowDiscoveries(false)} onOpen={()=>setShowDiscoveries(true)} hasHistory={history.length>0 || Boolean(pendingMessage)}/>}
-          {!showDiscoveries && !showCredit && <>
+          {!showCredit && <>
           {chronologicalHistory.length === 0 && !pendingMessage && (
             <div className="bkp-advisor-onboarding">
               <div className="bkp-advisor-intro">
@@ -1133,7 +1129,7 @@ export default function AssistantConseiller({
                 <span className="bkp-advisor-message-avatar" aria-hidden="true"><Bot size={18} /></span>
                 <div className="bkp-advisor-bubble bkp-advisor-bubble--assistant bkp-advisor-answer">
                   {formatAdvisorAnswer(item.answer)}
-                  {item.creditScenario && access?.canUseAdvisor && <div className="bkp-advisor-answer-actions"><button type="button" onClick={()=>{setCreditPreset(item.creditScenario);setShowDiscoveries(false);setShowCredit(true)}}>{isKreol ? "Simile ek mon bidzé" : "Simuler avec mon budget"}<ChevronRight size={15}/></button></div>}
+                  {item.creditScenario && access?.canUseAdvisor && <div className="bkp-advisor-answer-actions"><button type="button" onClick={()=>{setCreditPreset(item.creditScenario);setShowCredit(true)}}>{isKreol ? "Simile ek mon bidzé" : "Simuler avec mon budget"}<ChevronRight size={15}/></button></div>}
                   {Array.isArray(item.actions) && item.actions.length > 0 && (
                     <div className="bkp-advisor-answer-actions">
                       {item.actions.slice(0, 2).map(actionRow => {
@@ -1187,7 +1183,7 @@ export default function AssistantConseiller({
           </>}
         </div>
 
-        <footer className="bkp-advisor-composer-zone" hidden={showDiscoveries || showCredit}>
+        <footer className="bkp-advisor-composer-zone" hidden={showCredit}>
           {chronologicalHistory.length > 0 && !pendingMessage && (
             <div className="bkp-advisor-topic-picker">
               <button
