@@ -7,6 +7,7 @@ import {
   ShoppingBasket,
   Wallet,
 } from "lucide-react"
+import LandingFAQ from "../components/landing/LandingFAQ"
 import LandingHeader from "../components/landing/LandingHeader"
 import LandingLink from "../components/landing/LandingLink"
 import { LANDING_LANGUAGES, getLandingContent } from "../components/landing/landingContent"
@@ -69,14 +70,14 @@ const COPY = {
       { title: "Mon budget", lead: "Revenus, dépenses et reste disponible.", Icon: Wallet, tone: "mint" },
       { title: "Mes aides", lead: "Des aides à repérer et des démarches à préparer.", Icon: HandHeart, tone: "lavender" },
     ],
-    advisorEyebrow: "Un Conseiller qui va plus loin",
-    advisorTitle: "Il ne répond pas seulement. Il aide à comprendre.",
-    advisorLead: "À partir des informations disponibles, il cherche les causes d’un écart et les actions utiles.",
+    advisorEyebrow: "Mon Conseiller · Premium",
+    advisorTitle: "Une IA connectée à votre budget.",
+    advisorLead: "Vos tickets, vos dépenses et vos objectifs donnent du contexte à ses réponses. Il vous aide à comprendre ce qui change et à décider quoi faire, sans tout lui réexpliquer.",
     advisorExampleLabel: "Votre question",
     advisorAnswerLabel: "Son raisonnement",
     advisorNote: "Exemple illustratif, pas une analyse réelle. Résultats selon les données disponibles.",
-    advisorQuestion: "Mes courses ont augmenté de 120 €, pourtant j’achète presque pareil. Pourquoi ?",
-    advisorSteps: [{ label: "Je compare", text: "Prix, quantités et fréquence des achats." }, { label: "Je repère", text: "Les produits qui expliquent le plus l’écart." }, { label: "Je propose", text: "Des pistes concrètes si les données le permettent." }],
+    advisorQuestion: "Mes courses ont augmenté de 120 €. Quels produits expliquent cette hausse et comment retrouver mon budget habituel ?",
+    advisorSteps: [{ label: "Je compare vos tickets", text: "Je distingue les hausses de prix unitaires, les quantités et les achats plus fréquents sur deux périodes comparables." }, { label: "Je cible vos achats récurrents", text: "Je repère les produits qui pèsent le plus et ceux à comparer en priorité, selon les prix disponibles." }, { label: "Je construis une stratégie", text: "Pour viser 50 € de moins par mois : je chiffre les réductions possibles et distingue les économies estimées des économies réellement constatées." }],
     dealsEyebrow: "Près de vous",
     dealsTitle: "La Réunion, aussi dans vos bons plans.",
     dealsLead: "Restaurants, artisans, activités et services locaux.",
@@ -91,7 +92,7 @@ const COPY = {
     proFields: ["Une photo", "Une présentation", "Un lien"],
     endEyebrow: "BudgetKazPeï",
     endTitle: "Essayez BudgetKazPeï.",
-    endText: "Commencez gratuitement. Passez à Premium seulement si vous en avez besoin.",
+    endText: "Suivez votre budget gratuitement. Avec Premium, transformez vos données en conseils personnalisés et en décisions concrètes.",
     endLink: "Découvrir les offres",
     navPro: "Je propose",
   },
@@ -114,9 +115,9 @@ const COPY = {
       { title: "Mon bidjé", lead: "Larzan i rantre, dépans ek sak i reste.", Icon: Wallet, tone: "mint" },
       { title: "Mon bann èd", lead: "Bann èd a repéré ek bann démars a prépar.", Icon: HandHeart, tone: "lavender" },
     ],
-    advisorEyebrow: "In Konseyé ki va pli lwin",
-    advisorTitle: "Li répond pa zis. Li aide aou konpran.",
-    advisorLead: "Avèk bann donné disponib, li rode poukwa néna in ékar ek kosa fé.",
+    advisorEyebrow: "Mon Konseyé · Premium",
+    advisorTitle: "In IA konekté ek out bidjé.",
+    advisorLead: "Out tiké, out dépans ek out bann objectif i aide lo Konseyé konpran out sitiasyon, san ou réesplik tout.",
     advisorExampleLabel: "Out kestyon",
     advisorAnswerLabel: "Son rézonman",
     advisorNote: "In legzanp, pa in vré analiz. Résilta selon bann donné disponib.",
@@ -136,7 +137,7 @@ const COPY = {
     proFields: ["In foto", "In présantasyon", "In lien"],
     endEyebrow: "BudgetKazPeï",
     endTitle: "Essay BudgetKazPeï.",
-    endText: "Koumans gratis. Pas dan Premium selman si ou néna besoin.",
+    endText: "Swiv out bidjé gratis. Ek Premium, gagn bann konsey selon out dépans ek out bann objectif.",
     endLink: "Dékouv bann lof",
     navPro: "Mi propoz",
   },
@@ -234,6 +235,7 @@ export default function PublicHomePage({ isAuthenticated = false }) {
             <p className="bk-eyebrow">{copy.advisorEyebrow}</p>
             <h2 id="bk-advisor-title">{copy.advisorTitle}</h2>
             <p>{copy.advisorLead}</p>
+            <TextLink href="/decouvrir">{isKreol ? "Dékouv Premium" : "Découvrir Mon Conseiller Premium"}</TextLink>
           </div>
           <div className="bk-advisor__example">
             <p className="bk-example-label">{copy.advisorExampleLabel}</p>
@@ -285,6 +287,8 @@ export default function PublicHomePage({ isAuthenticated = false }) {
           </div>
         </div>
       </section>
+
+      <section className="bk-section" aria-labelledby="faq-title"><LandingFAQ content={content.faq} /></section>
 
       <footer className="bk-footer">
         <div className="landing-shell bk-footer__inner">
