@@ -6,7 +6,7 @@ const keyFor=id=>"bkp-discovery-preferences-v1:"+id
 function read(id){
  try{const x=JSON.parse(localStorage.getItem(keyFor(id))||"{}");return {saved:Array.isArray(x.saved)?x.saved:[],seen:Array.isArray(x.seen)?x.seen:[],day:x.day||"",dailyId:x.dailyId||""}}catch{return {saved:[],seen:[],day:"",dailyId:""}}
 }
-export default function AdvisorDiscoveries({userId,isKreol,open,onClose,onOpen,hasHistory}){
+export default function AdvisorDiscoveries({userId,isKreol,open,onClose,onOpen,hasHistory,focusId}){
  const [state,setState]=useState(()=>read(userId))
  const [category,setCategory]=useState("all")
  const [query,setQuery]=useState("")
@@ -19,7 +19,7 @@ export default function AdvisorDiscoveries({userId,isKreol,open,onClose,onOpen,h
  const tr=(fr,kr)=>isKreol?kr:fr
  const name=t=>isKreol?t.titleKr:t.title
  const body=t=>isKreol?t.bodyKr:t.body
- const rows=ADVISOR_DISCOVERIES.filter(t=>(category==="all"||category==="saved"&&state.saved.includes(t.id)||category===t.category)&&(!query||[t.title,t.body,t.titleKr,t.bodyKr,t.keywords].join(" ").toLowerCase().includes(query.trim().toLowerCase())))
+ const rows=ADVISOR_DISCOVERIES.filter(t=>(category==="all"||category==="saved"&&state.saved.includes(t.id)||category===t.category)&&(!query||[t.title,t.body,t.titleKr,t.bodyKr,t.keywords].join(" ").toLowerCase().includes(query.trim().toLowerCase()))).sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId))
  if(!open)return hasHistory||!daily?null:<button type="button" className="bkp-discovery-daily" onClick={()=>{mark(daily);onOpen()}}><Lightbulb size={20} aria-hidden="true"/><span><strong>{tr("Le saviez-vous ?","Ou té koné ?")}</strong><b>{name(daily)}</b><span>{body(daily)}</span></span><ChevronRight size={16} aria-hidden="true"/></button>
  return <section className="bkp-discovery-library" aria-label={tr("Le saviez-vous ?","Ou té koné ?")}>
  <header><button type="button" onClick={onClose}><ArrowLeft size={18}/>{tr("Retour au Conseiller","Retour Konseyé")}</button><h3><Lightbulb size={22}/>{tr("Le saviez-vous ?","Ou té koné ?")}</h3><p>{tr("Des découvertes pour mieux consommer.","Bann découvertes pou mié consommer.")}</p></header>
