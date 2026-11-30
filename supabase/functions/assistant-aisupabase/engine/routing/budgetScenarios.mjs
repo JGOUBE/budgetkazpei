@@ -73,6 +73,13 @@ export function buildBudgetScenarioFollowUp({question="",history=[],language="fr
   if(!["general","budget_depenses"].includes(mode)||String(question).length>160||(String(question).match(/\?/g)||[]).length>1)return null
   const prev=history?.[0]
   if(prev?.source!=="local_budget_scenario")return null
+  const saving=prev.scenarioContext
+  if(saving?.type==="savings_projection"&&positive(saving.monthly)&&saving.monthly<=1000000000&&monthsOK(saving.months)){
+    const q=naturalDuration(norm(question))
+    let duration=q.match(/^(?:et |mais )?(?:sur|en|pendant|au bout de) (\d{1,3}) (?:mois|mwa)$/)
+    let months=duration?Number(duration[1]):/^(?:et |mais )?(?:sur|en|pendant|au bout d) (?:un an|une annee)$/.test(q)?12:null
+    if(monthsOK(months))return renderSavingsProjection(saving.monthly,months,kr(language))
+  }
   // Older frontend versions did not keep scenario metadata; reparse only the
   // preceding user question with the exact deterministic parser.
   const s=validScenario(prev.scenarioContext)?prev.scenarioContext:buildBudgetScenario({question:prev.question||"",language,mode})?.scenarioContext
@@ -108,6 +115,11 @@ export function buildBudgetScenarioFollowUp({question="",history=[],language="fr
   return renderEnvelope({total,days,expenses,reserve},kr(language),true)
 }
 
+function renderSavingsProjection(monthly,months,k){
+    const total=monthly*months
+    return {...result("savings_projection",k?"Si ou met "+money(monthly)+" de koté par mwa pendant "+months+" mwa, ou nora **"+money(total)+"** de koté, san intérêt. Sa i suppose ou arrive garde lo minm montant chaque mwa.":"En mettant "+money(monthly)+" de côté chaque mois pendant "+months+" mois, tu aurais **"+money(total)+"** d'épargne supplémentaire, hors intérêts. Cela suppose que tu puisses maintenir cet effort chaque mois."),scenarioContext:{type:"savings_projection",monthly,months}}
+}
+
 export function buildBudgetScenario({question="",language="fr",context=null,mode="general"}={}){
   if(!["general","budget_depenses"].includes(mode)||String(question).length>240||(String(question).match(/\?/g)||[]).length>1)return null
   const t=naturalDuration(norm(question)),k=kr(language)
@@ -116,8 +128,7 @@ export function buildBudgetScenario({question="",language="fr",context=null,mode
   let m=t.match(new RegExp("^(?:si j economise|si je mets de cote|si mi met de kote|si mi ekonomiz|si mi ekonomise) "+a+euros+" par (?:mois|mwa) pendant (\\d{1,3}) (?:mois|mwa)(?: combien (?:aurai je|j aurai|ca fait|ca fera|vais je economiser|mi sava gagne|mi nor[aé])(?: au total)?)?$"))
   if(m){
     const monthly=amount(m[1]),months=Number(m[2]);if(!positive(monthly)||!monthsOK(months))return null
-    const total=monthly*months
-    return result("savings_projection",k?"Si ou met "+money(monthly)+" de koté par mwa pendant "+months+" mwa, ou nora **"+money(total)+"** de koté, san intérêt. Sa i suppose ou arrive garde lo minm montant chaque mwa.":"En mettant "+money(monthly)+" de côté chaque mois pendant "+months+" mois, tu aurais **"+money(total)+"** d'épargne supplémentaire, hors intérêts. Cela suppose que tu puisses maintenir cet effort chaque mois.")
+    return renderSavingsProjection(monthly,months,k)
   }
   m=t.match(new RegExp("^(?:je veux|je voudrais|j aimerais|mi ve|mi voudrai) (?:economiser|mettre de cote|economiz|met de kote) "+a+euros+" en (\\d{1,3}) (?:mois|mwa)(?: combien (?:par mois|par mwa|mettre de cote par mois|dois je mettre de cote par mois))?$"))
   if(m){
