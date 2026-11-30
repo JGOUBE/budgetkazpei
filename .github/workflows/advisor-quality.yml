@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/advisor-intelligence-fr-kreol-20261120
+      - advisor-quality-20261130
 
 permissions:
   contents: read
