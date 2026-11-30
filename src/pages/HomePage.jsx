@@ -65,7 +65,7 @@ export default function HomePage({
           <span className="bkp-home-rule" aria-hidden="true" />
         </div>
         <h1>{isKreol ? "Byenvini" : "Bonjour"}{name ? " " + name : ""}.</h1>
-        {discovery && <button type="button" className="bkp-home-discovery" onClick={()=>onNavigate({section:"conseiller",context:{discoveryId:discovery.id,openDiscoveries:true}})} aria-label={isKreol?"Ou té koné ? Dékouv la suite":"Le saviez-vous ? Découvrir la rubrique"}>
+        {discovery && <button type="button" className="bkp-home-discovery" onClick={()=>onNavigate({section:"discoveries",context:{discoveryId:discovery.id}})} aria-label={isKreol?"Ou té koné ? Dékouv la suite":"Le saviez-vous ? Découvrir la rubrique"}>
           <Lightbulb size={22} strokeWidth={1.8} aria-hidden="true"/>
           <span className="bkp-home-discovery-copy">
             <span className="bkp-home-discovery-title">{isKreol?"Ou té koné ?":"Le saviez-vous ?"} <strong>{isKreol?discovery.titleKr:discovery.title}</strong></span>
