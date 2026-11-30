@@ -1058,3 +1058,36 @@
 .bkp-credit-simulator label.bkp-credit-confirm { display:flex; align-items:center; gap:10px; line-height:1.5; }
 .bkp-credit-simulator .bkp-credit-confirm input { width:20px; min-height:20px; height:20px; flex:0 0 20px; accent-color:#478D81; }
 @media(max-width:480px){ .bkp-credit-fields { grid-template-columns:1fr; } .bkp-credit-line { font-size:13px; } }
+
+/* Responsive discovery and credit tools. Scope new layout to these views. */
+.bkp-advisor-header:has(.bkp-discovery-trigger){flex-wrap:wrap;align-items:center}
+.bkp-advisor-header:has(.bkp-discovery-trigger) .bkp-advisor-identity{flex:1 1 155px;min-width:0}
+.bkp-advisor-header:has(.bkp-discovery-trigger) .bkp-advisor-identity>div{min-width:0;overflow-wrap:anywhere}
+.bkp-advisor-header:has(.bkp-discovery-trigger) .bkp-advisor-header-actions{flex:0 0 auto;max-width:100%;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+.bkp-advisor-header:has(.bkp-discovery-trigger) .bkp-advisor-reset{min-height:44px}
+.bkp-discovery-library,.bkp-discovery-library *{box-sizing:border-box;min-width:0}
+.bkp-discovery-library{width:100%;max-width:880px;align-self:center;overflow-wrap:anywhere}
+.bkp-discovery-library input,.bkp-discovery-library select{font-size:16px;max-width:100%}
+.bkp-discovery-library button{max-width:100%;white-space:normal;line-height:1.4;text-align:left;overflow-wrap:anywhere}
+.bkp-discovery-library button:focus-visible,.bkp-discovery-trigger:focus-visible{outline:2px solid #478d81;outline-offset:3px}
+.bkp-discovery-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+.bkp-discovery-list article{min-width:0;height:100%}
+.bkp-discovery-list article>div>small{overflow-wrap:anywhere;min-width:0}
+.bkp-discovery-list article>div>button{width:44px;height:44px;flex-shrink:0}
+.bkp-credit-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.bkp-credit-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+.bkp-credit-line strong{white-space:normal;overflow-wrap:anywhere;text-align:right}
+.bkp-credit-compare>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.bkp-credit-compare>div>span{text-align:right;overflow-wrap:anywhere}
+.bkp-advisor-chat:has(.bkp-discovery-library){grid-template-rows:auto minmax(0,1fr)}
+.bkp-advisor-thread:has(.bkp-discovery-library){min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden}
+@media(max-width:380px){
+ .bkp-advisor-header:has(.bkp-discovery-trigger) .bkp-advisor-identity{flex-basis:100%}
+ .bkp-advisor-header:has(.bkp-discovery-trigger) .bkp-advisor-header-actions{width:100%}
+ .bkp-credit-line{grid-template-columns:1fr;gap:3px}
+ .bkp-credit-line strong{text-align:left}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .bkp-advisor-chat:has(.bkp-discovery-library){height:auto;max-height:none;min-height:0}
+ .bkp-advisor-thread:has(.bkp-discovery-library){overflow:visible}
+}
