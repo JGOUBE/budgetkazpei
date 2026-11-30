@@ -3,9 +3,9 @@ import { ArrowLeft, Calculator } from "lucide-react"
 import { simulateCredit, simulateRepaymentCapacity, calculateAffordableRate, buildCreditBudgetSuggestions } from "../../services/ai/creditSimulator.js"
 const money=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n)
 const number=s=>String(s).trim()===""?NaN:Number(String(s).replace(",","."))
-export default function AdvisorCreditSimulator({isKreol,onClose,configuredIncome,insights}){
+export default function AdvisorCreditSimulator({isKreol,onClose,configuredIncome,insights,preset}){
  const tr=(fr,kr)=>isKreol?kr:fr
- const [form,setForm]=useState({principal:"10000",annualRate:"6",months:"36",monthlyInsurance:"0",upfrontFees:"0",income:"",fixed:"",essentials:"",existingCredit:"",reserve:"",extraMonthlyCost:"0",stressPercent:"10"})
+ const [form,setForm]=useState({principal:String(preset?.principal??10000),annualRate:String(preset?.annualRate??6),months:String(preset?.months??36),monthlyInsurance:"0",upfrontFees:"0",income:"",fixed:"",essentials:"",existingCredit:"",reserve:"",extraMonthlyCost:"0",stressPercent:"10"})
  const [confirmed,setConfirmed]=useState(false)
  const n=Object.fromEntries(Object.entries(form).map(([k,v])=>[k,number(v)]))
  const credit=simulateCredit(n)
