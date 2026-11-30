@@ -267,3 +267,15 @@ export function selectDiscovery({question="",seen=[],day="",preferred=[]}={}){
  let hash=0;for(const c of String(day))hash=(hash*31+c.charCodeAt(0))>>>0
  return candidates[hash%candidates.length].t
 }
+
+// Two stable slots per Reunion calendar day. A full catalogue cycle never repeats an ID.
+export function getDiscoverySlot(now=new Date()){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Indian/Reunion",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(now).map(p=>[p.type,p.value]))
+ return Math.floor(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))/86400000)*2+(Number(parts.hour)>=12?1:0)
+}
+export function getScheduledDiscovery(now=new Date(),catalogue=ADVISOR_DISCOVERIES){
+ if(!catalogue.length)return null
+ const slot=getDiscoverySlot(now)
+ const index=((slot%catalogue.length)+catalogue.length)%catalogue.length
+ return catalogue[index]
+}
