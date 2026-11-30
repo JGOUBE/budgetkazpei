@@ -1,6 +1,8 @@
+import AdvisorDiscoveries from "./AdvisorDiscoveries"
 import { useEffect, useMemo, useState } from "react"
 import {
   Bot,
+  Lightbulb,
   Send,
   Trash2,
   Sparkles,
@@ -416,6 +418,7 @@ export default function AssistantConseiller({
   const [quickQuestionSelected, setQuickQuestionSelected] = useState(false)
   const [showTopicPicker, setShowTopicPicker] = useState(false)
   const [loadingAssistant, setLoadingAssistant] = useState(false)
+  const [showDiscoveries, setShowDiscoveries] = useState(false)
   const [history, setHistory] = useState(() =>
     readAdvisorSession(user?.id)
   )
@@ -1021,6 +1024,7 @@ export default function AssistantConseiller({
           </div>
 
           <div className="bkp-advisor-header-actions">
+            {access?.canUseAdvisor && <button type="button" className="bkp-discovery-trigger" aria-label={isKreol ? "Ou té koné ?" : "Le saviez-vous ?"} aria-expanded={showDiscoveries} onClick={()=>setShowDiscoveries(v=>!v)}><Lightbulb size={20} aria-hidden="true"/></button>}
             <button
               type="button"
               className="bkp-advisor-reset"
@@ -1035,6 +1039,8 @@ export default function AssistantConseiller({
         </header>
 
         <div className="bkp-advisor-thread" aria-live="polite" aria-busy={loadingAssistant}>
+          {access?.canUseAdvisor && user?.id && <AdvisorDiscoveries key={user.id} userId={user.id} isKreol={isKreol} open={showDiscoveries} onClose={()=>setShowDiscoveries(false)} onOpen={()=>setShowDiscoveries(true)} hasHistory={history.length>0 || Boolean(pendingMessage)}/>}
+          {!showDiscoveries && <>
           {chronologicalHistory.length === 0 && !pendingMessage && (
             <div className="bkp-advisor-onboarding">
               <div className="bkp-advisor-intro">
@@ -1159,9 +1165,10 @@ export default function AssistantConseiller({
             </div>
           )}
           <div ref={messagesEndRef} />
+          </>}
         </div>
 
-        <footer className="bkp-advisor-composer-zone">
+        <footer className="bkp-advisor-composer-zone" hidden={showDiscoveries}>
           {chronologicalHistory.length > 0 && !pendingMessage && (
             <div className="bkp-advisor-topic-picker">
               <button
