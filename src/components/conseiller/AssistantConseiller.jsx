@@ -398,6 +398,7 @@ function selectAidesForContext(aides = [], profile = {}, conversationContext = {
 }
 
 export default function AssistantConseiller({
+  discoveryTarget,
   isMobile,
   t,
   user,
@@ -423,7 +424,8 @@ export default function AssistantConseiller({
   const [loadingAssistant, setLoadingAssistant] = useState(false)
   const [showCredit, setShowCredit] = useState(false)
   const [creditPreset, setCreditPreset] = useState(null)
-  const [showDiscoveries, setShowDiscoveries] = useState(false)
+  const [showDiscoveries, setShowDiscoveries] = useState(Boolean(discoveryTarget?.open))
+  useEffect(()=>{if(discoveryTarget?.open){setShowCredit(false);setShowDiscoveries(true)}},[discoveryTarget])
   const [history, setHistory] = useState(() =>
     readAdvisorSession(user?.id)
   )
@@ -1055,7 +1057,7 @@ export default function AssistantConseiller({
 
         <div className="bkp-advisor-thread" aria-live="polite" aria-busy={loadingAssistant}>
           {showCredit && access?.canUseAdvisor && <AdvisorCreditSimulator key={user?.id} preset={creditPreset} isKreol={isKreol} configuredIncome={loadingInsights || financialContextError ? null : financialInsights?.budgetInputs?.income} insights={loadingInsights || financialContextError ? undefined : financialInsights} onClose={()=>setShowCredit(false)}/>}
-          {!showCredit && access?.canUseAdvisor && user?.id && <AdvisorDiscoveries key={user.id} userId={user.id} isKreol={isKreol} open={showDiscoveries} onClose={()=>setShowDiscoveries(false)} onOpen={()=>setShowDiscoveries(true)} hasHistory={history.length>0 || Boolean(pendingMessage)}/>}
+          {!showCredit && access?.canUseAdvisor && user?.id && <AdvisorDiscoveries focusId={discoveryTarget?.id} key={user.id} userId={user.id} isKreol={isKreol} open={showDiscoveries} onClose={()=>setShowDiscoveries(false)} onOpen={()=>setShowDiscoveries(true)} hasHistory={history.length>0 || Boolean(pendingMessage)}/>}
           {!showDiscoveries && !showCredit && <>
           {chronologicalHistory.length === 0 && !pendingMessage && (
             <div className="bkp-advisor-onboarding">
