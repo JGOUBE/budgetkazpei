@@ -20,8 +20,7 @@ function valid(record,now){
 export function readAdvisorSession(id,store=storage(),now=Date.now()){
   if(!id)return []
   let value
-  try{const raw=store?.getItem(key(id));if(raw&&raw.length<=MAX_BYTES)value=JSON.parse(raw)}catch{}
-  value=value||memory.get(id)
+  try{if(store){const raw=store.getItem(key(id));if(raw&&raw.length<=MAX_BYTES)value=JSON.parse(raw);else if(!raw){memory.delete(id);return []}}else value=memory.get(id)}catch{value=memory.get(id)}
   if(!valid(value,now)){remove(id,store);return []}
   return value.history.slice(0,ADVISOR_HISTORY_LIMIT)
 }

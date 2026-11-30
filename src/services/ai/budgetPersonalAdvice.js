@@ -12,7 +12,7 @@ export function identifyPersonalBudgetAdvice(question=""){
  if(!q||q.length>280||excluded.test(q)||complex.test(q)||(String(question).match(/\?/g)||[]).length>1)return null
  const m=q.match(capPattern)
  // Do not turn "je veux dépenser 500 € par mois" into a food ceiling.
- if(m&&/\b(?:alimentaire|alimentation|courses|manze)\b/.test(q)&&/\b(?:pas|maximum|plafond|budget|moins de)\b/.test(q)){
+ if(m&&/\b(?:alimentaire|alimentation|courses|manze)\b/.test(q)&&/\b(?:pas|pa|maximum|plafond|budget|moins de)\b/.test(q)){
    const n=Number(m[1].replace(",","."))
    if(n>0&&n<=1000000)return {kind:"food_cap",cap:cents(n)}
  }
