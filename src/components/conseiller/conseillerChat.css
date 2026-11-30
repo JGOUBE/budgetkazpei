@@ -1044,3 +1044,17 @@
   .bkp-advisor-header:has(.bkp-discovery-trigger) { gap: 7px; padding-inline: 10px; }
   .bkp-advisor-header:has(.bkp-discovery-trigger) .bkp-advisor-header-actions { gap: 5px; }
 }
+
+.bkp-credit-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.bkp-credit-result { display:grid; gap:9px; padding:15px; border:1px solid #B6D6C9; border-radius:14px; background:#F0F7F4; }
+.bkp-credit-result p,.bkp-credit-simulator > p { font-size:13px; line-height:1.55; }
+.bkp-credit-line { display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:14px; }
+.bkp-credit-line strong { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.bkp-credit-simulator details { border:1px solid #CBDCD5; padding:12px; border-radius:12px; }
+.bkp-credit-simulator summary { cursor:pointer; padding:5px 0; font-weight:650; }
+.bkp-credit-compare { display:grid; gap:8px; margin-top:10px; }
+.bkp-credit-compare > div { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:8px; background:#F7FAF8; border-radius:8px; }
+.bkp-credit-compare small { grid-column:1/-1; color:#526D63; }
+.bkp-credit-simulator label.bkp-credit-confirm { display:flex; align-items:center; gap:10px; line-height:1.5; }
+.bkp-credit-simulator .bkp-credit-confirm input { width:20px; min-height:20px; height:20px; flex:0 0 20px; accent-color:#478D81; }
+@media(max-width:480px){ .bkp-credit-fields { grid-template-columns:1fr; } .bkp-credit-line { font-size:13px; } }
