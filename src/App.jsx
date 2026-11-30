@@ -57,7 +57,7 @@ import { useTheme } from "./styles/ThemeProvider"
 import AppLogo from "./components/AppLogo"
 import { getPlanFlags, normalizePlan } from "./config/plans"
 import { createAdvisorHandoff, storeAdvisorHandoff } from "./services/advisorHandoff"
-import { resolveAppSectionTarget } from "./services/appSectionNavigation"
+import { advisorReturnSection, resolveAppSectionTarget } from "./services/appSectionNavigation"
 import {
   APP_ROUTE,
   DISCOVER_ROUTE,
@@ -197,6 +197,9 @@ function BudgetKazPeiApp({
   const authPage = initialAuthPage
   const initialSectionTarget = resolveAppSectionTarget(initialAppSection)
   const [activeNav, setActiveNav] = useState(initialSectionTarget.section)
+  const [advisorReturnPage, setAdvisorReturnPage] = useState(null)
+  const returnToAdvisor = advisorReturnPage === activeNav && activeNav !== "conseiller"
+  useEffect(() => { setAdvisorReturnPage(null) }, [user?.id])
   const [shoppingTab, setShoppingTab] = useState(initialSectionTarget.shoppingTab || "overview")
   const [goodDealsNavigationTarget, setGoodDealsNavigationTarget] = useState(
     initialSectionTarget.context ? { ...initialSectionTarget.context, goodDealsView: initialSectionTarget.goodDealsView } : null,
@@ -451,6 +454,7 @@ function BudgetKazPeiApp({
   const handleNavChange = useCallback((nav) => {
     const target = resolveAppSectionTarget(nav)
     const normalizedNav = target.section
+    setAdvisorReturnPage(advisorReturnSection(activeNav,target))
 
     if (target.shoppingTab) setShoppingTab(target.shoppingTab)
     if (normalizedNav === "shopping" && !target.shoppingTab && activeNav !== "shopping") {
@@ -732,7 +736,7 @@ function BudgetKazPeiApp({
         {activeNav !== "dashboard" && (
           <button
             type="button"
-            onClick={() => handleNavChange("dashboard")}
+            onClick={() => handleNavChange(returnToAdvisor ? "conseiller" : "dashboard")}
             style={{
               minHeight: 42,
               marginBottom: 16,
@@ -752,7 +756,7 @@ function BudgetKazPeiApp({
             }}
           >
             <BkIcons.dashboard size={17} />
-            {lang === "fr" ? "Retour Accueil" : "Retour Akèy"}
+            {returnToAdvisor ? (lang === "fr" ? "Retour au Conseiller" : "Retour kot Konseyé") : (lang === "fr" ? "Retour Accueil" : "Retour Akèy")}
           </button>
         )}
 
@@ -852,6 +856,7 @@ function BudgetKazPeiApp({
 
         {activeNav === "conseiller" && (
           <ConseillerPage
+            key={user?.id}
             isMobile={isMobile}
             t={t}
             user={user}

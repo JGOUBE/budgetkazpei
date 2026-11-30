@@ -24,6 +24,7 @@ export function resolveAppSectionTarget(value) {
       ...(value.advisorMode ? { advisorMode: value.advisorMode } : {}),
       ...(value.goodDealsView ? { goodDealsView: value.goodDealsView } : {}),
       ...(value.context ? { context: value.context } : {}),
+      ...(value.returnTo === "conseiller" ? { returnTo: "conseiller" } : {}),
       legacy: false,
     }
   }
@@ -66,4 +67,15 @@ export function requestAppSectionNavigation(target, eventTarget = globalThis?.wi
     detail: resolveAppSectionTarget(target),
   }))
   return true
+}
+
+export function advisorSectionTarget(target){
+  const resolved=resolveAppSectionTarget(target)
+  return {...resolved,returnTo:"conseiller"}
+}
+export function advisorReturnSection(activeSection,target){
+  return activeSection==="conseiller"&&target?.returnTo==="conseiller"&&target.section!=="conseiller"&&target.section!=="dashboard"?target.section:null
+}
+export function requestAdvisorSectionNavigation(target,eventTarget=globalThis?.window){
+  return requestAppSectionNavigation(advisorSectionTarget(target),eventTarget)
 }

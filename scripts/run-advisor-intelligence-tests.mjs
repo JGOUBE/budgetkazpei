@@ -259,3 +259,30 @@ const ambiguousCash=buildBudgetScenarioFollowUp({question:"Et si je dois payer 2
 assert.equal(ambiguousCash.kind,"envelope_clarification")
 assert.match(buildBudgetScenarioFollowUp({question:"En plus",history:[{question:"Et si je dois payer 20 € d'essence ?",...ambiguousCash}]}).answer,/120,00/)
 assert.match(buildBudgetScenarioFollowUp({question:"C'est le nouveau montant",history:[{question:"Et si je dois payer 20 € d'essence ?",...ambiguousCash}]}).answer,/160,00/)
+
+import { ADVISOR_SESSION_TTL, readAdvisorSession, saveAdvisorSession, clearAdvisorSession, clearOtherAdvisorSessions } from "../src/services/advisorSession.js"
+import { advisorSectionTarget, advisorReturnSection, resolveAppSectionTarget } from "../src/services/appSectionNavigation.js"
+const storageMap=new Map()
+const fakeStorage={get length(){return storageMap.size},key:i=>[...storageMap.keys()][i],getItem:k=>storageMap.get(k)||null,setItem:(k,v)=>storageMap.set(k,v),removeItem:k=>storageMap.delete(k)}
+const clock=Date.UTC(2026,10,30,10)
+const turns=Array.from({length:24},(_,i)=>({question:"Question "+i,answer:"Réponse "+i,createdAt:new Date(clock-i*1000).toISOString(),scenarioContext:{days:12}}))
+saveAdvisorSession("account-a",turns,fakeStorage,clock)
+assert.equal(readAdvisorSession("account-a",fakeStorage,clock+3600000).length,20)
+assert.equal(readAdvisorSession("account-a",fakeStorage,clock+3600000)[0].scenarioContext.days,12)
+assert.deepEqual(readAdvisorSession("account-b",fakeStorage,clock),[])
+saveAdvisorSession("account-a",readAdvisorSession("account-a",fakeStorage,clock+3600000),fakeStorage,clock+3600000)
+assert.deepEqual(readAdvisorSession("account-a",fakeStorage,clock+ADVISOR_SESSION_TTL),[])
+saveAdvisorSession("account-a",turns,fakeStorage,clock)
+clearAdvisorSession("account-a",fakeStorage)
+assert.deepEqual(readAdvisorSession("account-a",fakeStorage,clock),[])
+saveAdvisorSession("account-a",turns,fakeStorage,clock)
+clearOtherAdvisorSessions("account-b",fakeStorage)
+assert.deepEqual(readAdvisorSession("account-a",fakeStorage,clock),[])
+for(const page of ["statistics","depenses","abonnements","shoppingSavingsOnly","aides","revenus","solde","receipts"]){
+ const target=resolveAppSectionTarget(advisorSectionTarget(page))
+ assert.equal(advisorReturnSection("conseiller",target),page)
+ assert.equal(advisorReturnSection("dashboard",target),null)
+ assert.equal(advisorReturnSection("conseiller",resolveAppSectionTarget(page)),null)
+}
+assert.equal(advisorSectionTarget("savings").shoppingTab,"savings")
+assert.equal(advisorReturnSection("conseiller",advisorSectionTarget("dashboard")),null)

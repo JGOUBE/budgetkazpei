@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import { supabase } from "../services/supabase"
+import { clearOtherAdvisorSessions } from "../services/advisorSession.js"
 import {
   resetPasswordForEmailAuth,
   signInWithGoogleAuth,
@@ -80,6 +81,7 @@ export function AuthProvider({ children }) {
 
   const applySession = useCallback(nextSession => {
     const nextUser = nextSession?.user ?? null
+    clearOtherAdvisorSessions(nextUser?.id ?? null)
     setSession(nextSession ?? null)
     setUser(nextUser)
 
