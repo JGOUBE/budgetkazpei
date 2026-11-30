@@ -286,3 +286,22 @@ for(const page of ["statistics","depenses","abonnements","shoppingSavingsOnly","
 }
 assert.equal(advisorSectionTarget("savings").shoppingTab,"savings")
 assert.equal(advisorReturnSection("conseiller",advisorSectionTarget("dashboard")),null)
+
+import { buildPersonalBudgetAdvice, identifyPersonalBudgetAdvice } from "../src/services/ai/budgetPersonalAdvice.js"
+const personalFixture={dataAvailability:{transactions:true,recurringCharges:true},budgetAdvisorContext:{period:{type:"current_month_to_date",label:"1er novembre → 30 novembre",end:"2026-11-30"},income:{total:2154},expenses:{variable:455.96,fixed:701.94},currentAvailableMargin:996.10,grocery:{currentSpend:455.96},periodComparison:{comparable:true,previousExpenses:79.61,previousPeriod:{label:"1er octobre → 30 octobre"}},spendingByCategory:[{category:"alimentaire",amount:455.96,changeAmount:376.35}],shoppingHabits:{available:true,products:[{label:"Chocolat noir",purchaseDays:4},{label:"Cornichons",purchaseDays:3}]}}}
+for(const [q,expected] of [
+ ["je veux pas depenser plus que 500 euros par mois en alimentaire",/44,04/],
+ ["Est-ce que je gère mieux mon argent que le mois dernier ? Sois objectif.",/376,35/],
+ ["J'ai l'impression de faire attention à tout, mais je n'arrive pas à économiser. Qu'est-ce qui m'échappe ?",/996,10/],
+ ["Prépare-moi une stratégie pour mes prochaines courses en fonction de mes habitudes réelles.",/Chocolat noir/],
+ ["Mi ve pa depans plis ke 500 euros par mwa pou manze",/44,04/],
+]){
+ const r=buildPersonalBudgetAdvice({question:q,insights:personalFixture,language:q.startsWith("Mi")?"kreol":"fr"})
+ assert.match(r.answer,expected,q)
+ assert.doesNotMatch(r.answer,/simulation officielle|Mon rôle/)
+}
+assert.equal(identifyPersonalBudgetAdvice("Je veux dépenser 500 euros par mois"),null)
+assert.equal(identifyPersonalBudgetAdvice("Je n'arrive pas à économiser, quelles aides CAF ?"),null)
+assert.match(buildPersonalBudgetAdvice({question:"Est-ce que je gère mieux mon argent que le mois dernier ?",insights:{}}).answer,/ne peux pas comparer/)
+assert.match(buildPersonalBudgetAdvice({question:"je veux pas depenser plus que 500 euros par mois en alimentaire",insights:{...personalFixture,budgetAdvisorContext:{...personalFixture.budgetAdvisorContext,grocery:{currentSpend:520}}}}).answer,/dépasses le plafond de \*\*20,00/)
+assert.doesNotMatch(buildPersonalBudgetAdvice({question:"je veux pas depenser plus que 500 euros par mois en alimentaire",insights:personalFixture,unavailable:true}).answer,/44,04/)

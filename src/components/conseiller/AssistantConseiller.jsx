@@ -37,6 +37,7 @@ import { prepareAdvisorAideContext } from "../../services/advisorAideContext"
 import { buildAdvisorRequestBody } from "../../services/advisorRequestPayload"
 import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFormatting"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
+import { buildPersonalBudgetAdvice, identifyPersonalBudgetAdvice } from "../../services/ai/budgetPersonalAdvice.js"
 import { buildLocalBudgetPlanningAnswer } from "../../services/ai/budgetPlanning.js"
 import { buildBudgetScenario, buildBudgetScenarioFollowUp, hasExplicitCashEnvelope } from "../../../supabase/functions/assistant-aisupabase/engine/routing/budgetScenarios.mjs"
 import { buildLocalAdministrativeAction } from "../../../supabase/functions/assistant-aisupabase/engine/routing/localAdministrativeActions.mjs"
@@ -674,7 +675,9 @@ export default function AssistantConseiller({
       question: sentQuestion,
       intent: detectedIntent,
     })
-    const questionInsights = buildForQuestion(sentQuestion, responseLanguage)
+    const personalAdviceKind = identifyPersonalBudgetAdvice(sentQuestion)?.kind
+    // A comparison with last month must use this month as the current period.
+    const questionInsights = buildForQuestion(personalAdviceKind === "progress" || personalAdviceKind === "food_cap" ? "" : sentQuestion, responseLanguage)
     // The budget engine is for the user's recorded finances, not for every
     // occurrence of "réduire", "course" or "abonnement" in an unusual question.
     const purchaseConstraintFollowUp = isPurchaseConstraintFollowUp(sentQuestion,recentHistory)
@@ -701,6 +704,15 @@ export default function AssistantConseiller({
     const alternativeAnswer = buildBudgetAlternativeAnswer({question:sentQuestion,history:recentHistory,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
     if (alternativeAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
+      setLoadingAssistant(false)
+      setPendingMessage(null)
+      setAssistantMode("general")
+      setAdvisorHandoffContext(null)
+      return
+    }
+    const personalAdvice = buildPersonalBudgetAdvice({question:sentQuestion,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
+    if (personalAdvice) {
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...personalAdvice, language:responseLanguage, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")

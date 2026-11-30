@@ -208,6 +208,7 @@ export default function ConseillerPage({
           <div>
             <strong>{isKreol ? "In espace pou out kestyon" : "Un espace pour vos questions"}</strong>
             <span>{isKreol ? "Le konseye i servi bann informations disponib pou aide aou." : "Le conseiller s’appuie sur les informations disponibles dans BudgetKazPéi."}</span>
+            <span>{isKreol ? "Kozman gardé su sa appareil-la pandan 24 h apré dernier échange." : "Conversation conservée sur cet appareil pendant 24 h après le dernier échange."}</span>
           </div>
         </div>
       </div>
