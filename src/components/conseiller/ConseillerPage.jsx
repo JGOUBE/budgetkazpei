@@ -178,6 +178,7 @@ function LockedAdvisor({ isKreol, onDiscover }) {
 }
 
 export default function ConseillerPage({
+  discoveryTarget,
   isMobile,
   t,
   user,
@@ -213,6 +214,7 @@ export default function ConseillerPage({
       </div>
 
       <AssistantConseiller
+        discoveryTarget={discoveryTarget}
         isMobile={isMobile}
         t={t}
         user={user}
