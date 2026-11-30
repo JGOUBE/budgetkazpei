@@ -1043,7 +1043,7 @@ export default function AssistantConseiller({
         </header>
 
         <div className="bkp-advisor-thread" aria-live="polite" aria-busy={loadingAssistant}>
-          {showCredit && access?.canUseAdvisor && <AdvisorCreditSimulator key={user?.id} isKreol={isKreol} configuredIncome={loadingInsights || financialContextError ? null : financialInsights?.budgetInputs?.income} onClose={()=>setShowCredit(false)}/>}
+          {showCredit && access?.canUseAdvisor && <AdvisorCreditSimulator key={user?.id} isKreol={isKreol} configuredIncome={loadingInsights || financialContextError ? null : financialInsights?.budgetInputs?.income} insights={loadingInsights || financialContextError ? undefined : financialInsights} onClose={()=>setShowCredit(false)}/>}
           {!showCredit && access?.canUseAdvisor && user?.id && <AdvisorDiscoveries key={user.id} userId={user.id} isKreol={isKreol} open={showDiscoveries} onClose={()=>setShowDiscoveries(false)} onOpen={()=>setShowDiscoveries(true)} hasHistory={history.length>0 || Boolean(pendingMessage)}/>}
           {!showDiscoveries && !showCredit && <>
           {chronologicalHistory.length === 0 && !pendingMessage && (
