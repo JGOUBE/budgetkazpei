@@ -1091,3 +1091,13 @@
  .bkp-advisor-chat:has(.bkp-discovery-library){height:auto;max-height:none;min-height:0}
  .bkp-advisor-thread:has(.bkp-discovery-library){overflow:visible}
 }
+
+/* Standalone discoveries: natural page scrolling rather than a nested chat viewport. */
+.bkp-discoveries-page{width:100%;max-width:1020px;margin:0 auto;padding:clamp(12px,3vw,28px);box-sizing:border-box;min-width:0}
+.bkp-discoveries-page .bkp-discovery-library{max-width:none;padding:0;gap:16px}
+.bkp-discoveries-page .bkp-discovery-list article{height:auto;align-self:start}
+.bkp-discoveries-page .bkp-discovery-upgrade{display:grid;gap:12px;padding:16px;border:1px solid #CBDCD5;border-radius:12px;background:#F0F7F4}
+.bkp-advisor-header-actions .bkp-discovery-trigger{position:relative;overflow:visible}
+.bkp-advisor-chat:has(.bkp-credit-simulator){height:auto;max-height:none;min-height:0;grid-template-rows:auto auto}
+.bkp-advisor-thread:has(.bkp-credit-simulator){overflow:visible;min-height:0;max-height:none}
+@media(max-width:480px){.bkp-discoveries-page{padding:10px 0 24px}.bkp-discoveries-page .bkp-discovery-list{grid-template-columns:1fr}}
