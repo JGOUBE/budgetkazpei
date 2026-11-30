@@ -79,7 +79,7 @@ export function buildBudgetScenarioFollowUp({question="",history=[],language="fr
     const duration=q.match(/^(?:et |mais )?(?:sur|en|pendant) (\d{1,3}) (?:mois|mwa)$/)
     const months=duration?Number(duration[1]):/^(?:et |mais )?sur (?:un an|une annee|1 an)$/.test(q)?12:null
     if(monthsOK(months))return renderSavingsTarget(saving.target,months,kr(language))
-    const revised=q.match(new RegExp("^(?:et si je veux|finalement je veux|et si mi ve) (?:economiser|mettre de cote|economiz|met de kote) "+a+euros+"$"))
+    const revised=q.match(new RegExp("^(?:et si je veux|finalement je veux|et si mi ve) (?:economiser|mettre de cote|economiz|ekonomiz|met de kote) "+a+euros+"$"))
     if(revised){const target=amount(revised[1]);if(positive(target))return renderSavingsTarget(target,saving.months,kr(language))}
     return null
   }
@@ -149,7 +149,7 @@ export function buildBudgetScenario({question="",language="fr",context=null,mode
     const monthly=amount(m[1]),months=Number(m[2]);if(!positive(monthly)||!monthsOK(months))return null
     return renderSavingsProjection(monthly,months,k)
   }
-  m=t.match(new RegExp("^(?:je veux|je voudrais|j aimerais|mi ve|mi voudrai) (?:economiser|mettre de cote|economiz|met de kote) "+a+euros+" en (\\d{1,3}) (?:mois|mwa)(?: combien (?:par mois|par mwa|mettre de cote par mois|dois je mettre de cote par mois))?$"))
+  m=t.match(new RegExp("^(?:je veux|je voudrais|j aimerais|mi ve|mi voudrai) (?:economiser|mettre de cote|economiz|ekonomiz|met de kote) "+a+euros+" en (\\d{1,3}) (?:mois|mwa)(?: combien (?:par mois|par mwa|mettre de cote par mois|dois je mettre de cote par mois))?$"))
   if(m){
     const target=amount(m[1]),months=Number(m[2]);if(!positive(target)||!monthsOK(months))return null
     return renderSavingsTarget(target,months,k)
