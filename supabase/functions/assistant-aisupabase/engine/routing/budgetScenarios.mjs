@@ -79,13 +79,19 @@ export function buildBudgetScenarioFollowUp({question="",history=[],language="fr
   if(!validScenario(s))return null
   const q=naturalDuration(norm(question))
   let total=s.total,days=s.days,expenses=s.expenses.map(e=>({...e})),reserve=s.reserve
-  let m=q.match(new RegExp("^(?:et si je dois|et je dois|je dois aussi|et si mi doi|ek mi doi) (?:encore )?(?:payer|regler|mettre|prevoir|depenser|paye|met|prevwar) "+a+euros+"(?: (?:d |de |pour |pou |en )?([a-z][a-z ]{0,55}))$"))
+  let m
+  if(s.pending&&positive(s.pending.value)&&Object.hasOwn(expenseLabels,s.pending.label)){
+    const pending=s.pending, same=expenses.map((e,i)=>canonicalLabel(e.label)===canonicalLabel(pending.label)?i:-1).filter(i=>i>=0)
+    if(/^(?:en plus|c est en plus|c est une depense supplementaire|une depense supplementaire|in lot paiement)$/.test(q)&&expenses.length<20){expenses.push({...pending});return renderEnvelope({total,days,expenses,reserve},kr(language),true)}
+    if(/^(?:ca remplace|ca remplace l ancien montant|c est le nouveau montant|le nouveau montant|i remplace montant prevu)$/.test(q)&&same.length===1){expenses[same[0]]={...pending};return renderEnvelope({total,days,expenses,reserve},kr(language),true)}
+  }
+  m=q.match(new RegExp("^(?:et si je dois|et je dois|je dois aussi|et si mi doi|ek mi doi) (?:encore )?(?:payer|regler|mettre|prevoir|depenser|paye|met|prevwar) "+a+euros+"(?: (?:d |de |pour |pou |en )?([a-z][a-z ]{0,55}))$"))
   if(m){
     const value=amount(m[1]),label=(m[2]||"").trim()
     if(!positive(value)||!Object.hasOwn(expenseLabels,label)||expenses.length>=20)return null
     // Additional payment for an already listed category is ambiguous; ask
     // rather than silently treating a correction as a second bill.
-    if(expenses.some(e=>canonicalLabel(e.label)===canonicalLabel(label)))return result("envelope_clarification",kr(language)?"Sa "+money(value)+", sé in lot paiement ou bien i remplace montant prévu ?":"Ces "+money(value)+", est-ce une dépense supplémentaire ou le nouveau montant de celle déjà prévue ?")
+    if(expenses.some(e=>canonicalLabel(e.label)===canonicalLabel(label)))return {...result("envelope_clarification",kr(language)?"Sa "+money(value)+", sé in lot paiement ou bien i remplace montant prévu ?":"Ces "+money(value)+", est-ce une dépense supplémentaire ou le nouveau montant de celle déjà prévue ?"),scenarioContext:{...s,pending:{value,label}}}
     expenses.push({value,label})
   }else if(m=q.match(new RegExp("^(?:finalement|en fait|correction) (?:c est |ce sera |je dois payer )?"+a+euros+" (?:d |de |pour |pou |en )?([a-z][a-z ]{0,55}) (?:au lieu de|plutot que) "+a+euros+"$"))){
     const value=amount(m[1]),label=m[2].trim(),old=amount(m[3])

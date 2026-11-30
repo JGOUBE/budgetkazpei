@@ -254,3 +254,8 @@ for(const language of ["fr","kreol"])for(const total of [30,100,180,250,500,999]
 }
 assert.equal(envelopeCaseCount,300)
 console.log("OK: 300 deterministic FR/KR cash envelope cases plus multi-turn corrections and scope checks.")
+
+const ambiguousCash=buildBudgetScenarioFollowUp({question:"Et si je dois payer 20 € d'essence ?",history:[{question:cashScenario,...cashAnswer}]})
+assert.equal(ambiguousCash.kind,"envelope_clarification")
+assert.match(buildBudgetScenarioFollowUp({question:"En plus",history:[{question:"Et si je dois payer 20 € d'essence ?",...ambiguousCash}]}).answer,/120,00/)
+assert.match(buildBudgetScenarioFollowUp({question:"C'est le nouveau montant",history:[{question:"Et si je dois payer 20 € d'essence ?",...ambiguousCash}]}).answer,/160,00/)
