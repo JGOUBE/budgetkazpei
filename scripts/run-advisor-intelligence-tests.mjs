@@ -312,7 +312,7 @@ import { buildGroceryKnowHow } from "../src/services/ai/groceryKnowHow.js"
 for(const language of ["fr","kreol"]){
  const dates=buildGroceryKnowHow({question:"Quelle est la différence entre la DLC et la DDM ?",language})
  assert.equal(dates?.source,"local_grocery_knowledge")
- assert.match(dates.answer,/economie\.gouv\.fr/)
+ assert.doesNotMatch(dates.answer,/https?:|DGCCRF/)
  assert.ok(buildGroceryKnowHow({question:"Comment profiter des produits à dates courtes ?",language}))
  assert.ok(buildGroceryKnowHow({question:"Comment optimiser les coupons de réduction ?",language}))
  assert.ok(buildGroceryKnowHow({question:"C'est quoi la shrinkflation ?",language}))
@@ -321,3 +321,9 @@ assert.equal(buildGroceryKnowHow({question:"DLC et DDM ? Et quelles aides CAF ?"
 assert.equal(buildGroceryKnowHow({question:"DLC et DDM",mode:"comprendre_courrier"}),null)
 assert.equal(buildGroceryKnowHow({question:"Puis-je manger mon poulet dont la DLC est dépassée ?"}),null)
 console.log("OK: grocery education, safe scope and bilingual responses.")
+
+for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les conserves","Comment comparer les promotions par lots ?","Comment économiser sur les trajets de courses ?","Comment éviter le gaspillage alimentaire ?"]){
+ const response=buildGroceryKnowHow({question,language})
+ assert.ok(response?.answer,question)
+ assert.doesNotMatch(response.answer,/https?:|DGCCRF/)
+}
