@@ -198,6 +198,7 @@ function BudgetKazPeiApp({
   const initialSectionTarget = resolveAppSectionTarget(initialAppSection)
   const [activeNav, setActiveNav] = useState(initialSectionTarget.section)
   const [shoppingTab, setShoppingTab] = useState(initialSectionTarget.shoppingTab || "overview")
+  const [advisorDiscoveryTarget, setAdvisorDiscoveryTarget] = useState(null)
   const [goodDealsNavigationTarget, setGoodDealsNavigationTarget] = useState(
     initialSectionTarget.context ? { ...initialSectionTarget.context, goodDealsView: initialSectionTarget.goodDealsView } : null,
   )
@@ -451,6 +452,7 @@ function BudgetKazPeiApp({
   const handleNavChange = useCallback((nav) => {
     const target = resolveAppSectionTarget(nav)
     const normalizedNav = target.section
+    setAdvisorDiscoveryTarget(normalizedNav === "conseiller" && target.context?.openDiscoveries ? { id: String(target.context.discoveryId || ""), open: true } : null)
 
     if (target.shoppingTab) setShoppingTab(target.shoppingTab)
     if (normalizedNav === "shopping" && !target.shoppingTab && activeNav !== "shopping") {
@@ -852,6 +854,7 @@ function BudgetKazPeiApp({
 
         {activeNav === "conseiller" && (
           <ConseillerPage
+            discoveryTarget={advisorDiscoveryTarget}
             isMobile={isMobile}
             t={t}
             user={user}
