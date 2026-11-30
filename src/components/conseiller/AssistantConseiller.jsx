@@ -1,3 +1,4 @@
+import { buildCreditConversation } from "../../services/ai/creditConversation.js"
 import AdvisorCreditSimulator from "./AdvisorCreditSimulator"
 import AdvisorDiscoveries from "./AdvisorDiscoveries"
 import { useEffect, useMemo, useState } from "react"
@@ -421,6 +422,7 @@ export default function AssistantConseiller({
   const [showTopicPicker, setShowTopicPicker] = useState(false)
   const [loadingAssistant, setLoadingAssistant] = useState(false)
   const [showCredit, setShowCredit] = useState(false)
+  const [creditPreset, setCreditPreset] = useState(null)
   const [showDiscoveries, setShowDiscoveries] = useState(false)
   const [history, setHistory] = useState(() =>
     readAdvisorSession(user?.id)
@@ -738,6 +740,15 @@ export default function AssistantConseiller({
 
     // A short confirmation should continue the last offer rather than be
     // dismissed as off-topic. Use recorded figures without an AI call.
+    const creditAnswer = buildCreditConversation({question:sentQuestion,history,language:responseLanguage,mode:currentMode,insights:loadingInsights||financialContextError?{}:questionInsights})
+    if (creditAnswer) {
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...creditAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
+      setLoadingAssistant(false)
+      setPendingMessage(null)
+      setAssistantMode("general")
+      setAdvisorHandoffContext(null)
+      return
+    }
     const groceryKnowHow = buildGroceryKnowHow({question:sentQuestion,language:responseLanguage,mode:currentMode})
     const alternativeAnswer = groceryKnowHow || buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
     if (alternativeAnswer) {
@@ -1027,7 +1038,7 @@ export default function AssistantConseiller({
           </div>
 
           <div className="bkp-advisor-header-actions">
-            {access?.canUseAdvisor && <button type="button" className="bkp-discovery-trigger" aria-label={isKreol ? "Simile in crédit" : "Simuler un crédit"} aria-expanded={showCredit} onClick={()=>{setShowDiscoveries(false);setShowCredit(v=>!v)}}><Calculator size={20} aria-hidden="true"/></button>}
+            {access?.canUseAdvisor && <button type="button" className="bkp-discovery-trigger" aria-label={isKreol ? "Simile in crédit" : "Simuler un crédit"} aria-expanded={showCredit} onClick={()=>{setCreditPreset(null);setShowDiscoveries(false);setShowCredit(v=>!v)}}><Calculator size={20} aria-hidden="true"/></button>}
             {access?.canUseAdvisor && <button type="button" className="bkp-discovery-trigger" aria-label={isKreol ? "Ou té koné ?" : "Le saviez-vous ?"} aria-expanded={showDiscoveries} onClick={()=>{setShowCredit(false);setShowDiscoveries(v=>!v)}}><Lightbulb size={20} aria-hidden="true"/></button>}
             <button
               type="button"
@@ -1043,7 +1054,7 @@ export default function AssistantConseiller({
         </header>
 
         <div className="bkp-advisor-thread" aria-live="polite" aria-busy={loadingAssistant}>
-          {showCredit && access?.canUseAdvisor && <AdvisorCreditSimulator key={user?.id} isKreol={isKreol} configuredIncome={loadingInsights || financialContextError ? null : financialInsights?.budgetInputs?.income} insights={loadingInsights || financialContextError ? undefined : financialInsights} onClose={()=>setShowCredit(false)}/>}
+          {showCredit && access?.canUseAdvisor && <AdvisorCreditSimulator key={user?.id} preset={creditPreset} isKreol={isKreol} configuredIncome={loadingInsights || financialContextError ? null : financialInsights?.budgetInputs?.income} insights={loadingInsights || financialContextError ? undefined : financialInsights} onClose={()=>setShowCredit(false)}/>}
           {!showCredit && access?.canUseAdvisor && user?.id && <AdvisorDiscoveries key={user.id} userId={user.id} isKreol={isKreol} open={showDiscoveries} onClose={()=>setShowDiscoveries(false)} onOpen={()=>setShowDiscoveries(true)} hasHistory={history.length>0 || Boolean(pendingMessage)}/>}
           {!showDiscoveries && !showCredit && <>
           {chronologicalHistory.length === 0 && !pendingMessage && (
@@ -1120,6 +1131,7 @@ export default function AssistantConseiller({
                 <span className="bkp-advisor-message-avatar" aria-hidden="true"><Bot size={18} /></span>
                 <div className="bkp-advisor-bubble bkp-advisor-bubble--assistant bkp-advisor-answer">
                   {formatAdvisorAnswer(item.answer)}
+                  {item.creditScenario && access?.canUseAdvisor && <div className="bkp-advisor-answer-actions"><button type="button" onClick={()=>{setCreditPreset(item.creditScenario);setShowDiscoveries(false);setShowCredit(true)}}>{isKreol ? "Simile ek mon bidzé" : "Simuler avec mon budget"}<ChevronRight size={15}/></button></div>}
                   {Array.isArray(item.actions) && item.actions.length > 0 && (
                     <div className="bkp-advisor-answer-actions">
                       {item.actions.slice(0, 2).map(actionRow => {
