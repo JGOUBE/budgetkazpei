@@ -259,3 +259,30 @@ const ambiguousCash=buildBudgetScenarioFollowUp({question:"Et si je dois payer 2
 assert.equal(ambiguousCash.kind,"envelope_clarification")
 assert.match(buildBudgetScenarioFollowUp({question:"En plus",history:[{question:"Et si je dois payer 20 € d'essence ?",...ambiguousCash}]}).answer,/120,00/)
 assert.match(buildBudgetScenarioFollowUp({question:"C'est le nouveau montant",history:[{question:"Et si je dois payer 20 € d'essence ?",...ambiguousCash}]}).answer,/160,00/)
+
+ 
+// Savings projections: exact cent arithmetic, bilingual continuity, changed
+// amounts, duration boundaries and unrelated-topic rejection.
+let savingsCases=0
+for(const language of ["fr","kreol"])for(const monthly of [1,12.34,50,80,150,200,999.99,1500,2500,10000])for(const months of [1,3,6,12,24,120]){
+ const question=language==="fr"?"Si j'économise "+monthly+" € par mois pendant "+months+" mois":"Si mi met de koté "+monthly+" € par mwa pendant "+months+" mwa"
+ const first=buildBudgetScenario({question,language})
+ assert.equal(first?.scenarioContext?.monthly,Math.round(monthly*100),question)
+ assert.equal(first.scenarioContext.months,months)
+ const next=buildBudgetScenarioFollowUp({question:language==="fr"?"Et sur 12 mois ?":"Ek",history:[{question,...first}],language})
+ if(language==="fr")assert.equal(next?.scenarioContext?.months,12)
+ const duration=buildBudgetScenarioFollowUp({question:language==="fr"?"Et sur 3 mois ?":"Et sur 3 mwa ?",history:[{question,...first}],language})
+ assert.equal(duration?.scenarioContext?.months,3)
+ const expected=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(Math.round(monthly*100)*3/100)
+ assert.ok(duration.answer.includes(expected))
+ savingsCases++
+}
+assert.equal(savingsCases,120)
+const projection=buildBudgetScenario({question:"Si je mets 150 € de côté chaque mois pendant 6 mois ?"})
+const yearly=buildBudgetScenarioFollowUp({question:"Et sur un an ?",history:[projection]})
+assert.equal(yearly?.scenarioContext?.months,12)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et si je mets 200 € ?",history:[yearly]})?.scenarioContext?.monthly,20000)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 121 mois ?",history:[yearly]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 3 mois ? Quelles aides CAF ?",history:[yearly]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 3 mois ?",history:[{source:"local_smalltalk"},yearly]}),null)
+console.log("OK: 120 additional savings projection scenarios and continuity checks.")
