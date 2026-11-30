@@ -50,13 +50,56 @@ function envelopeWithCommitments(t,k){
     expenses.push({value,label})
   }
   if(!expenses.length)return null
-  const reserved=expenses.reduce((s,e)=>s+e.value,0),left=total-reserved
-  const detail=expenses.map(e=>money(e.value)+" ("+e.label+")").join(" + ")
-  const intro=k?"Mi pars su "+money(total)+" ou la di pou "+days+" zour, pa su solde anrezistré dann l’appli.":"Je pars des "+money(total)+" dont tu disposes pour "+days+" jours, et non du solde enregistré dans l'application."
-  const reserve=k?"Mèt de koté "+detail+".":"Mets d'abord de côté "+detail+"."
-  if(left<0)return result("envelope_commitments",[intro,reserve,k?"I mank **"+money(-left)+"** rienk pou bann dépans prévues. Priorité bann besoins indispensables ; regarde si in paiement i pé être étalé.":"Il te manque déjà **"+money(-left)+"** pour couvrir ces dépenses. Priorise les besoins indispensables et vérifie si un paiement peut être échelonné."].join("\n\n"))
+  return renderEnvelope({total,days,expenses,reserve:0},k)
+}
+function renderEnvelope({total,days,expenses,reserve:buffer=0},k,followUp=false){
+  const reserved=expenses.reduce((s,e)=>s+e.value,0)+buffer,left=total-reserved
+  const detail=[...expenses.map(e=>money(e.value)+" ("+displayLabel(e.label,k)+")"),...(buffer>0?[money(buffer)+(k?" (réserve)":" (réserve pour imprévus)")]:[])].join(" + ")
+  const intro=followUp?(k?"Nou repran lo minm bidzé : "+money(total)+" pou "+days+" zour.":"Je reprends ton enveloppe de "+money(total)+" pour "+days+" jours.") : k?"Mi pars su "+money(total)+" ou la di pou "+days+" zour, pa su solde anrezistré dann l’appli.":"Je pars des "+money(total)+" dont tu disposes pour "+days+" jours, et non du solde enregistré dans l'application."
+  const reserve=detail?(k?"Mèt de koté "+detail+".":"Mets d'abord de côté "+detail+"."):""
+  if(left<0)return {...result("envelope_commitments",[intro,reserve,k?"I mank **"+money(-left)+"** rienk pou bann dépans prévues. Priorité bann besoins indispensables ; regarde si in paiement i pé être étalé.":"Il te manque déjà **"+money(-left)+"** pour couvrir ces dépenses. Priorise les besoins indispensables et vérifie si un paiement peut être échelonné."].filter(Boolean).join("\n\n")),scenarioContext:{type:"cash_envelope",total,days,expenses,reserve:buffer}}
   const daily=Math.floor(left/days)
-  return result("envelope_commitments",[intro,reserve,k?"I reste **"+money(left)+"** pou "+days+" zour, soit o maximum **"+money(daily)+" par zour**.":"Il te reste **"+money(left)+"** pour "+days+" jours, soit au maximum **"+money(daily)+" par jour**.",k?"Priorité manzé ek bann besoins indispensables. Si ou pé, gard in ti réserve pou l’imprévu.":"Priorise les repas et les autres besoins indispensables. Si possible, garde une petite réserve pour les imprévus. Si d'autres factures restent à payer, déduis-les avant de répartir cette somme."].join("\n\n"))
+  return {...result("envelope_commitments",[intro,reserve,k?"I reste **"+money(left)+"** pou "+days+" zour, soit o maximum **"+money(daily)+" par zour**.":"Il te reste **"+money(left)+"** pour "+days+" jours, soit au maximum **"+money(daily)+" par jour**.",k?"Priorité manzé ek bann besoins indispensables. Si ou pé, gard in ti réserve pou l’imprévu.":"Priorise les repas et les autres besoins indispensables. Si possible, garde une petite réserve pour les imprévus. Si d'autres factures restent à payer, déduis-les avant de répartir cette somme."].filter(Boolean).join("\n\n")),scenarioContext:{type:"cash_envelope",total,days,expenses,reserve:buffer}}
+}
+
+const expenseLabels={essence:"essence",gasoil:"gasoil",diesel:"diesel",carburant:"carburant",transport:"transport",bus:"bus",loyer:"loyer",electricite:"électricité",eau:"eau",facture:"facture", "facture d eau":"facture d’eau","facture d electricite":"facture d’électricité",telephone:"téléphone",internet:"internet",assurance:"assurance",courses:"courses",alimentation:"alimentation",medicaments:"médicaments",pharmacie:"pharmacie",cantine:"cantine",delo:"eau",kouran:"électricité",manze:"alimentation"}
+function displayLabel(label,k){return k?label:expenseLabels[label]||label}
+function canonicalLabel(label){return ({gasoil:"carburant",diesel:"carburant",essence:"carburant",delo:"eau",kouran:"electricite",manze:"alimentation"})[label]||label}
+function validScenario(s){
+  return s?.type==="cash_envelope"&&Number.isSafeInteger(s.total)&&s.total>=0&&s.total<=1000000000&&daysOK(s.days)&&Array.isArray(s.expenses)&&s.expenses.length<=20&&s.expenses.every(e=>positive(e.value)&&e.value<=1000000000&&Object.hasOwn(expenseLabels,e.label))&&Number.isSafeInteger(s.reserve)&&s.reserve>=0&&s.reserve<=1000000000
+}
+// Only immediate scenario continuity; never infer a value from the assistant's prose.
+export function buildBudgetScenarioFollowUp({question="",history=[],language="fr",mode="general"}={}){
+  if(!["general","budget_depenses"].includes(mode)||String(question).length>160||(String(question).match(/\?/g)||[]).length>1)return null
+  const prev=history?.[0]
+  if(prev?.source!=="local_budget_scenario")return null
+  // Older frontend versions did not keep scenario metadata; reparse only the
+  // preceding user question with the exact deterministic parser.
+  const s=validScenario(prev.scenarioContext)?prev.scenarioContext:buildBudgetScenario({question:prev.question||"",language,mode})?.scenarioContext
+  if(!validScenario(s))return null
+  const q=naturalDuration(norm(question))
+  let total=s.total,days=s.days,expenses=s.expenses.map(e=>({...e})),reserve=s.reserve
+  let m=q.match(new RegExp("^(?:et si je dois|et je dois|je dois aussi|et si mi doi|ek mi doi) (?:encore )?(?:payer|regler|mettre|prevoir|depenser|paye|met|prevwar) "+a+euros+"(?: (?:d |de |pour |pou |en )?([a-z][a-z ]{0,55}))$"))
+  if(m){
+    const value=amount(m[1]),label=(m[2]||"").trim()
+    if(!positive(value)||!Object.hasOwn(expenseLabels,label)||expenses.length>=20)return null
+    // Additional payment for an already listed category is ambiguous; ask
+    // rather than silently treating a correction as a second bill.
+    if(expenses.some(e=>canonicalLabel(e.label)===canonicalLabel(label)))return result("envelope_clarification",kr(language)?"Sa "+money(value)+", sé in lot paiement ou bien i remplace montant prévu ?":"Ces "+money(value)+", est-ce une dépense supplémentaire ou le nouveau montant de celle déjà prévue ?")
+    expenses.push({value,label})
+  }else if(m=q.match(new RegExp("^(?:finalement|en fait|correction) (?:c est |ce sera |je dois payer )?"+a+euros+" (?:d |de |pour |pou |en )?([a-z][a-z ]{0,55}) (?:au lieu de|plutot que) "+a+euros+"$"))){
+    const value=amount(m[1]),label=m[2].trim(),old=amount(m[3])
+    const found=expenses.map((e,i)=>e.value===old&&canonicalLabel(e.label)===canonicalLabel(label)?i:-1).filter(i=>i>=0)
+    if(value===null||!Object.hasOwn(expenseLabels,label)||found.length!==1)return null
+    if(value===0)expenses.splice(found[0],1);else expenses[found[0]]={value,label}
+  }else if(m=q.match(new RegExp("^(?:et si je|je veux|je souhaite|et si mi|mi ve) (?:garde|gardais|garder|mets|met|mettre|gard) "+a+euros+" (?:de cote|de kote|en reserve|pour les imprevus|pou l imprevu)$"))){
+    const value=amount(m[1]);if(value===null)return null;reserve=value
+  }else if(m=q.match(/^(?:finalement|en fait|correction) (?:c est |ce sera |il reste |i reste )?(\d{1,3}) (?:jours?|zours?) (?:au lieu de|plutot que) (\d{1,3})(?: (?:jours?|zours?))?$/)){
+    const next=Number(m[1]);if(!daysOK(next)||Number(m[2])!==days)return null;days=next
+  }else if(m=q.match(new RegExp("^(?:finalement|en fait|correction) (?:il me reste|j ai|mi nana) "+a+euros+" (?:au lieu de|plutot que) "+a+euros+"$"))){
+    const value=amount(m[1]);if(value===null||amount(m[2])!==total)return null;total=value
+  }else return null
+  return renderEnvelope({total,days,expenses,reserve},kr(language),true)
 }
 
 export function buildBudgetScenario({question="",language="fr",context=null,mode="general"}={}){
@@ -80,7 +123,7 @@ export function buildBudgetScenario({question="",language="fr",context=null,mode
   if(m){
     const total=amount(m[1]),days=Number(m[2]);if(total===null||!daysOK(days))return null
     const daily=Math.floor(total/days),weekly=Math.floor(total*Math.min(days,7)/days)
-    return result("envelope",k?"Avèk "+money(total)+" pou "+days+" zour, ou pé vise **"+money(daily)+" par zour** au maximum, ou "+money(weekly)+" pou "+Math.min(days,7)+" zour. Si nana ankor bann factures pou payé, enlève zot montant avan fé sa kalkil-la.":"Avec "+money(total)+" pour "+days+" jours, ton enveloppe moyenne est de **"+money(daily)+" par jour** (arrondie à la baisse), soit "+money(weekly)+" pour "+Math.min(days,7)+" jours. Si des factures restent à payer sur cette somme, réserve leur montant avant de répartir le reste.")
+    return {...result("envelope",k?"Avèk "+money(total)+" pou "+days+" zour, ou pé vise **"+money(daily)+" par zour** au maximum, ou "+money(weekly)+" pou "+Math.min(days,7)+" zour. Si nana ankor bann factures pou payé, enlève zot montant avan fé sa kalkil-la.":"Avec "+money(total)+" pour "+days+" jours, ton enveloppe moyenne est de **"+money(daily)+" par jour** (arrondie à la baisse), soit "+money(weekly)+" pour "+Math.min(days,7)+" jours. Si des factures restent à payer sur cette somme, réserve leur montant avant de répartir le reste."),scenarioContext:{type:"cash_envelope",total,days,expenses:[],reserve:0}}
   }
   m=t.match(new RegExp("^(?:avec|si j ai|si mi nana) "+a+euros+" de revenus(?: par mois| par mwa)? "+a+euros+" de charges fixes "+a+euros+" de depenses variables(?: combien (?:me reste t il|il me reste|i reste a moin))?$"))
   if(m){

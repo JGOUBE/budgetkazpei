@@ -224,3 +224,33 @@ const krAlt=buildBudgetAlternativeAnswer({question:"Mi ve pa dimini mon bann cou
 const krNext=buildBudgetAlternativeAnswer({question:"Kosa lezot solutions ?",language:"kreol",history:[{question:"Mi ve pa dimini mon bann courses, kosa lezot solutions ?",...krAlt}],insights:variedFixture})
 assert.match(krNext.answer,/Internet/)
 assert.doesNotMatch(krNext.answer,/Forfait mobile|Assurance auto/)
+
+import { buildBudgetScenarioFollowUp } from "../supabase/functions/assistant-aisupabase/engine/routing/budgetScenarios.mjs"
+let previousCash={question:cashScenario,...cashAnswer}
+for(const [question,expected] of [
+ ["Et si je dois payer 20 € de téléphone ?",/120,00.*12 jours.*10,00/s],
+ ["Finalement 30 € d'essence au lieu de 40 €",/130,00.*12 jours.*10,83/s],
+ ["Je veux garder 15 € en réserve",/115,00.*12 jours.*9,58/s],
+ ["Finalement 10 jours au lieu de 12 jours",/115,00.*10 jours.*11,50/s],
+]){
+ const answer=buildBudgetScenarioFollowUp({question,history:[previousCash]})
+ assert.match(answer.answer,expected)
+ previousCash={question,...answer}
+}
+assert.equal(buildBudgetScenarioFollowUp({question:"Et si je dois payer 20 € de téléphone ?",history:[{source:"local_smalltalk",question:"Bonjour"},previousCash]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Finalement 9 jours au lieu de 12 jours",history:[previousCash]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et si je dois payer 20 € de téléphone et demander l'APL ?",history:[previousCash]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et si je dois payer 20 € de téléphone ?",history:[{question:cashScenario,...cashAnswer}],mode:"comprendre_courrier"}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et si je dois payer 20 € d'essence ?",history:[{question:cashScenario,...cashAnswer}]}).kind,"envelope_clarification")
+let envelopeCaseCount=0
+for(const language of ["fr","kreol"])for(const total of [30,100,180,250,500,999])for(const days of [1,3,7,12,31])for(const expense of [5,20,40,100,500]){
+ const q=language==="fr"?"Il me reste "+total+" € pour "+days+" jours et je dois payer "+expense+" € d'essence":"Mi nana "+total+" € pou "+days+" zour ek mi doi met "+expense+" € pou essence"
+ const answer=buildBudgetScenario({question:q,language})
+ assert.equal(answer.kind,"envelope_commitments",q)
+ assert.equal(answer.scenarioContext.total-answer.scenarioContext.expenses.reduce((sum,e)=>sum+e.value,0),(total-expense)*100,q)
+ const expected=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(total<expense?expense-total:Math.floor((total-expense)*100/days)/100)
+ assert.ok(answer.answer.includes(expected),q)
+ envelopeCaseCount++
+}
+assert.equal(envelopeCaseCount,300)
+console.log("OK: 300 deterministic FR/KR cash envelope cases plus multi-turn corrections and scope checks.")
