@@ -427,3 +427,33 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(selectContextualDiscovery({...base,question:"Comment économiser sur le lait ?",insights:{shoppingHabits:{available:true,products:[{label:"LAIT INFANTILE",purchaseVisits:8,purchaseDays:7}]}}}),null)
  console.log("Questions réelles de production : lessive, café, dates, gaspillage et lait.")
 }
+
+
+// Recurring purchases: observed frequency, essential products and strict scope.
+{
+ const {buildLocalShoppingHabitAnswer}=await import("../src/services/ai/shoppingHabitSummary.js")
+ const {selectContextualDiscovery}=await import("../src/services/ai/contextualDiscoveries.js")
+ const question="Quels sont les produits que j'achète régulièrement et sur lesquels je pourrais économiser ?"
+ const product=(label,days)=>({label,purchaseVisits:days,purchaseDays:days})
+ const insights={shoppingHabits:{available:true,products:[product("BISCUITS AU LAIT",8)],recentProducts:[product("LAIT UHT DEMI ECREME",7),product("CAFE MOULU",5),product("LESSIVE LIQUIDE",3),product("RIZ",1)]},dataAvailability:{shoppingItems:true}}
+ for(const language of ["fr","kreol"]){
+   const response=buildLocalShoppingHabitAnswer({question,insights,language})
+   assert.equal(response?.source,"local_recurring_purchase_savings")
+   assert.match(response.answer,/LAIT UHT DEMI ECREME/)
+   assert.match(response.answer,/CAFE MOULU/)
+   assert.match(response.answer,/LESSIVE LIQUIDE/)
+   assert.doesNotMatch(response.answer,/BISCUITS AU LAIT|\*\*RIZ\*\*|loyer/i)
+ }
+ for(const override of [{unavailable:true},{insights:{...insights,dataAvailability:{shoppingItems:false}}},{question:question+" Et aussi quelles aides CAF ?"},{question:"Quels produits j'achète régulièrement et sur lesquels économiser sans changer de marque ?"}]){
+   assert.notEqual(buildLocalShoppingHabitAnswer({question,insights,...override})?.source,"local_recurring_purchase_savings")
+ }
+ const base={question:"Comment économiser sur le lait ?",answer:"Voici une piste adaptée.",insights}
+ assert.equal(selectContextualDiscovery(base)?.id,"milk-liter")
+ for(const label of ["BISCUITS AU LAIT","PAIN AU LAIT","LAIT INFANTILE","LAIT DE COCO"]){
+   assert.equal(selectContextualDiscovery({...base,insights:{shoppingHabits:{available:true,products:[product(label,6)]}}}),null)
+ }
+ for(const label of ["THON FRAIS","FILET DE THON SURGELE"]){
+   assert.equal(selectContextualDiscovery({...base,question:"Comment économiser sur le thon ?",insights:{shoppingHabits:{available:true,products:[product(label,6)]}}}),null)
+ }
+ console.log("OK: recurring purchases, extended evidence and false-positive exclusions.")
+}
