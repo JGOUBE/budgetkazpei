@@ -52,6 +52,32 @@ export function buildShoppingHabitSummary(items = [], { available = true, receip
 
 export function buildLocalShoppingHabitAnswer({ question = "", insights = {}, language = "fr", unavailable = false } = {}) {
   const t = normalize(question)
+  const wantsRecurringSavings = isShoppingHabitQuestion(question) && /\b(?:economis\w*|economies?|moins cher|reduire|ekonomiz\w*|lekonomi\w*)\b/.test(t) && !/\b(?:sans|sauf|ne veux pas|pas de|exclu\w*|mois dernier|cette semaine|cette annee|depuis|combien|caf|rsa|aide alimentaire|allerg\w*|regime|diabete|fiction|imagine|invente)\b/.test(t) && (String(question).match(/\?/g)||[]).length<=1
+  if(wantsRecurringSavings && !/\b(?:et aussi|puis|et pourquoi|et comment|et quels autres)\b/.test(t)){
+    const kr=["kreol","kr","cr"].includes(language)
+    const h=insights.shoppingHabits
+    const observed=h?.available===true && !unavailable && insights.dataAvailability?.shoppingItems!==false
+    const list=observed?[...(h.products||[]),...(h.recentProducts||[])]:[]
+    const valid=list.filter(p=>typeof p?.label==="string"&&Number(p.purchaseDays)>=2&&Number(p.purchaseVisits)>=2)
+    const unique=[...new Map(valid.map(p=>[normalize(p.label),p])).values()].sort((a,b)=>b.purchaseDays-a.purchaseDays||b.purchaseVisits-a.purchaseVisits)
+    const rules=[
+      [/^(?:(?:pack|brique|bouteille|lot) (?:de )?)?lait\b|\blait (?:uht|demi ecreme|entier|ecreme|frais)\b/, /\b(?:infantile|bebe|maternel|poudre|concentre|coco|amande|soja|avoine|chocolat|dessert|corps|biscuits?|gateaux?|pain|brioche|creme|yaourts?)\b/, "Comparez le prix au litre des formats équivalents, même en promotion.", "Compare pri litre formats pareils, minm en promo."],
+      [/\b(?:lessive|detergent linge)\b/, /\b(?:lave vaisselle|jouet)\b/, "Comparez le prix au litre, au kilo ou par capsule, puis par lavage.", "Compare pri litre, kilo ou capsule, puis par lavage."],
+      [/\b(?:cafe|nespresso|dolce gusto)\b/, /\b(?:glace|dessert|gateau|bonbon|arome|filtre)\b/, "Comparez le prix au kilo ou par capsule, sans réduire le nombre de cafés.", "Compare pri kilo ou capsule san baisse nombre cafés."],
+      [/^(?:riz|pates|spaghetti|macaroni|farine|lentilles)\b/, /\b(?:cuit|cuits|prepare|cuisines|plat|salade)\b/, "Comparez le prix au kilo à qualité et usage équivalents.", "Compare pri kilo qualité ek usage pareils."],
+      [/\b(?:yaourts?|yogourts?)\b/, /\b(?:jouet|shampooing)\b/, "Comparez le prix au kilo et les formats que vous utilisez entièrement.", "Compare pri kilo ek formats ou servi entièrement."],
+      [/\b(?:papier toilette|papier hygienique)\b/, /\b(?:jouet)\b/, "Comparez le prix pour 100 feuilles, à dimensions et épaisseur comparables.", "Compare pri pou 100 feuilles dimensions ek épaisseur pareilles."],
+      [/^(?:oeufs?|œufs?)\b/, /\b(?:chocolat|bonbon)\b/, "Comparez le prix par œuf de calibre comparable.", "Compare pri par zeuf calibre pareil."],
+      [/\b(?:thon|sardines?|maquereaux?)\b.*\b(?:conserve|boite|nature|au naturel|a l huile|egoutte)\b/, /\b(?:frais|surgele)\b/, "Comparez le prix au kilo égoutté si vous ne consommez pas le liquide.", "Compare pri kilo égoutté si ou manz pa liquide."]
+    ]
+    const chosen=[]
+    for(const rule of rules){const p=unique.find(p=>rule[0].test(normalize(p.label))&&!rule[1].test(normalize(p.label)));if(p)chosen.push({p,advice:rule[kr?3:2]})}
+    chosen.sort((a,b)=>b.p.purchaseDays-a.p.purchaseDays)
+    if(!chosen.length)return null
+    const selected=chosen.slice(0,5)
+    const lines=selected.map(({p,advice})=>"- **"+p.label.replace(/[\\*_`<>]/g,"")+"** — "+p.purchaseDays+(kr?" zour achat observés. ":" jours d'achat observés. ")+advice)
+    return {answer:(kr?"Dapré out bann achats enregistrés su 90 derniers zour, voilà bann pistes pou paye moins cher san forcément manz moins :":"D'après vos achats enregistrés sur les 90 derniers jours, voici des pistes pour payer moins cher sans forcément réduire votre consommation :")+"\n\n"+lines.join("\n")+"\n\n"+(kr?"Fréquence achat i montre pa quantité consommée. Mi chiffre pa économie personnelle san pri unitaires comparables.":"La fréquence d'achat ne mesure pas les quantités consommées. Je ne chiffre pas d'économie personnelle sans prix unitaires comparables."),source:"local_recurring_purchase_savings"}
+  }
   if (isPersonalPurchaseAnalysisQuestion(question) || !isShoppingHabitQuestion(question) || (String(question).match(/\?/g) || []).length > 1 || /\b(?:et|puis|aussi|pourquoi|comment|combien|economiser|economies|compare|comparaison|mois dernier|cette semaine|cette annee|depuis|en janvier|en fevrier|en mars|en avril|en mai|en juin|en juillet|en aout|en septembre|en octobre|en novembre|en decembre)\b/.test(t)) return null
   const h = insights.shoppingHabits
   const kr = ["kreol","kr","cr"].includes(language)
