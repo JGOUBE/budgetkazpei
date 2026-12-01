@@ -40,6 +40,7 @@ import { prepareAdvisorAideContext } from "../../services/advisorAideContext"
 import { buildAdvisorRequestBody } from "../../services/advisorRequestPayload"
 import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFormatting"
 import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
+import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
 import { buildLocalBudgetPlanningAnswer } from "../../services/ai/budgetPlanning.js"
 import { buildBudgetScenario, buildBudgetScenarioFollowUp, hasExplicitCashEnvelope } from "../../../supabase/functions/assistant-aisupabase/engine/routing/budgetScenarios.mjs"
@@ -720,6 +721,11 @@ export default function AssistantConseiller({
     // The budget engine is for the user's recorded finances, not for every
     // occurrence of "réduire", "course" or "abonnement" in an unusual question.
     const purchaseConstraintFollowUp = isPurchaseConstraintFollowUp(sentQuestion,history || [])
+    const contextualTip = (answer, previous, language = responseLanguage) => {
+      if (!access?.canUseAdvisor || purchaseConstraintFollowUp) return {}
+      const discovery = selectContextualDiscovery({question:sentQuestion,answer,insights:questionInsights,history:previous,language,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
+      return discovery ? {discoveryId:discovery.id,contextualDiscovery:discovery} : {}
+    }
     const shouldAnswerLocally = (
       !purchaseConstraintFollowUp &&
       (currentMode === "budget_depenses" || currentMode === "general") &&
@@ -752,7 +758,7 @@ export default function AssistantConseiller({
     const groceryKnowHow = buildGroceryKnowHow({question:sentQuestion,language:responseLanguage,mode:currentMode})
     const alternativeAnswer = groceryKnowHow || buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
     if (alternativeAnswer) {
-      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, ...contextualTip(alternativeAnswer.answer,prev), createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
@@ -835,6 +841,7 @@ export default function AssistantConseiller({
           id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
           question: sentQuestion,
           answer,
+          ...contextualTip(answer,prev),
           actions: localResult.actions || [],
           language: responseLanguage,
           mode: currentMode,
@@ -955,6 +962,7 @@ export default function AssistantConseiller({
           id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
           question: sentQuestion,
           answer,
+          ...contextualTip(answer,prev,result.language || responseLanguage),
           actions: result.actions || [],
           language: result.language || (responseIsKreol ? "kreol" : "fr"),
           mode: currentMode,
@@ -1129,6 +1137,10 @@ export default function AssistantConseiller({
                 <span className="bkp-advisor-message-avatar" aria-hidden="true"><Bot size={18} /></span>
                 <div className="bkp-advisor-bubble bkp-advisor-bubble--assistant bkp-advisor-answer">
                   {formatAdvisorAnswer(item.answer)}
+                  {item.contextualDiscovery && access?.canUseAdvisor && <aside className="bkp-advisor-contextual-tip" aria-label={item.language === "kreol" ? "In lide pou ekonomiz" : "Une piste pour économiser"}>
+                    <div className="bkp-advisor-contextual-tip-heading"><Lightbulb size={17} aria-hidden="true"/><strong>{item.language === "kreol" ? "In lide pou ekonomiz" : "Une piste pour économiser"}</strong></div>
+                    <p>{item.contextualDiscovery.reason}</p><strong>{item.contextualDiscovery.title}</strong><p>{item.contextualDiscovery.body}</p>
+                  </aside>}
                   {item.creditScenario && access?.canUseAdvisor && <div className="bkp-advisor-answer-actions"><button type="button" onClick={()=>{setCreditPreset(item.creditScenario);setShowCredit(true)}}>{isKreol ? "Simile ek mon bidzé" : "Simuler avec mon budget"}<ChevronRight size={15}/></button></div>}
                   {Array.isArray(item.actions) && item.actions.length > 0 && (
                     <div className="bkp-advisor-answer-actions">
