@@ -20,6 +20,9 @@ export function advisorScopeBridge(language="fr",kind="default"){
 }
 export function buildBriefLocalConversation(question="",language="fr"){
   const t=norm(question).replace(/(?: reponds?| explique| parle) en (?:francais|creole|kreol)$/,"").trim()
+  // Acknowledgments and thanks need no financial bridge or provider call.
+  if(/^(?:merci|merci beaucoup|super merci|parfait merci|ok merci|d accord merci|c est gentil merci|mersi|mersi bokou|mersi aou)$/.test(t))return kr(language)?"Avec plaisir !":"Avec plaisir !"
+  if(/^(?:bonjour|salut|bonsoir|bonzour|bonswar|salout)$/.test(t))return kr(language)?"Bonzour ! Koman mi pé aide aou ?":t==="bonsoir"?"Bonsoir ! Comment puis-je vous aider ?":t==="salut"?"Salut ! Comment puis-je vous aider ?":"Bonjour ! Comment puis-je vous aider ?"
   const patterns=[
     ["sky",/^(?:pourquoi le ciel est bleu|pourquoi le ciel est il bleu|poukoi lo syel le ble|poukwa lo syel le ble)$/,"knowledge"],
     ["moon",/^(?:pourquoi la lune brille|pourquoi la lune brille t elle|poukoi la linn i briye|poukwa la linn i briye)$/,"knowledge"],
@@ -28,7 +31,7 @@ export function buildBriefLocalConversation(question="",language="fr"){
     ["dance",/^(?:on danse|tu veux danser|vous voulez danser|nou danse|nou danse ensemble)$/,"leisure"],
     ["football",/^(?:tu aimes le foot|vous aimez le foot|que penses tu du foot|quel est ton avis sur le foot|ou aime lo foot)$/,"leisure"],
   ]
-  for(const [key,pattern,bridge] of patterns)if(pattern.test(t))return lines[key][kr(language)?1:0]+"\n\n"+advisorScopeBridge(language,bridge)
+  for(const [key,pattern] of patterns)if(pattern.test(t))return lines[key][kr(language)?1:0]
   // Long unrelated production requests do not warrant a completion.
   // No blanket block on ordinary questions, mixed financial topics or safety.
   if(/^(?:ecris|redige|raconte|compose|invente|developpe|detaille|prepare) (?:moi )?(?:un |une |des )?(?:roman|poeme|chanson|histoire|scenario|expose|dissertation|cours complet|programme informatique|jeu video)\b/.test(t))
@@ -44,5 +47,6 @@ export function finishBriefConversation(answer="",language="fr"){
   // The provider route is capped separately. Add the transition only if absent.
   const t=norm(clean)
   if(/\b(?:mon role|ma specialite|je suis surtout|je suis specialise|mon specialite|mi le sirtou la|mi le surtout la|moin mi le|mon domaine)\b/.test(t)&&/\b(?:budget|bidze|economies|lekonomi|demarches|aides|zed)\b/.test(t))return clean
-  return clean+"\n\n"+advisorScopeBridge(language)
+  // Ordinary short answers are complete without a scripted closing.
+  return clean
 }
