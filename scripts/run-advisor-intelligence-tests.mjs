@@ -327,3 +327,47 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.ok(response?.answer,question)
  assert.doesNotMatch(response.answer,/https?:|DGCCRF/)
 }
+
+
+// Contextual discovery: only confirmed recurring purchases and relevant savings requests.
+{
+  const { selectContextualDiscovery } = await import("../src/services/ai/contextualDiscoveries.js")
+  const { ADVISOR_DISCOVERIES } = await import("../src/services/ai/advisorDiscoveries.js")
+  assert.equal(ADVISOR_DISCOVERIES.length,new Set(ADVISOR_DISCOVERIES.map(x=>x.id)).size)
+  const scenarios=[
+    ["THON NATURE","thon","drained"],["CAPSULES DE CAFÉ","café","coffee-prepared"],
+    ["LESSIVE LIQUIDE","lessive","dose"],["PAPIER TOILETTE","papier toilette","shopping-paper-sheets"],
+    ["SIROP GRENADINE","sirop","concentrate"],["YAOURTS NATURE","yaourts","pack"],
+    ["LIQUIDE VAISSELLE","vaisselle","shopping-cleaner-refill"],["BAGUETTE","pain","shopping-bread-frequency"],
+    ["POULET ENTIER","poulet","yield"],["CAROTTES","légumes","frozen-yield"],
+    ["LENTILLES VERTES","lentilles","lentils"],["JUS D'ORANGE","jus","shopping-drink-small-bottles"],
+    ["BISCUITS CHOCOLAT","biscuits","shopping-snack-unit"],["MANGUES","mangues","shopping-fruit-piece-kilo"],
+    ["MOUTARDE","moutarde","condiment-servings"],["HUILE DE TOURNESOL","huile","cooking-oil-use"],
+    ["OEUFS FRAIS","oeufs","price-per-egg"],["PERSIL FRAIS","persil","waste-herbs-quantity"],
+    ["BANANES","bananes","fruit-ripeness-plan"],["SACS POUBELLE","poubelles","shopping-trashbag-size"]
+  ]
+  let checks=0
+  for(const [label,subject,id] of scenarios){
+    const product={label,purchaseVisits:3,purchaseDays:3}
+    const insights={shoppingHabits:{available:true,products:[product]},dataAvailability:{shoppingItems:true}}
+    const base={question:"Comment économiser sur mes achats de "+subject+" ?",answer:"Voici une piste adaptée à votre budget.",insights}
+    const expected=ADVISOR_DISCOVERIES.find(x=>x.id===id)
+    assert.ok(expected,id)
+    for(const language of ["fr","kreol"]){
+      const tip=selectContextualDiscovery({...base,language})
+      assert.equal(tip?.id,id,label+" "+language)
+      assert.equal(tip.body,language==="kreol"?expected.bodyKr:expected.body)
+      checks+=2
+    }
+    for(const override of [
+      {unavailable:true},{mode:"trouver_aide"},{history:[{discoveryId:id}]},
+      {question:"Quelle est la météo ?"},
+      {question:"Comment économiser sans changer mes achats de "+subject+" ?"},
+      {answer:"Je ne peux pas vérifier vos achats."},
+      {insights:{...insights,shoppingHabits:{available:true,products:[{...product,purchaseDays:1}]}}},
+      {insights:{...insights,dataAvailability:{shoppingItems:false}}},
+    ]){assert.equal(selectContextualDiscovery({...base,...override}),null,label);checks++}
+  }
+  assert.equal(selectContextualDiscovery({question:"Comment économiser sur le café ?",answer:"Comparez le coût par tasse.",insights:{shoppingHabits:{available:true,products:[{label:"CAPSULES DE CAFÉ",purchaseVisits:3,purchaseDays:3}]}}}),null)
+  console.log("Découvertes contextualisées : "+(checks+1)+" contrôles FR/KR, sans appel réseau.")
+}
