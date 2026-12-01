@@ -26,7 +26,37 @@ const rules = [
 ]
 const savings = /\b(?:economis\w*|economies?|ekonomiz\w*|lekonomi\w*|reduire|reduk\w*|moins cher|depenser moins|gagne larzan|baisse\w*|astuces?|conseils?|bonnes affaires)\b/
 const generalShopping = /\b(?:mes courses|mes achats|mon budget alimentaire|mon budget courses|mes tickets|out bann achats|mon bann achats|mon courses|mon bann courses|mes depenses alimentaires)\b/
-const excluded = /\b(?:sans changer|ne veux pas|ne veut pas|pas de|sans cuisson|sans cuisiner|allerg\w*|intoler\w*|regime|diabete|urgence|aide alimentaire|caf|rsa|ccas|credit|pret|dette|assurance|loyer|fiction|invente|imagine|hypothetique|pas envie|pa envie|mi ve pa|mi veu pa|pa besoin)\b/
+const excluded = /\b(?:sans changer|ne veux pas|ne veut pas|pas de|sans cuisson|sans cuisiner|allerg\w*|intoler\w*|regime|diabete|urgence|aide alimentaire|caf|rsa|ccas|fiction|invente|imagine|hypothetique|pas envie|pa envie|mi ve pa|mi veu pa|pa besoin)\b/
+// Recurring expenses are used only when their availability and labels are confirmed.
+const chargeRules = [
+ {id:"duplicate-benefits",scope:/\b(?:assurances?|garanties?|mutuelle)\b/,match:/\b(?:assurance|assurances|mutuelle|protection juridique|assistance)\b/,min:2,skip:/doublon|deux fois|protections similaires/},
+ {id:"monthly-fee",scope:/\b(?:assurances?|cotisations?)\b/,match:/\b(?:assurance|assurances|mutuelle)\b/,skip:/paiement annuel|payer a l annee|par an/},
+ {id:"bank-package",scope:/\b(?:banque|bancaires?|carte bancaire)\b/,match:/\b(?:forfait bancaire|frais bancaires|cotisation carte|carte bancaire)\b/,skip:/services utilises|forfait bancaire/},
+ {id:"subscription-device-installments",scope:/\b(?:telephone|mobile|forfait|telephonie)\b/,match:/\b(?:telephone|mobile|sosh|orange|sfr|free mobile|bouygues|zeop)\b/,skip:/paiement du telephone|fin du financement/},
+ {id:"subscription-free-tier",scope:/\b(?:abonnements?|applications?|logiciels?)\b/,match:/\b(?:application|logiciel|abonnement numerique|stockage cloud)\b/,skip:/formule gratuite|version gratuite/},
+ {id:"streaming-rotation",scope:/\b(?:abonnements?|streaming|netflix|disney|prime video)\b/,match:/\b(?:netflix|disney|prime video|paramount|max streaming|canal plus|streaming)\b/,min:2,skip:/alterner|rotation|un seul abonnement/},
+ {id:"subscription-gym-pause",scope:/\b(?:sport|salle de sport|abonnements?)\b/,match:/\b(?:salle de sport|fitness|basic fit|keep cool)\b/,skip:/suspension|mettre en pause/},
+ {id:"offpeak",scope:/\b(?:electricite|kouran|edf|factures? d electricite)\b/,match:/\b(?:edf|electricite|kouran)\b/,skip:/heures creuses|heures pleines/},
+ {id:"water-fixed-part",scope:/\b(?:eau|delo|factures? d eau)\b/,match:/\b(?:eau|delo|cise|run eo|runeo|veolia eau)\b/,skip:/part fixe|prix de l abonnement/},
+ {id:"rental-charge-detail",scope:/\b(?:loyer|logement|charges locatives)\b/,match:/\b(?:loyer|charges locatives|location logement)\b/,skip:/charges comprises|charges incluses/},
+ {id:"insurance-mileage",scope:/\b(?:voiture|loto|automobile|assurance auto)\b/,match:/\b(?:assurance auto|assurance voiture|assurance automobile)\b/,skip:/kilometrage|kilometres par an/},
+ {id:"credit-refinance",scope:/\b(?:credits?|prets?|emprunts?)\b/,match:/\b(?:credit|pret|emprunt)\b/,min:2,skip:/regroup|rachat/},
+ {id:"credit-existing",scope:/\b(?:credits?|prets?|emprunts?|paiements en plusieurs fois)\b/,match:/\b(?:credit|pret|emprunt|paiement fractionne|paiement en plusieurs fois)\b/,min:2,skip:/dates? de fin|dernier paiement/},
+]
+function chargeDiscovery({q,a,insights,recent,language}) {
+ if(insights.dataAvailability?.recurringCharges!==true||!Array.isArray(insights.recurringCharges))return null
+ const rows=insights.recurringCharges.filter(x=>x&&Number(x.montant??x.amount)>0).map(x=>({label:normalize(x.nom||x.label||""),id:String(x.id??"") })).filter(x=>x.label)
+ const unique=[...new Map(rows.map(x=>[x.id||x.label,x])).values()]
+ const broad=/\b(?:mes charges fixes|mes factures|mes depenses fixes|mon budget global|out bann charges|mon bann charges)\b/.test(q)&&!chargeRules.some(r=>r.scope.test(q))
+ for(const rule of chargeRules){
+  if(recent.has(rule.id)||(!broad&&!rule.scope.test(q))||rule.skip.test(a))continue
+  if(unique.filter(x=>rule.match.test(x.label)).length<(rule.min||1))continue
+  const tip=catalog.get(rule.id);if(!tip)continue
+  const kr=["kreol","kr","cr"].includes(language)
+  return {id:tip.id,title:kr?tip.titleKr:tip.title,body:kr?tip.bodyKr:tip.body,reason:kr?"In lide en lien ek out bann charges enregistrées :":"Une piste en lien avec vos charges enregistrées :"}
+ }
+ return null
+}
 const genericAnswer = /\b(?:pas assez|aucune donnee|aucun ticket|aucun achat|impossible de|ne peux pas|indisponible|pas encore assez|mi pe pa|mi nana pa)\b/
 
 // Deliberately conservative: only explicit savings requests, repeated verified
@@ -34,9 +64,12 @@ const genericAnswer = /\b(?:pas assez|aucune donnee|aucun ticket|aucun achat|imp
 export function selectContextualDiscovery({question="",answer="",insights={},history=[],language="fr",mode="general",unavailable=false}={}) {
   const q=normalize(question), a=normalize(answer)
   if (unavailable || !["general","budget_depenses"].includes(mode) || !savings.test(q) || excluded.test(q) || !a || genericAnswer.test(a)) return null
+  const recent=new Set(history.slice(0,20).map(item=>item?.discoveryId).filter(Boolean))
+  const chargeTip=chargeDiscovery({q,a,insights,recent,language})
+  if(chargeTip)return chargeTip
+  if (/\b(?:credit|pret|dette|assurance|loyer)\b/.test(q)) return null
   const h=insights.shoppingHabits
   if (h?.available!==true || insights.dataAvailability?.shoppingItems===false || !Array.isArray(h.products)) return null
-  const recent=new Set(history.slice(0,20).map(item=>item?.discoveryId).filter(Boolean))
   const broad=generalShopping.test(q)&&!rules.some(rule=>rule.scope.test(q))
   if (!broad && !rules.some(rule=>rule.scope.test(q))) return null
   const products=h.products.filter(p=>Number(p.purchaseVisits)>=2&&Number(p.purchaseDays)>=2&&typeof p.label==="string")
