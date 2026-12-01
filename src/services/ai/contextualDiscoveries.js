@@ -3,6 +3,7 @@ import { ADVISOR_DISCOVERIES } from "./advisorDiscoveries.js"
 const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
 const catalog = new Map(ADVISOR_DISCOVERIES.map(item => [item.id,item]))
 const rules = [
+  { id:"milk-liter", match:/\b(?:lait (?:uht|demi ecreme|entier|ecreme|frais)|(?:brique|bouteille|pack) de lait|lait)\b/, scope:/\b(?:lait|briques? de lait)\b/ },
   { id:"drained", match:/\b(?:thon|sardines?|maquereaux?|pois chiches en conserve)\b/, scope:/\b(?:thon|sardines?|maquereaux?|conserves?|pois chiches)\b/ },
   { id:"coffee-prepared", match:/\b(?:capsules? (?:de )?cafe|nespresso|dolce gusto|dosettes? (?:de )?cafe)\b/, scope:/\b(?:cafe|capsules?|dosettes?)\b/ },
   { id:"dose", match:/\b(?:lessive|detergent linge)\b/, scope:/\b(?:lessive|lavages?|linge)\b/ },
@@ -73,14 +74,14 @@ export function selectContextualDiscovery({question="",answer="",insights={},his
   const broad=generalShopping.test(q)&&!rules.some(rule=>rule.scope.test(q))
   if (!broad && !rules.some(rule=>rule.scope.test(q))) return null
   const products=h.products.filter(p=>Number(p.purchaseVisits)>=2&&Number(p.purchaseDays)>=2&&typeof p.label==="string")
-  for(const rule of rules) {
+  for(const rule of [...rules].sort((a,b)=>{const frequency=r=>Math.max(0,...products.filter(p=>r.match.test(normalize(p.label))).map(p=>Number(p.purchaseDays)));return frequency(b)-frequency(a)})) {
     if(recent.has(rule.id)||(!broad&&!rule.scope.test(q))) continue
-    const product=products.find(p=>rule.match.test(normalize(p.label)) && !/\b(?:jouet|shampooing|parfum|croquettes|chat|chien|animal|litiere|bonbon|arome artificiel)\b/.test(normalize(p.label)))
+    const product=products.find(p=>rule.match.test(normalize(p.label)) && (rule.id!=="milk-liter" || !/\b(?:infantile|bebe|maternel|croissance|poudre|concentre|coco|amande|soja|avoine|chocolat|chocolate|dessert|corps|demaquillant|toilette|fermente|ribot|chevre|brebis)\b/.test(normalize(p.label))) && !/\b(?:jouet|shampooing|parfum|croquettes|chat|chien|animal|litiere|bonbon|arome artificiel)\b/.test(normalize(p.label)))
     if(!product) continue
     // Do not add a generic tip if the answer already discusses the same mechanism.
     const tip=catalog.get(rule.id)
     if(!tip) continue
-    const markers={drained:/poids egoutte|sans le liquide/, "coffee-prepared":/par tasse|cafe moulu/, dose:/par lavage|par dose/, "shopping-paper-sheets":/nombre de feuilles/, concentrate:/litre prepare|litre de boisson/, pack:/grand pot|petits pots/, "shopping-cleaner-refill":/recharge/, "shopping-bread-frequency":/pain.{0,60}semaine/}
+    const markers={"milk-liter":/prix au litre|par litre|prix du lait/,drained:/poids egoutte|sans le liquide/, "coffee-prepared":/par tasse|cafe moulu/, dose:/par lavage|par dose/, "shopping-paper-sheets":/nombre de feuilles/, concentrate:/litre prepare|litre de boisson/, pack:/grand pot|petits pots/, "shopping-cleaner-refill":/recharge/, "shopping-bread-frequency":/pain.{0,60}semaine/}
     const extraMarkers={yield:/sans os|avec os|partie comestible/, "frozen-yield":/surgeles?|epluchage/, lentils:/lentilles seches|poids cuit/, "shopping-drink-small-bottles":/prix au litre|grandes? bouteilles?/, "shopping-snack-unit":/par portion|par gouter/, "shopping-fruit-piece-kilo":/au kilo|poids du fruit/, "condiment-servings":/par utilisation|par repas/, "cooking-oil-use":/mesur\w* l huile|quantite d huile/, "price-per-egg":/calibre|taille des oeufs/, "waste-herbs-quantity":/botte|herbes restantes/, "fruit-ripeness-plan":/maturite|moins mur/, "shopping-trashbag-size":/taille des sacs|volume de la poubelle/}
     if(markers[rule.id]?.test(a)||extraMarkers[rule.id]?.test(a)) continue
     const kr=["kreol","kr","cr"].includes(language)
