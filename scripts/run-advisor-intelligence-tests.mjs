@@ -482,3 +482,25 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.match(buildLocalShoppingHabitAnswer({question,insights,language:"kreol"}).answer,/0,30/)
  console.log("OK: recent historical purchase comparisons, scope and bilingual caution.")
 }
+
+
+// Financial follow-ups must preserve the immediate topic and latest correction.
+{
+ const {buildAdvisorConversationContext,classifyAdvisorTurn}=await import("../src/services/advisorConversation.js")
+ const cases=[
+ ["Comment réduire mon budget café ?","Finalement je bois 4 cafés par jour","CORRECTION"],
+ ["Comment économiser 1500 euros ?","Et sur 18 mois ?","FOLLOW_UP"],
+ ["Comment réduire mes dépenses ?","En fait mes revenus sont de 1800 euros","CORRECTION"],
+ ["Comment réduire mes frais de carburant ?","Et avec 800 kilomètres par mois ?","FOLLOW_UP"],
+ ["Comment économiser sur le café ?","Autre question : pourquoi le ciel est bleu ?","NEW_TOPIC"],
+ ["Comment réduire mon budget ?","Quelle est la capitale du Japon ?","NEW_TOPIC"]
+ ]
+ for(const [prior,question,expected] of cases){
+  const c=buildAdvisorConversationContext({question,recentHistory:[{question:prior,answer:"Voici une estimation."}]})
+  assert.equal(c.turnType,expected,question)
+  if(expected!=="NEW_TOPIC")assert.ok(c.activeTopic.query.includes(prior),question)
+  if(expected==="CORRECTION")assert.ok(c.activeTopic.query.includes(question),question)
+  if(expected==="NEW_TOPIC")assert.equal(c.activeTopic.query,question)
+ }
+ console.log("OK: financial conversational corrections, parameter follow-ups and topic isolation.")
+}
