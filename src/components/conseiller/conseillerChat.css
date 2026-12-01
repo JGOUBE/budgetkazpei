@@ -1101,3 +1101,22 @@
 .bkp-advisor-chat:has(.bkp-credit-simulator){height:auto;max-height:none;min-height:0;grid-template-rows:auto auto}
 .bkp-advisor-thread:has(.bkp-credit-simulator){overflow:visible;min-height:0;max-height:none}
 @media(max-width:480px){.bkp-discoveries-page{padding:10px 0 24px}.bkp-discoveries-page .bkp-discovery-list{grid-template-columns:1fr}}
+
+
+/* Discreet, contextual saving idea within an existing answer, not the daily discovery. */
+.bkp-advisor-contextual-tip {
+  margin-top: 14px;
+  padding: 12px 0 0;
+  border-top: 1px solid #d5e5e2;
+  overflow-wrap: anywhere;
+}
+.bkp-advisor-contextual-tip-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #286d62;
+  font-size: .92em;
+  margin-bottom: 6px;
+}
+.bkp-advisor-contextual-tip p { margin: 6px 0; }
+.bkp-advisor-contextual-tip-heading svg { flex-shrink: 0; }
