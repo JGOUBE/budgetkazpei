@@ -42,6 +42,7 @@ import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFo
 import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
 import { buildAdvisorKnowledgeConversation } from "../../services/ai/advisorKnowledgeConversation.js"
 import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
+import { selectAdvisorInitiative } from "../../services/ai/advisorInitiative.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
 import { buildLocalBudgetPlanningAnswer } from "../../services/ai/budgetPlanning.js"
 import { buildBudgetScenario, buildBudgetScenarioFollowUp, hasExplicitCashEnvelope } from "../../../supabase/functions/assistant-aisupabase/engine/routing/budgetScenarios.mjs"
@@ -734,7 +735,9 @@ export default function AssistantConseiller({
     const purchaseConstraintFollowUp = isPurchaseConstraintFollowUp(sentQuestion,history || [])
     const contextualTip = (answer, previous, language = responseLanguage) => {
       if (!access?.canUseAdvisor || purchaseConstraintFollowUp || multipleQuestions) return {}
-      const discovery = selectContextualDiscovery({question:sentQuestion,answer,insights:questionInsights,history:previous,language,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
+      if(previous.slice(0,2).some(item=>item?.contextualDiscovery)) return {}
+      const params={question:sentQuestion,answer,insights:questionInsights,history:previous,language,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}
+      const discovery = selectAdvisorInitiative(params) || selectContextualDiscovery(params)
       return discovery ? {discoveryId:discovery.id,contextualDiscovery:discovery} : {}
     }
     const shouldAnswerLocally = (
@@ -798,7 +801,7 @@ export default function AssistantConseiller({
       ? buildLocalShoppingHabitAnswer({ question: sentQuestion, insights: questionInsights, language: responseLanguage, unavailable: loadingInsights || Boolean(financialContextError) }) : null
     if (!multipleQuestions && habitAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion,
-        answer: habitAnswer.answer, source: habitAnswer.source, language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
+        answer: habitAnswer.answer, source: habitAnswer.source, ...contextualTip(habitAnswer.answer,prev), language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
