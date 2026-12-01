@@ -40,6 +40,7 @@ import { prepareAdvisorAideContext } from "../../services/advisorAideContext"
 import { buildAdvisorRequestBody } from "../../services/advisorRequestPayload"
 import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFormatting"
 import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
+import { buildAdvisorKnowledgeConversation } from "../../services/ai/advisorKnowledgeConversation.js"
 import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
 import { buildLocalBudgetPlanningAnswer } from "../../services/ai/budgetPlanning.js"
@@ -766,9 +767,9 @@ export default function AssistantConseiller({
       return
     }
     const groceryKnowHow = buildGroceryKnowHow({question:sentQuestion,language:responseLanguage,mode:currentMode})
-    const alternativeAnswer = groceryKnowHow || buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
+    const alternativeAnswer = groceryKnowHow || buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}) || (!purchaseConstraintFollowUp && !multipleQuestions ? buildAdvisorKnowledgeConversation({question:sentQuestion,history,language:responseLanguage,mode:currentMode}) : null)
     if (!multipleQuestions && alternativeAnswer) {
-      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, ...contextualTip(alternativeAnswer.answer,prev), createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, ...(alternativeAnswer.source==="local_editorial_knowledge"?{}:contextualTip(alternativeAnswer.answer,prev)), createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
