@@ -4,7 +4,7 @@ import { ADVISOR_DISCOVERIES } from "./advisorDiscoveries.js"
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
 const stop=new Set("une des les dans pour avec sur comment quels quelles quelle quel astuce astuces conseil conseils idee idees economiser economie economies budget prix cout moins cher savoir donne donnez moi peux pouvez vous mon mes votre vos plus faire bien mieux autre autres pratique pratiques utile utiles explique expliquer comparer acheter achat achats produit produits vraiment est ce que kreol francais voudrais cherche propose proposez avoir aurais auriez serait possible pourrait reduire diminuer limiter depenser payer eviter gaspiller consommation consommer utiliser trouver gagner aider aide astuces truc trucs moyen moyens facon maniere existe existe t il".split(" "))
 const aliases={frigo:"refrigerateur",kouran:"electricite",courant:"electricite",delo:"eau",loto:"voiture",auto:"voiture",automobile:"voiture",telefon:"telephone",portable:"telephone",smartphone:"telephone",bidze:"budget",lekonomi:"economies",reparasyon:"reparation",assirans:"assurance",manze:"alimentation",clim:"climatisation",congel:"congelateur",ampoules:"ampoule",dosettes:"capsule",dosette:"capsule",essence:"carburant",gazole:"carburant",diesel:"carburant",gigaoctets:"gigaoctet",go:"gigaoctet",box:"internet"}
-const canonical=s=>norm(s).replace(/\b(?:machine a laver(?: le linge)?|machine a linge|lave linge)\b/g," lavelinge ").replace(/\b(?:machine a laver la vaisselle|lave vaisselle)\b/g," lavevaisselle ").replace(/\b(?:seche linge|machine a secher)\b/g," sechelinge ").replace(/\b(?:chasse d eau|toilettes?|wc)\b/g," toilettes ").replace(/\b(?:seconde main|d occasion)\b/g," occasion ").replace(/\b(?:heures? creuses?)\b/g," heurescreuses ").replace(/\b(?:heures? pleines?)\b/g," heurespleines ")
+const canonical=s=>norm(s).replace(/\b(?:machine a laver la vaisselle|lave vaisselle)\b/g," lavevaisselle ").replace(/\b(?:machine a laver(?: le linge)?|machine a linge|lave linge)\b/g," lavelinge ").replace(/\b(?:seche linge|machine a secher)\b/g," sechelinge ").replace(/\b(?:chasse d eau|toilettes?|wc)\b/g," toilettes ").replace(/\b(?:seconde main|d occasion)\b/g," occasion ").replace(/\b(?:heures? creuses?)\b/g," heurescreuses ").replace(/\b(?:heures? pleines?)\b/g," heurespleines ")
 const tokens=s=>[...new Set(canonical(s).split(" ").map(w=>aliases[w]||w).filter(w=>w.length>=3&&!stop.has(w)&&!/^[0-9]+$/.test(w)).map(w=>w.length>4&&w.endsWith("s")?w.slice(0,-1):w))]
 const index=ADVISOR_DISCOVERIES.map(item=>({item,keys:new Set(tokens(item.keywords)),title:new Set(tokens(item.title)),body:new Set(tokens(item.body))}))
 const count=new Map()
@@ -21,6 +21,8 @@ export function buildAdvisorKnowledgeConversation({question="",history=[],langua
  if(!continuation&&!explicit.test(q)&&!indirect)return null
  const topic=continuation?prev.knowledgeContext.query:q
  const terms=tokens(topic)
+ // Explicit multi-tip requests must not receive only one editorial card.
+ if(/\b(?:quelques|plusieurs|deux|trois|quatre|cinq) (?:astuces|conseils|idees|pistes)\b/.test(q))return null
  const anchors=terms.filter(w=>(count.get(w)||0)>0&&(count.get(w)||0)<index.length*0.18)
  if(!anchors.length)return null
  const seen=new Set(continuation&&Array.isArray(prev.knowledgeContext.seen)?prev.knowledgeContext.seen:[])
