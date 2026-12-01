@@ -726,12 +726,13 @@ export default function AssistantConseiller({
       question: sentQuestion,
       intent: detectedIntent,
     })
+    const multipleQuestions = (sentQuestion.match(/\?/g) || []).length > 1 || /\b(?:et aussi|puis (?:explique|calcule|compare|donne|dis|analyse)|et (?:pourquoi|comment|combien|quels?|quelles?|peux tu|calcule|compare|explique|donne|analyse)|en plus (?:calcule|explique|compare|donne))\b/.test(normalizeText(sentQuestion))
     const questionInsights = buildForQuestion(sentQuestion, responseLanguage)
     // The budget engine is for the user's recorded finances, not for every
     // occurrence of "réduire", "course" or "abonnement" in an unusual question.
     const purchaseConstraintFollowUp = isPurchaseConstraintFollowUp(sentQuestion,history || [])
     const contextualTip = (answer, previous, language = responseLanguage) => {
-      if (!access?.canUseAdvisor || purchaseConstraintFollowUp) return {}
+      if (!access?.canUseAdvisor || purchaseConstraintFollowUp || multipleQuestions) return {}
       const discovery = selectContextualDiscovery({question:sentQuestion,answer,insights:questionInsights,history:previous,language,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
       return discovery ? {discoveryId:discovery.id,contextualDiscovery:discovery} : {}
     }
@@ -756,7 +757,7 @@ export default function AssistantConseiller({
     // A short confirmation should continue the last offer rather than be
     // dismissed as off-topic. Use recorded figures without an AI call.
     const creditAnswer = buildCreditConversation({question:sentQuestion,history,language:responseLanguage,mode:currentMode,insights:loadingInsights||financialContextError?{}:questionInsights})
-    if (creditAnswer) {
+    if (!multipleQuestions && creditAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...creditAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
@@ -766,7 +767,7 @@ export default function AssistantConseiller({
     }
     const groceryKnowHow = buildGroceryKnowHow({question:sentQuestion,language:responseLanguage,mode:currentMode})
     const alternativeAnswer = groceryKnowHow || buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
-    if (alternativeAnswer) {
+    if (!multipleQuestions && alternativeAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, ...contextualTip(alternativeAnswer.answer,prev), createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
@@ -775,7 +776,7 @@ export default function AssistantConseiller({
       return
     }
     const planningAnswer = buildBudgetScenarioFollowUp({question:sentQuestion,history,mode:currentMode,language:responseLanguage}) || buildBudgetScenario({question:sentQuestion,mode:currentMode,language:responseLanguage}) || (["general","budget_depenses"].includes(currentMode) ? buildLocalBudgetPlanningAnswer({question:sentQuestion,insights:questionInsights,language:responseLanguage,unavailable:loadingInsights||Boolean(financialContextError)}) : null)
-    if (planningAnswer) {
+    if (!multipleQuestions && planningAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, answer: planningAnswer.answer, source: planningAnswer.source, scenarioContext: planningAnswer.scenarioContext, language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
@@ -784,7 +785,7 @@ export default function AssistantConseiller({
       return
     }
     const administrativeAnswer = buildLocalAdministrativeAction({question:sentQuestion,mode:currentMode,language:responseLanguage})
-    if (administrativeAnswer) {
+    if (!multipleQuestions && administrativeAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, answer: administrativeAnswer.answer, source: administrativeAnswer.source, language: responseLanguage, mode: currentMode, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
@@ -793,8 +794,8 @@ export default function AssistantConseiller({
       return
     }
     const habitAnswer = ["general", "budget_depenses", "trouver_aide"].includes(currentMode)
-      ? buildLocalShoppingHabitAnswer({ question: sentQuestion, insights: questionInsights, language: responseLanguage, unavailable: Boolean(financialContextError) }) : null
-    if (habitAnswer) {
+      ? buildLocalShoppingHabitAnswer({ question: sentQuestion, insights: questionInsights, language: responseLanguage, unavailable: loadingInsights || Boolean(financialContextError) }) : null
+    if (!multipleQuestions && habitAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion,
         answer: habitAnswer.answer, source: habitAnswer.source, language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
@@ -819,7 +820,7 @@ export default function AssistantConseiller({
       language: responseLanguage,
     })
     const localBudgetFollowUp = (hasExplicitCashEnvelope(sentQuestion) || purchaseConstraintFollowUp || isPersonalPurchaseAnalysisQuestion(sentQuestion)) ? null : budgetConfirmation || budgetNoDataAdvice
-    if (localBudgetFollowUp) {
+    if (!multipleQuestions && localBudgetFollowUp) {
       setHistory(prev => [
         {
           id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -841,7 +842,6 @@ export default function AssistantConseiller({
       return
     }
 
-    const multipleQuestions = (sentQuestion.match(/\?/g) || []).length > 1 || /\b(?:et aussi|puis explique|et pourquoi|et comment|et combien)\b/.test(normalizeText(sentQuestion))
     if (shouldAnswerLocally && !isShoppingHabitQuestion(sentQuestion) && !isPersonalPurchaseAnalysisQuestion(sentQuestion) && !multipleQuestions) {
       const localResult = answerAssistantQuestion({ question: sentQuestion, insights: questionInsights })
       const answer = selectAssistantAnswerText(localResult, responseLanguage)
