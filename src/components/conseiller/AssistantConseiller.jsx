@@ -178,6 +178,15 @@ function formatAdvisorAnswer(value = "") {
   return nodes
 }
 
+function cleanAdvisorClosing(value, question) {
+  const raw=String(value||"").trim()
+  if(!/\b(?:budget|courses|achats?|economis\w*|economies?|prix|lessive|cafe|lait|gaspillage|dlc|ddm|dluo|factures?|assurances?|abonnements?|credits?|depenses?|promotions?)\b/.test(normalizeText(question)))return raw
+  const closing=/\s*(?:Je suis là pour vous aider avec vos questions de budget et de courses|Mon rôle, c['’]est surtout de vous aider avec votre budget, vos courses, vos aides et vos démarches)\s*[.!]?\s*$/i
+  let out=raw
+  for(let i=0;i<3;i++){const next=out.replace(closing,"").trim();if(next===out)break;out=next}
+  return out.length>=45?out:raw
+}
+
 function normalizeText(value = "") {
   return String(value || "")
     .toLowerCase()
@@ -950,11 +959,14 @@ export default function AssistantConseiller({
     }
 
     const responseIsKreol = result.language === "kreol"
-    const answer =
+    const rawAnswer =
       result.answer ||
       (responseIsKreol
         ? "Mi na pas reussi generer in repons pou linstan."
         : "Je n'ai pas réussi à générer une réponse pour le moment.")
+
+    // Remove only redundant stock closing sentences, never the entire reply or a genuine refusal.
+    const answer = cleanAdvisorClosing(rawAnswer, sentQuestion)
 
     setHistory(prev =>
       [
