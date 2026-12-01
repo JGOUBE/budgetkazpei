@@ -10,7 +10,7 @@ const excluded=/\b(?:sans|sauf|ne veux pas|ne souhaite pas|je prefere garder|je 
 const narrow=/\b(?:lait|cafe|lessive|riz|pates|oeufs|pain|biscuits|gateaux|chocolat|alcool|biere|vin|soda|thon|viande|poulet|poisson|fruits|legumes|yaourt|fromage|carburant|assurance|loyer|electricite|eau|credit|telephone|abonnement)\b/
 // Only explicit billing frequencies; unknown amounts cannot be annualised.
 const monthlyFactor={monthly:1,mensuel:1,mensuelle:1,mois:1,annual:1/12,yearly:1/12,annuel:1/12,annuelle:1/12,quarterly:1/3,trimestriel:1/3,trimestrielle:1/3,weekly:52/12,hebdomadaire:52/12}
-const chargeScope=/\b(?:mes charges fixes|mes abonnements|mes factures|mes depenses fixes|mon budget global|mon bann sarz fixes|out bann sarz fixes|mon bann charges|mon bann abonnements|out bann abonnements)\b/
+const chargeScope=/\b(?:mes charges fixes|mes abonnements|mes factures|mes depenses fixes|mon budget global|mon bann sarz fixes|out bann sarz fixes|mon bann charges|mon bann abonnements|out bann abonnements|mon bann factures|out bann factures)\b/
 const chargeSpecific=/\b(?:loyer|electricite|eau|credit|pret|emprunt|assurance|mutuelle|telephone|internet|carburant|netflix|spotify|streaming)\b/
 function chargeInitiative({q,a,insights,previous,kr}){
  if(!chargeScope.test(q)||chargeSpecific.test(q)||insights.dataAvailability?.recurringCharges!==true||!Array.isArray(insights.recurringCharges))return null
@@ -36,6 +36,26 @@ function chargeInitiative({q,a,insights,previous,kr}){
  }
  return null
 }
+// Anticipate non-monthly bills without guessing due dates or available cash.
+function reserveInitiative({q,a,insights,previous,kr}){
+ if(!/\b(?:mes charges fixes|mes factures|mes depenses fixes|mon budget global|mon bann sarz fixes|out bann sarz fixes|mon bann factures|out bann factures)\b/.test(q)||chargeSpecific.test(q)||insights.dataAvailability?.recurringCharges!==true||!Array.isArray(insights.recurringCharges)||/\b(?:provision|provisionner|reserve mensuelle|mettre de cote|enveloppe|de kote)\b/.test(a))return null
+ const periods={annual:12,yearly:12,annuel:12,annuelle:12,quarterly:3,trimestriel:3,trimestrielle:3}
+ const ids=new Set(),labels=new Set(),rows=[]
+ for(const raw of insights.recurringCharges){
+  const label=clean(raw?.nom||raw?.label),n=norm(label),id=String(raw?.id||""),months=periods[norm(raw?.frequency||raw?.frequence)],amount=Number(raw?.montant??raw?.amount)
+  if(!id||!n||ids.has(id)||labels.has(n)||raw.active===false||raw.actif===false||!months||!Number.isFinite(amount)||amount<=0||amount>1000000||a.includes(n))continue
+  ids.add(id);labels.add(n)
+  const reserve=Math.ceil(Math.round(amount*100)/months)/100
+  rows.push({label,n,amount,months,reserve})
+ }
+ const chosen=rows.sort((a,b)=>b.reserve-a.reserve).slice(0,3)
+ if(!chosen.length)return null
+ const total=chosen.reduce((sum,r)=>sum+Math.round(r.reserve*100),0)/100
+ const id="initiative:reserve:"+chosen.map(r=>r.n).sort().join("|")
+ if(total<10||previous.has(id))return null
+ const detail=chosen.map(r=>r.label+" : "+money(r.amount)+(kr?" tou lé "+r.months+" mwa":" tous les "+r.months+" mois")).join(" ; ")
+ return {id,title:kr?"Prépar bann gros paieman a lavans":"Anticiper les factures non mensuelles",reason:kr?"Mi la repéré bann sarz ki i tombe pa chaque mwa :":"Certaines de vos charges ne sont pas mensuelles :",body:detail+". "+(kr?"Pou réparti sa su l'année, ou pé prévoit environ "+money(total)+" par mwa, si bann montants i reste pareils. Si ou la déjà prévu sa dann out bidzé, azout pa in deuxième fwa. Vérifie bann dates paiement ek sak ou la déjà mis de koté. Sa lé pa larzan disponible ni in économie.":"En répartissant ces montants dans le temps, une réserve d'environ "+money(total)+" par mois pourrait aider à anticiper ces factures si leurs montants restent stables. Si elles sont déjà provisionnées dans votre budget, ne les comptez pas une seconde fois. Vérifiez leurs échéances et les réserves existantes : ce montant n'est ni une économie ni de l'argent disponible.")}
+}
 const stockScope=/\b(?:gaspillage|anti gaspi|stocks?|placards?|frigo|liste de courses|prochaines courses|avant les courses|gaspiyaz|gaspiy|restes|sak i reste)\b/
 function stockInitiative({q,a,insights,previous,kr,now}){
  if(!stockScope.test(q)||insights.dataAvailability?.shoppingItems!==true||insights.shoppingHabits?.available!==true)return null
@@ -58,6 +78,8 @@ export function selectAdvisorInitiative({question="",answer="",insights={},histo
  const previous=new Set(recent.slice(0,20).map(x=>x?.discoveryId).filter(Boolean))
  const charge=chargeInitiative({q,a,insights,previous,kr})
  if(charge)return charge
+ const reserve=reserveInitiative({q,a,insights,previous,kr})
+ if(reserve)return reserve
  if(!scope.test(q)||narrow.test(q))return null
  if(stockScope.test(q))return stockInitiative({q,a,insights,previous,kr,now})
  const h=insights.shoppingHabits
