@@ -42,7 +42,7 @@ import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFo
 import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
 import { buildAdvisorKnowledgeConversation } from "../../services/ai/advisorKnowledgeConversation.js"
 import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
-import { selectAdvisorInitiative, buildSavingsGoalInitiative } from "../../services/ai/advisorInitiative.js"
+import { selectAdvisorInitiative, buildSavingsGoalInitiative, buildNetSavingsAnswer } from "../../services/ai/advisorInitiative.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
 import { buildLocalBudgetPlanningAnswer } from "../../services/ai/budgetPlanning.js"
 import { buildBudgetScenario, buildBudgetScenarioFollowUp, hasExplicitCashEnvelope } from "../../../supabase/functions/assistant-aisupabase/engine/routing/budgetScenarios.mjs"
@@ -779,7 +779,7 @@ export default function AssistantConseiller({
       setAdvisorHandoffContext(null)
       return
     }
-    const planningAnswer = (["general","budget_depenses"].includes(currentMode) ? buildSavingsGoalInitiative({question:sentQuestion,language:responseLanguage}) : null) || buildBudgetScenarioFollowUp({question:sentQuestion,history,mode:currentMode,language:responseLanguage}) || buildBudgetScenario({question:sentQuestion,mode:currentMode,language:responseLanguage}) || (["general","budget_depenses"].includes(currentMode) ? buildLocalBudgetPlanningAnswer({question:sentQuestion,insights:questionInsights,language:responseLanguage,unavailable:loadingInsights||Boolean(financialContextError)}) : null)
+    const planningAnswer = (["general","budget_depenses"].includes(currentMode) ? (buildNetSavingsAnswer({question:sentQuestion,language:responseLanguage}) || buildSavingsGoalInitiative({question:sentQuestion,language:responseLanguage})) : null) || buildBudgetScenarioFollowUp({question:sentQuestion,history,mode:currentMode,language:responseLanguage}) || buildBudgetScenario({question:sentQuestion,mode:currentMode,language:responseLanguage}) || (["general","budget_depenses"].includes(currentMode) ? buildLocalBudgetPlanningAnswer({question:sentQuestion,insights:questionInsights,language:responseLanguage,unavailable:loadingInsights||Boolean(financialContextError)}) : null)
     if (!multipleQuestions && planningAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, answer: planningAnswer.answer, source: planningAnswer.source, scenarioContext: planningAnswer.scenarioContext, language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
