@@ -558,3 +558,47 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(selectAdvisorInitiative({...base,insights:{...insights,dataAvailability:{recurringCharges:false}}}),null)
  console.log("OK: subscription initiative, explicit frequencies, annual cost and FR/KR.")
 }
+
+
+// Initiative: reserve for non-monthly bills; no guessed due dates or double count.
+{
+ const {selectAdvisorInitiative}=await import("../src/services/ai/advisorInitiative.js")
+ const recurringCharges=[{id:"a",nom:"Assurance habitation",montant:480,frequence:"annuelle"},{id:"b",nom:"Entretien",montant:240,frequence:"annual"},{id:"c",nom:"Facture trimestrielle",montant:90,frequence:"quarterly"}]
+ const insights={dataAvailability:{recurringCharges:true},recurringCharges}
+ const base={question:"Comment optimiser mes charges fixes ?",answer:"Examinez les montants enregistrés.",insights}
+ for(const [language,question] of [["fr",base.question],["kreol","Kels lekonomi su mon bann sarz fixes ?"]]){
+  const tip=selectAdvisorInitiative({...base,language,question})
+  assert.ok(tip?.id.startsWith("initiative:reserve:"),language)
+  assert.match(tip.body,/90,00/)
+  assert.match(tip.body,/480,00/)
+ }
+ const tip=selectAdvisorInitiative(base)
+ for(const override of [{unavailable:true},{answer:"Vous pouvez mettre de côté une provision."},{question:"Comment optimiser mes charges fixes sans toucher aux assurances ?"},{history:[{},{},{discoveryId:tip.id}]}]){
+  assert.equal(selectAdvisorInitiative({...base,...override}),null)
+ }
+ for(const rows of [[],[{...recurringCharges[0],frequence:""}],[{...recurringCharges[0],active:false}],[{...recurringCharges[0],frequence:"monthly"}]]){
+  assert.equal(selectAdvisorInitiative({...base,insights:{...insights,recurringCharges:rows}}),null)
+ }
+ const duplicate=selectAdvisorInitiative({...base,insights:{...insights,recurringCharges:[...recurringCharges,{...recurringCharges[0],id:"d"}]}})
+ assert.match(duplicate.body,/90,00/)
+ console.log("OK: non-monthly reserves, duplicate protection, FR/KR.")
+}
+
+// Initiative: observed intervals are not an inventory or proof of waste.
+{
+ const {selectAdvisorInitiative}=await import("../src/services/ai/advisorInitiative.js")
+ const p={label:"YAOURTS NATURE",purchaseDays:4,purchaseVisits:4,typicalGapDays:7,lastObservedAt:"2026-11-29",daysSinceLast:2}
+ const insights={dataAvailability:{shoppingItems:true},shoppingHabits:{available:true,end:"2026-12-01",replenishment:[p]}}
+ const base={question:"Comment limiter le gaspillage dans mes courses ?",answer:"Vérifiez les réserves alimentaires.",insights,now:new Date("2026-12-01T10:00:00Z")}
+ for(const [language,question] of [["fr",base.question],["kreol","Koman limite gaspiyaz dann mon bann courses ?"]]){
+  const tip=selectAdvisorInitiative({...base,language,question})
+  assert.ok(tip?.id.startsWith("initiative:stock:"),language)
+  assert.match(tip.body,/29\/11\/2026/)
+  assert.match(tip.body,/7/)
+ }
+ for(const change of [{purchaseDays:3},{purchaseVisits:3},{lastObservedAt:"2026-11-20",daysSinceLast:11},{label:"FRAISES SURGELEES"},{typicalGapDays:0},{daysSinceLast:8}]){
+  assert.equal(selectAdvisorInitiative({...base,insights:{...insights,shoppingHabits:{...insights.shoppingHabits,replenishment:[{...p,...change}]}}}),null)
+ }
+ assert.equal(selectAdvisorInitiative({...base,answer:"YAOURTS NATURE : vérifiez votre frigo."}),null)
+ console.log("OK: stock verification, historical intervals and FR/KR.")
+}
