@@ -42,7 +42,22 @@ export function buildShoppingHabitSummary(items = [], { available = true, receip
     groups.set(key, row)
     familyRows.push({...item, receipt_id: visit, created_at: date})
   }
-  return { available, start, end, observedVisits: visits.size,
+  // Purchase intervals describe recorded shopping only, never actual stock or waste.
+  const replenishment=[...groups.values()].flatMap(r=>{
+    const days=[...r.days].sort()
+    if(days.length<4||r.visits.size<4)return []
+    const gaps=days.slice(1).map((d,i)=>(Date.parse(d)-Date.parse(days[i]))/86400000)
+    if(gaps.some(g=>!Number.isInteger(g)||g<=0))return []
+    const sorted=[...gaps].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2)
+    const median=sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2
+    if(median<2||median>30)return []
+    const regular=gaps.filter(g=>g>=median*.5&&g<=median*1.5).length/gaps.length
+    if(regular<.75)return []
+    const last=days[days.length-1],age=(Date.parse(end)-Date.parse(last))/86400000
+    if(!Number.isFinite(age)||age<0||age>30)return []
+    return [{label:r.label,purchaseDays:days.length,purchaseVisits:r.visits.size,typicalGapDays:median,lastObservedAt:last,daysSinceLast:age}]
+  }).sort((a,b)=>b.purchaseDays-a.purchaseDays||a.label.localeCompare(b.label)).slice(0,20)
+  return { available, start, end, observedVisits: visits.size,replenishment,
     families: buildShoppingHabitFamilies(familyRows).filter(f => f.receiptCount >= 2).map(f => ({label:f.label, purchaseVisits:f.receiptCount, variants:f.variants.slice(0,3).map(v=>v.label.slice(0,100))})).slice(0,8),
     recentProducts: [...groups.values()].map(r=>({label:r.label,purchaseVisits:r.visits.size,purchaseDays:r.days.size})).sort((a,b)=>b.purchaseVisits-a.purchaseVisits||a.label.localeCompare(b.label)).slice(0,25),
     products: [...groups.values()].filter(r => r.visits.size >= 2 && r.days.size >= 2)
