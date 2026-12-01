@@ -69,6 +69,19 @@ function stockInitiative({q,a,insights,previous,kr,now}){
  const age=p.daysSinceLast,gap=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:1}).format(p.typicalGapDays)
  return {id:"initiative:stock:"+norm(p.label),title:kr?"In ti vérification avan fé courses":"Une vérification avant vos prochaines courses",reason:kr?"Dapré fréquence out bann achats enregistrés :":"Un rapprochement avec vos achats habituels :",body:clean(p.label)+" — "+(kr?"Dernier achat repéré : "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". Entre deux achats enregistrés, intervalle habituel environ "+gap+" zour. Vérifie sak i reste la kaz ek bann dates avan rachte. Mi koné pa out stock ni sak ou la mangé ou zété.":"Dernier achat enregistré le "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". L’intervalle habituel entre vos achats enregistrés est d’environ "+gap+" jours. Avant d’en racheter, vérifiez ce qu’il reste chez vous et les dates de conservation. Vos tickets ne permettent pas de connaître votre stock, votre consommation ou le gaspillage réel.")}
 }
+// Explicit monthly savings amount and goal only. No inference of affordability.
+export function buildSavingsGoalInitiative({question="",answer="",language="fr"}={}){
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"")
+ if(excluded.test(norm(q))||/\b(?:credit|pret|placement|rendement|interet|investir|dette|urgence|loyer|facture)\b/.test(norm(q)))return null
+ const m=q.match(/^(?:je peux economiser|je mets de cote|je peux mettre de cote|mi pe mette de kote|mi pe met de kote) (\d{1,6}(?:[,.]\d{1,2})?)\s*(?:€|euros?) (?:par mois|par mwa|chaque mois|chaque mwa) (?:pour atteindre|pour avoir|pour economiser|pou arrive a|pou nana) (\d{1,7}(?:[,.]\d{1,2})?)\s*(?:€|euros?)$/)
+ if(!m)return null
+ const monthly=Math.round(Number(m[1].replace(",","."))*100),goal=Math.round(Number(m[2].replace(",","."))*100)
+ if(monthly<=0||goal<=0||monthly>=goal)return null
+ const months=Math.ceil(goal/monthly)
+ if(months>600)return null
+ const kr=["kr","kreol","cr"].includes(language)
+ return {answer:kr?"Si ou met "+money(monthly/100)+" de koté chaque mwa, ou pé arrive à "+money(goal/100)+" dann "+months+" mwa, en partant de zéro, san intérêts ni frais. Ou pé gard in réserve séparée pou bann imprévus, ek ajuste montant si out dépans indispensables i monte.":"En mettant "+money(monthly/100)+" de côté chaque mois, vous atteindriez "+money(goal/100)+" en "+months+" mois, en partant de zéro, sans intérêts ni frais. Vous pouvez garder une réserve distincte pour les imprévus et ajuster le montant si vos dépenses indispensables augmentent.",source:"local_savings_goal",mode:"budget_depenses",language:kr?"kreol":"fr"}
+}
 export function selectAdvisorInitiative({question="",answer="",insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
  const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
  if(unavailable||!["general","budget_depenses"].includes(mode)||(!scope.test(q)&&!chargeScope.test(q))||(!intent.test(q)&&!stockScope.test(q))||excluded.test(q)||!a||/\b(?:aucune donnee|aucun ticket|pas assez|ne peux pas|indisponible|mi pe pa|mi nana pa)\b/.test(a)||(String(question).match(/\?/g)||[]).length>1)return null
@@ -93,7 +106,7 @@ export function selectAdvisorInitiative({question="",answer="",insights={},histo
    return c.wording==="historical_observation"&&label&&products.some(p=>norm(p.label)===label)&&!a.includes(label)&&!previous.has("initiative:price:"+label)&&ref&&alt&&ref>=cutoff&&ref<=today&&alt>=cutoff&&alt<=ref&&norm(c.referenceStore)&&norm(c.bestStore)&&norm(c.referenceStore)!==norm(c.bestStore)&&Number(c.comparedStoresCount)>=2&&Number.isFinite(c.referencePrice)&&Number.isFinite(c.alternativePrice)&&c.referencePrice>c.alternativePrice&&c.alternativePrice>0&&Number.isFinite(c.potentialSaving)&&c.potentialSaving>=0.5&&(!c.normalizedComparison||["€/kg","€/L","€/unité"].includes(c.unitLabel))
  }).sort((a,b)=>b.potentialSaving-a.potentialSaving)
  const c=candidates[0];if(!c)return null
- const unit=c.normalizedComparison?" "+c.unitLabel:""
+ const unit=c.normalizedComparison?c.unitLabel.replace(/^€/,""):""
  const dates=v=>validDay(v).split("-").reverse().join("/")
  const body=clean(c.product)+" : "+money(c.referencePrice)+unit+" ("+clean(c.referenceStore)+", "+dates(c.referenceDate)+") ; "+money(c.alternativePrice)+unit+" ("+clean(c.bestStore)+", "+dates(c.lastObservedAt)+"). "+(kr?"Pou minm quantité référence, différence possible "+money(c.potentialSaving)+". Vérifie pri zordi ek frais trajet avan sanz magasin.":"Pour la quantité de référence, l’écart potentiel est de "+money(c.potentialSaving)+". Vérifiez le prix actuel et les frais de déplacement avant de changer de magasin.")
  return {id:"initiative:price:"+norm(c.product),title:kr?"In lot piste pou paye moins cher":"Une autre économie à vérifier",reason:kr?"Mi la repéré sa dann out bann tikés :":"J’ai aussi repéré cette différence dans vos tickets :",body}
