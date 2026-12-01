@@ -533,3 +533,28 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(selectAdvisorInitiative({...base,insights:{...insights,dataAvailability:{shoppingItems:false}}}),null)
  console.log("OK: proactive personal price opportunity, FR/KR, no stale prices or repetitive suggestions.")
 }
+
+
+// Initiative: annualized recurring services with explicit billing periods.
+{
+ const {selectAdvisorInitiative}=await import("../src/services/ai/advisorInitiative.js")
+ const rows=[{id:"a",nom:"Netflix",montant:12,frequence:"monthly"},{id:"b",nom:"Disney+",montant:96,frequence:"annual"}]
+ const insights={dataAvailability:{recurringCharges:true},recurringCharges:rows}
+ const base={question:"Comment économiser sur mes charges fixes ?",answer:"Vérifiez les frais récurrents.",insights}
+ for(const [language,question] of [["fr",base.question],["kreol","Kels lekonomi su mon bann sarz fixes ?"]]){
+  const tip=selectAdvisorInitiative({...base,language,question})
+  assert.ok(tip,language)
+  assert.match(tip.body,/Netflix/)
+  assert.match(tip.body,/Disney/)
+  assert.match(tip.body,/240,00/)
+ }
+ const tip=selectAdvisorInitiative(base)
+ for(const override of [{unavailable:true},{question:"Comment économiser sur mes charges fixes sans changer mes abonnements ?"},{question:"Comment économiser sur mon assurance dans mes charges fixes ?"},{answer:"Netflix et Disney sont à vérifier."},{history:[{},{},{discoveryId:tip.id}]}]){
+  assert.equal(selectAdvisorInitiative({...base,...override}),null)
+ }
+ for(const changed of [[rows[0]],[rows[0],{...rows[1],frequence:""}],[rows[0],{...rows[1],active:false}],[rows[0],{...rows[0],id:"c"}],[rows[0],{...rows[1],nom:"Assurance habitation"}]]){
+  assert.equal(selectAdvisorInitiative({...base,insights:{...insights,recurringCharges:changed}}),null)
+ }
+ assert.equal(selectAdvisorInitiative({...base,insights:{...insights,dataAvailability:{recurringCharges:false}}}),null)
+ console.log("OK: subscription initiative, explicit frequencies, annual cost and FR/KR.")
+}
