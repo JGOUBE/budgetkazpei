@@ -8,13 +8,44 @@ const scope=/\b(?:mes courses|mes achats|mes tickets|mon budget alimentaire|mon 
 const intent=/\b(?:economis\w*|economies?|reduire|moins cher|optimis\w*|analyse\w*|ekonomiz\w*|lekonomi\w*|l ekonomie|baisse\w*|depans moins|paye moins cher|gagne larzan)\b/
 const excluded=/\b(?:sans|sauf|ne veux pas|ne souhaite pas|je prefere garder|je tiens a|pas de|pa envie|mi ve pa|mi veu pa|mi prefere garde|pa besoin|allerg\w*|intoler\w*|regime|diabete|urgence|caf|rsa|ccas|aide alimentaire|fiction|invente|imagine|hypothetique|aujourd hui|prix du jour|et aussi|puis|et comment|et combien)\b/
 const narrow=/\b(?:lait|cafe|lessive|riz|pates|oeufs|pain|biscuits|gateaux|chocolat|alcool|biere|vin|soda|thon|viande|poulet|poisson|fruits|legumes|yaourt|fromage|carburant|assurance|loyer|electricite|eau|credit|telephone|abonnement)\b/
+// Only explicit billing frequencies; unknown amounts cannot be annualised.
+const monthlyFactor={monthly:1,mensuel:1,mensuelle:1,mois:1,annual:1/12,yearly:1/12,annuel:1/12,annuelle:1/12,quarterly:1/3,trimestriel:1/3,trimestrielle:1/3,weekly:52/12,hebdomadaire:52/12}
+const chargeScope=/\b(?:mes charges fixes|mes abonnements|mes factures|mes depenses fixes|mon budget global|mon bann sarz fixes|out bann sarz fixes|mon bann charges|mon bann abonnements|out bann abonnements)\b/
+const chargeSpecific=/\b(?:loyer|electricite|eau|credit|pret|emprunt|assurance|mutuelle|telephone|internet|carburant|netflix|spotify|streaming)\b/
+function chargeInitiative({q,a,insights,previous,kr}){
+ if(!chargeScope.test(q)||chargeSpecific.test(q)||insights.dataAvailability?.recurringCharges!==true||!Array.isArray(insights.recurringCharges))return null
+ const seenRows=new Set(),rows=[]
+ for(const raw of insights.recurringCharges){
+  if(!raw?.id||seenRows.has(String(raw.id))||raw.active===false||raw.actif===false)continue
+  const label=clean(raw.nom||raw.label),n=norm(label),amount=Number(raw.montant??raw.amount),factor=monthlyFactor[norm(raw.frequency||raw.frequence)]
+  if(!label||!Number.isFinite(amount)||amount<=0||!factor)continue
+  seenRows.add(String(raw.id))
+  // Match named services conservatively, not an arbitrary "subscription".
+  const stream=n.match(/\b(netflix|disney(?: plus)?|prime video|paramount(?: plus)?|canal plus|apple tv|max streaming|crunchyroll)\b/)
+  const music=n.match(/\b(spotify|deezer|apple music|youtube music|tidal|amazon music)\b/)
+  if(!stream&&!music)continue
+  const service=(stream||music)[0]
+  rows.push({label,n,service,group:stream?"video":"music",annual:amount*factor*12})
+ }
+ for(const group of ["video","music"]){
+  const distinct=[...new Map(rows.filter(r=>r.group===group).map(r=>[r.service,r])).values()]
+  if(distinct.length<2||distinct.some(r=>a.includes(r.service)))continue
+  const annual=distinct.reduce((total,r)=>total+r.annual,0),id="initiative:subscriptions:"+group+":"+distinct.map(r=>r.service).sort().join("|")
+  if(annual<60||previous.has(id))continue
+  return {id,title:kr?"In point pou vérifie dann out bann abonnements":"Un rapprochement utile entre vos abonnements",reason:kr?"Mi la repéré plusieurs services dann out bann sarz fixes :":"Plusieurs services figurent dans vos charges enregistrées :",body:distinct.map(r=>r.label).join(" · ")+". "+(kr?"Si bann montants enregistrés i reste pareil, ensemble zot i représente "+money(annual)+" su in an. Sa ve pa dire zot lé en double. Vérifie sak ou utilise ek conditions résiliation avan décide.":"Si les montants enregistrés restent identiques, ils représentent ensemble "+money(annual)+" sur un an. Ce ne sont pas forcément des doublons. Vérifiez vos usages et les conditions de résiliation avant de décider si une alternance est possible.")}
+ }
+ return null
+}
 export function selectAdvisorInitiative({question="",answer="",insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
  const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
- if(unavailable||!["general","budget_depenses"].includes(mode)||!scope.test(q)||!intent.test(q)||excluded.test(q)||narrow.test(q)||!a||/\b(?:aucune donnee|aucun ticket|pas assez|ne peux pas|indisponible|mi pe pa|mi nana pa)\b/.test(a)||(String(question).match(/\?/g)||[]).length>1)return null
+ if(unavailable||!["general","budget_depenses"].includes(mode)||(!scope.test(q)&&!chargeScope.test(q))||!intent.test(q)||excluded.test(q)||!a||/\b(?:aucune donnee|aucun ticket|pas assez|ne peux pas|indisponible|mi pe pa|mi nana pa)\b/.test(a)||(String(question).match(/\?/g)||[]).length>1)return null
  const recent=Array.isArray(history)?history:[]
  // Do not add a suggestion to consecutive answers, even if a different idea exists.
  if(recent.slice(0,2).some(x=>x?.contextualDiscovery))return null
  const previous=new Set(recent.slice(0,20).map(x=>x?.discoveryId).filter(Boolean))
+ const charge=chargeInitiative({q,a,insights,previous,kr})
+ if(charge)return charge
+ if(!scope.test(q)||narrow.test(q))return null
  const h=insights.shoppingHabits
  if(h?.available!==true||insights.dataAvailability?.shoppingItems!==true||insights.savings?.hasReliableComparison!==true||!Array.isArray(insights.savings.suggestions))return null
  const today=validDay(h.end)||validDay(now.toISOString())
