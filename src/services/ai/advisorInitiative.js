@@ -70,6 +70,20 @@ function stockInitiative({q,a,insights,previous,kr,now}){
  return {id:"initiative:stock:"+norm(p.label),title:kr?"In ti vérification avan fé courses":"Une vérification avant vos prochaines courses",reason:kr?"Dapré fréquence out bann achats enregistrés :":"Un rapprochement avec vos achats habituels :",body:clean(p.label)+" — "+(kr?"Dernier achat repéré : "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". Entre deux achats enregistrés, intervalle habituel environ "+gap+" zour. Vérifie sak i reste la kaz ek bann dates avan rachte. Mi koné pa out stock ni sak ou la mangé ou zété.":"Dernier achat enregistré le "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". L’intervalle habituel entre vos achats enregistrés est d’environ "+gap+" jours. Avant d’en racheter, vérifiez ce qu’il reste chez vous et les dates de conservation. Vos tickets ne permettent pas de connaître votre stock, votre consommation ou le gaspillage réel.")}
 }
 // Explicit monthly savings amount and goal only. No inference of affordability.
+// Compare an explicit discount with an explicit extra cost; never guess fuel prices.
+export function buildNetSavingsAnswer({question="",language="fr"}={}){
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"")
+ if(q.length>230||/\b(?:credit|pret|impot|investir|rendement|par mois|par an|par semaine|chaque|autres frais)\b/.test(q))return null
+ const amount="(\\d{1,6}(?:[,.]\\d{1,2})?)\\s*(?:€|euros?)"
+ const pattern=new RegExp("^(?:si )?(?:j economise|je gagne|je fais une economie de|mi ekonomiz|mi gagne) "+amount+" (?:mais|et) (?:que )?(?:je depense|je paie|je paye|le trajet coute|le detour coute|la livraison coute|mi depans|mi paye|trajet i kout) "+amount+"(?: (?:en essence|en carburant|de carburant|de frais|pour le trajet|en livraison|de livraison|en transport|pou trajet|en frais de trajet))?(?:[,;]?(?: est ce rentable| ca vaut le coup| combien j economise vraiment| combien mi gagne vraiment| est ce que ca vaut le coup))?$")
+ const m=q.match(pattern);if(!m)return null
+ const cents=v=>Math.round(Number(v.replace(",","."))*100),saving=cents(m[1]),cost=cents(m[2]),net=saving-cost
+ if(saving<=0||cost<0)return null
+ const kr=["kr","kreol","cr"].includes(language)
+ const answer=net>0?(kr?"Oui, si nana poin lezot frais, ou gagne vraiment "+money(net/100)+". Ou économise "+money(saving/100)+", mé ou dépans "+money(cost/100)+" pou sa. Si i fo fé in détour, regarde si sa vaut out tan osi.":"Il vous reste "+money(net/100)+" d’économie : "+money(saving/100)+" gagnés, moins "+money(cost/100)+" de frais. Si vous devez faire un détour, voyez aussi si cela vaut votre temps. Et s’il y a d’autres frais, pensez à les déduire."):net===0?(kr?"Finalement, ou gagne rien : bann frais i prend tout sak ou té économise.":"Au final, vous n'économisez rien : les frais absorbent toute la remise."):(kr?"Finalement, ou dépans "+money(-net/100)+" de plis. Si ou fé sa zis pou économise, lé pa intéressant.":"Au final, vous dépensez "+money(-net/100)+" de plus. Si votre seul objectif est de faire des économies, cela ne vaut pas le coup.")
+ return {answer,source:"local_net_savings",mode:"budget_depenses",language:kr?"kreol":"fr"}
+}
+
 export function buildSavingsGoalInitiative({question="",answer="",language="fr"}={}){
  const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"")
  if(excluded.test(norm(q))||/\b(?:credit|pret|placement|rendement|interet|investir|dette|urgence|loyer|facture)\b/.test(norm(q)))return null
