@@ -371,3 +371,33 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
   assert.equal(selectContextualDiscovery({question:"Comment économiser sur le café ?",answer:"Comparez le coût par tasse.",insights:{shoppingHabits:{available:true,products:[{label:"CAPSULES DE CAFÉ",purchaseVisits:3,purchaseDays:3}]}}}),null)
   console.log("Découvertes contextualisées : "+(checks+1)+" contrôles FR/KR, sans appel réseau.")
 }
+
+
+{
+ const {selectContextualDiscovery}=await import("../src/services/ai/contextualDiscoveries.js")
+ const scenarios=[
+ ["assurances",["Assurance auto","Mutuelle"],"duplicate-benefits"],
+ ["assurance",["Assurance habitation"],"monthly-fee"],
+ ["banque",["Cotisation carte bancaire"],"bank-package"],
+ ["téléphone",["Forfait mobile Sosh"],"subscription-device-installments"],
+ ["applications",["Abonnement logiciel"],"subscription-free-tier"],
+ ["streaming",["Netflix","Disney+"],"streaming-rotation"],
+ ["sport",["Salle de sport"],"subscription-gym-pause"],
+ ["électricité",["EDF"],"offpeak"],
+ ["eau",["Runéo"],"water-fixed-part"],
+ ["loyer",["Loyer"],"rental-charge-detail"],
+ ["voiture",["Assurance auto"],"insurance-mileage"],
+ ["crédits",["Crédit auto","Prêt personnel"],"credit-refinance"],
+ ["crédits",["Crédit auto","Prêt personnel"],"credit-existing"]
+ ]
+ let checks=0
+ for(const [subject,labels,id] of scenarios){
+  const insights={dataAvailability:{recurringCharges:true},recurringCharges:labels.map((nom,i)=>({id:i+1,nom,montant:50}))}
+  const base={question:"Comment économiser sur "+subject+" ?",answer:"Voici une piste adaptée à votre budget.",insights,history:id==="credit-existing"?[{discoveryId:"credit-refinance"}]:[]}
+  for(const language of ["fr","kreol"]){assert.equal(selectContextualDiscovery({...base,language})?.id,id,subject+" "+language);checks++}
+  for(const override of [{unavailable:true},{mode:"trouver_aide"},{history:[...base.history,{discoveryId:id}],insights:{...insights,recurringCharges:[]}}, {question:"Quelle est la météo ?"}, {insights:{...insights,dataAvailability:{recurringCharges:false}}},{insights:{...insights,recurringCharges:[]}}]){
+   assert.equal(selectContextualDiscovery({...base,...override}),null,subject);checks++
+  }
+ }
+ console.log("Charges récurrentes : "+checks+" contrôles contextualisés.")
+}
