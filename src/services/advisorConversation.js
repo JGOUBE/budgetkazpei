@@ -166,6 +166,15 @@ export function classifyAdvisorTurn(question = "", previousActiveTopic = null) {
     return ADVISOR_TURN_TYPES.CORRECTION
   }
 
+  // Explicit financial corrections and short parameter changes retain the
+  // immediately preceding financial topic, not an older aid or budget thread.
+  const financialPrevious=/\b(?:budget|bidze|depenses|depans|economis\w*|economies|lekonomi|credit|pret|emprunt|epargne|prix|cout|facture|loyer|courses|achats|carburant|cafe|lessive)\b/.test(normalizeAidTopicText(previousActiveTopic.query))
+  const explicitNewTopic=/\b(?:nouveau sujet|autre question|changeons de sujet|sans rapport|rien a voir)\b/.test(text)
+  if(financialPrevious && !previousDomains.length && !explicitNewTopic && !currentDomains.length && !looksPlayfulOrFictionalQuestion(question)){
+    if(/^(?:en fait|finalement|je corrige|je voulais dire|non|pas exactement)\b/.test(text)&&/\b(?:\d+|euros?|mois|mwa|ans?|semaines?|semenn|litres?|kilometres?|pour cent|revenus?|mensualites?|charges?|prix|quantites?)\b/.test(text))return ADVISOR_TURN_TYPES.CORRECTION
+    if(/^(?:et |mais )?(?:avec|sur|pour|a raison de|si (?:je|nous|on))\b/.test(text)&&/\b\d+\b/.test(text)&&/\b(?:euros?|mois|mwa|ans?|semaines?|semenn|litres?|kilometres?|pour cent|fois|mensualites?|par jour|par zour)\b/.test(text)&&text.split(" ").length<=18)return ADVISOR_TURN_TYPES.FOLLOW_UP
+  }
+
   if (previousDomains.length > 0 && ordinalAidIndex(text) >= 0) return ADVISOR_TURN_TYPES.ASK_DETAILS
 
   if (previousDomains.length > 0 && /^(?:j ai deja (?:essaye|tente)|ca n a pas marche|cela n a pas fonctionne|mi la deja essaye)\b/.test(text)) return ADVISOR_TURN_TYPES.REQUEST_ALTERNATIVE
@@ -222,6 +231,9 @@ export function buildAdvisorConversationContext({ question = "", recentHistory =
     } else if (currentDomains.length > 0) {
       activeTopic.query = String(question || "").trim()
       activeTopic.domains = currentDomains
+    } else if (!previousActiveTopic.domains?.length) {
+      // Preserve the original subject and carry the latest correction forward.
+      activeTopic.query = (previousActiveTopic.query + " — correction utilisateur : " + String(question || "").trim()).slice(-600)
     }
   }
 
