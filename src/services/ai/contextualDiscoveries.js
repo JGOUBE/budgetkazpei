@@ -73,10 +73,17 @@ export function selectContextualDiscovery({question="",answer="",insights={},his
   if (h?.available!==true || insights.dataAvailability?.shoppingItems===false || !Array.isArray(h.products)) return null
   const broad=generalShopping.test(q)&&!rules.some(rule=>rule.scope.test(q))
   if (!broad && !rules.some(rule=>rule.scope.test(q))) return null
-  const products=h.products.filter(p=>Number(p.purchaseVisits)>=2&&Number(p.purchaseDays)>=2&&typeof p.label==="string")
-  for(const rule of [...rules].sort((a,b)=>{const frequency=r=>Math.max(0,...products.filter(p=>r.match.test(normalize(p.label))).map(p=>Number(p.purchaseDays)));return frequency(b)-frequency(a)})) {
+  const products=[...h.products,...(Array.isArray(h.recentProducts)?h.recentProducts:[])].filter(p=>Number(p.purchaseVisits)>=2&&Number(p.purchaseDays)>=2&&typeof p.label==="string")
+  const matches=(rule,p)=>{
+    const label=normalize(p.label)
+    if(!rule.match.test(label)||/\b(?:jouet|shampooing|parfum|croquettes|chat|chien|animal|litiere|bonbon|arome artificiel)\b/.test(label))return false
+    if(rule.id==="milk-liter")return /^(?:(?:pack|brique|bouteille|lot) (?:de )?)?lait\b|\blait (?:uht|demi ecreme|entier|ecreme|frais)\b/.test(label)&&!/\b(?:infantile|bebe|maternel|croissance|poudre|concentre|coco|amande|soja|avoine|chocolat|chocolate|dessert|corps|demaquillant|toilette|fermente|ribot|chevre|brebis|biscuits?|gateaux?|pain|brioche|creme|confiture|bonbons?|yaourts?)\b/.test(label)
+    if(rule.id==="drained")return /\b(?:conserves?|boites?|egoutte|au naturel|a l huile|thon nature)\b/.test(label)&&!/\b(?:frais|surgeles?|filets? frais)\b/.test(label)
+    return true
+  }
+  for(const rule of [...rules].sort((a,b)=>{const frequency=r=>Math.max(0,...products.filter(p=>matches(r,p)).map(p=>Number(p.purchaseDays)));return frequency(b)-frequency(a)})) {
     if(recent.has(rule.id)||(!broad&&!rule.scope.test(q))) continue
-    const product=products.find(p=>rule.match.test(normalize(p.label)) && (rule.id!=="milk-liter" || !/\b(?:infantile|bebe|maternel|croissance|poudre|concentre|coco|amande|soja|avoine|chocolat|chocolate|dessert|corps|demaquillant|toilette|fermente|ribot|chevre|brebis)\b/.test(normalize(p.label))) && !/\b(?:jouet|shampooing|parfum|croquettes|chat|chien|animal|litiere|bonbon|arome artificiel)\b/.test(normalize(p.label)))
+    const product=products.find(p=>matches(rule,p))
     if(!product) continue
     // Do not add a generic tip if the answer already discusses the same mechanism.
     const tip=catalog.get(rule.id)
