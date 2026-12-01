@@ -1,3 +1,4 @@
+import AdvisorDiscoveries from "./components/conseiller/AdvisorDiscoveries"
 import { useCallback, useState, useEffect } from "react"
 import { useAuth } from "./hooks/useAuth"
 import { useLanguage } from "./hooks/useLanguage"
@@ -198,6 +199,7 @@ function BudgetKazPeiApp({
   const initialSectionTarget = resolveAppSectionTarget(initialAppSection)
   const [activeNav, setActiveNav] = useState(initialSectionTarget.section)
   const [shoppingTab, setShoppingTab] = useState(initialSectionTarget.shoppingTab || "overview")
+  const [advisorDiscoveryTarget, setAdvisorDiscoveryTarget] = useState(null)
   const [goodDealsNavigationTarget, setGoodDealsNavigationTarget] = useState(
     initialSectionTarget.context ? { ...initialSectionTarget.context, goodDealsView: initialSectionTarget.goodDealsView } : null,
   )
@@ -451,6 +453,7 @@ function BudgetKazPeiApp({
   const handleNavChange = useCallback((nav) => {
     const target = resolveAppSectionTarget(nav)
     const normalizedNav = target.section
+    setAdvisorDiscoveryTarget(normalizedNav === "discoveries" ? { id: String(target.context?.discoveryId || ""), from: activeNav === "conseiller" ? "conseiller" : "dashboard" } : null)
 
     if (target.shoppingTab) setShoppingTab(target.shoppingTab)
     if (normalizedNav === "shopping" && !target.shoppingTab && activeNav !== "shopping") {
@@ -473,6 +476,7 @@ function BudgetKazPeiApp({
     }
 
     setActiveNav(normalizedNav)
+    if (normalizedNav === "discoveries" || normalizedNav === "dashboard" || normalizedNav === "conseiller") window.scrollTo({top:0,behavior:"instant"})
     if (
       (initialPathname === GOOD_DEALS_REVIEW_ADMIN_ROUTE && normalizedNav !== "goodDealsAdminReview")
       || (initialPathname === RETAIL_PRICE_VALIDATION_ADMIN_ROUTE && normalizedNav !== "retailPriceAdminReview")
@@ -848,6 +852,12 @@ function BudgetKazPeiApp({
             initialTab={activeNav === "demarches" ? "demarches" : "pour_moi"}
             onDiscover={() => navigate(DISCOVER_ROUTE)}
           />
+        )}
+
+        {activeNav === "discoveries" && (
+          <main className="bkp-discoveries-page">
+            <AdvisorDiscoveries key={user.id} userId={user.id} isKreol={lang !== "fr"} open={true} focusId={advisorDiscoveryTarget?.id} standalone premium={hasPremiumAccess} returnToAdvisor={advisorDiscoveryTarget?.from === "conseiller"} onClose={()=>handleNavChange(advisorDiscoveryTarget?.from || "dashboard")} onDiscover={()=>navigate(DISCOVER_ROUTE)}/>
+          </main>
         )}
 
         {activeNav === "conseiller" && (

@@ -1,6 +1,10 @@
+import { buildCreditConversation } from "../../services/ai/creditConversation.js"
+import AdvisorCreditSimulator from "./AdvisorCreditSimulator"
 import { useEffect, useMemo, useState } from "react"
 import {
   Bot,
+  Lightbulb,
+  Calculator,
   Send,
   Trash2,
   Sparkles,
@@ -35,6 +39,7 @@ import { selectAidCandidatesForAdvisor } from "../../services/aidesRanking"
 import { prepareAdvisorAideContext } from "../../services/advisorAideContext"
 import { buildAdvisorRequestBody } from "../../services/advisorRequestPayload"
 import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFormatting"
+import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
 import { buildLocalBudgetPlanningAnswer } from "../../services/ai/budgetPlanning.js"
 import { buildBudgetScenario, buildBudgetScenarioFollowUp, hasExplicitCashEnvelope } from "../../../supabase/functions/assistant-aisupabase/engine/routing/budgetScenarios.mjs"
@@ -111,7 +116,40 @@ const MODE_LABELS = {
   },
 }
 
-const advisorSessionByUser = new Map()
+const ADVISOR_HISTORY_LIMIT = 50
+const ADVISOR_HISTORY_TTL = 7 * 24 * 60 * 60 * 1000
+const ADVISOR_STORAGE_KEY = "bkp-advisor-conversation-v2"
+let advisorSession = null
+
+function clearAdvisorSession() {
+  advisorSession = null
+  try { localStorage.removeItem(ADVISOR_STORAGE_KEY) } catch {}
+}
+
+function readAdvisorSession(userId) {
+  if (!userId) return []
+  let stored = advisorSession
+  try { stored = JSON.parse(localStorage.getItem(ADVISOR_STORAGE_KEY) || "null") || stored } catch {}
+  const timestamp = Date.parse(stored?.history?.[0]?.createdAt || "")
+  if (stored?.userId !== userId || !Array.isArray(stored?.history) ||
+      !Number.isFinite(timestamp) || timestamp > Date.now() ||
+      Date.now() - timestamp >= ADVISOR_HISTORY_TTL) {
+    clearAdvisorSession()
+    return []
+  }
+  return stored.history.slice(0, ADVISOR_HISTORY_LIMIT)
+}
+
+function saveAdvisorSession(userId, history) {
+  if (!userId || !history.length) { clearAdvisorSession(); return }
+  advisorSession = { userId, history: history.slice(0, ADVISOR_HISTORY_LIMIT) }
+  try { localStorage.setItem(ADVISOR_STORAGE_KEY, JSON.stringify(advisorSession)) } catch {}
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") clearAdvisorSession()
+  else if (session?.user?.id) readAdvisorSession(session.user.id)
+})
 
 function formatAdvisorAnswer(value = "") {
   const text = normalizeAdvisorAnswerFormatting(value)
@@ -382,13 +420,18 @@ export default function AssistantConseiller({
   const [quickQuestionSelected, setQuickQuestionSelected] = useState(false)
   const [showTopicPicker, setShowTopicPicker] = useState(false)
   const [loadingAssistant, setLoadingAssistant] = useState(false)
+  const [showCredit, setShowCredit] = useState(false)
+  const [creditPreset, setCreditPreset] = useState(null)
+  const toolThreadRef = useRef(null)
+  useEffect(()=>{if(toolThreadRef.current)toolThreadRef.current.scrollTop=0},[showCredit])
   const [history, setHistory] = useState(() =>
-    user?.id ? advisorSessionByUser.get(user.id)?.history || [] : []
+    readAdvisorSession(user?.id)
   )
   const [errorMessage, setErrorMessage] = useState("")
   const [pendingMessage, setPendingMessage] = useState(null)
   const [failedMessage, setFailedMessage] = useState(null)
   const [advisorHandoffContext, setAdvisorHandoffContext] = useState(null)
+  const sessionOwner = useRef(user?.id)
   const messagesEndRef = useRef(null)
   const textareaRef = useRef(null)
   const {
@@ -418,19 +461,35 @@ export default function AssistantConseiller({
     !access?.canUseAdvisor
 
   useEffect(() => {
-    if (!user?.id) return
-    advisorSessionByUser.set(user.id, { history })
+    if (sessionOwner.current !== user?.id) {
+      sessionOwner.current = user?.id
+      setHistory(readAdvisorSession(user?.id))
+      return
+    }
+    if (user?.id) saveAdvisorSession(user.id, history)
   }, [history, user?.id])
+
+  useEffect(() => {
+    const checkExpiry = () => {
+      if (!loadingAssistant && history.length && !readAdvisorSession(user?.id).length) setHistory([])
+    }
+    const timer = setInterval(checkExpiry, 60_000)
+    window.addEventListener("focus", checkExpiry)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener("focus", checkExpiry)
+    }
+  }, [history, user?.id, loadingAssistant])
 
   useEffect(() => {
     // Leave the introduction and its three choices visible on first open.
     // Auto-scroll only when there is an actual conversation to follow.
-    if (history.length === 0 && !pendingMessage && !errorMessage) return
+    if (showCredit || history.length === 0 && !pendingMessage && !errorMessage) return
     messagesEndRef.current?.scrollIntoView({
       behavior: "auto",
       block: "end",
     })
-  }, [history.length, pendingMessage, loadingAssistant, errorMessage])
+  }, [history.length, pendingMessage, loadingAssistant, errorMessage, showCredit])
 
   useEffect(() => {
     function handleExternalAssistantPrompt(event) {
@@ -603,7 +662,7 @@ export default function AssistantConseiller({
           ...conversationContext,
           noRelevantAlternative,
         },
-        recentHistory: (recentHistory || []).map(item => ({
+        recentHistory: (recentHistory || []).slice(0, 4).map(item => ({
           question: item.question,
           answer: item.answer,
           mode: item.mode,
@@ -681,9 +740,19 @@ export default function AssistantConseiller({
 
     // A short confirmation should continue the last offer rather than be
     // dismissed as off-topic. Use recorded figures without an AI call.
-    const alternativeAnswer = buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
+    const creditAnswer = buildCreditConversation({question:sentQuestion,history,language:responseLanguage,mode:currentMode,insights:loadingInsights||financialContextError?{}:questionInsights})
+    if (creditAnswer) {
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...creditAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
+      setLoadingAssistant(false)
+      setPendingMessage(null)
+      setAssistantMode("general")
+      setAdvisorHandoffContext(null)
+      return
+    }
+    const groceryKnowHow = buildGroceryKnowHow({question:sentQuestion,language:responseLanguage,mode:currentMode})
+    const alternativeAnswer = groceryKnowHow || buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
     if (alternativeAnswer) {
-      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, 6))
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
@@ -692,7 +761,7 @@ export default function AssistantConseiller({
     }
     const planningAnswer = buildBudgetScenarioFollowUp({question:sentQuestion,history,mode:currentMode,language:responseLanguage}) || buildBudgetScenario({question:sentQuestion,mode:currentMode,language:responseLanguage}) || (["general","budget_depenses"].includes(currentMode) ? buildLocalBudgetPlanningAnswer({question:sentQuestion,insights:questionInsights,language:responseLanguage,unavailable:loadingInsights||Boolean(financialContextError)}) : null)
     if (planningAnswer) {
-      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, answer: planningAnswer.answer, source: planningAnswer.source, scenarioContext: planningAnswer.scenarioContext, language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, 6))
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, answer: planningAnswer.answer, source: planningAnswer.source, scenarioContext: planningAnswer.scenarioContext, language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
@@ -701,7 +770,7 @@ export default function AssistantConseiller({
     }
     const administrativeAnswer = buildLocalAdministrativeAction({question:sentQuestion,mode:currentMode,language:responseLanguage})
     if (administrativeAnswer) {
-      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, answer: administrativeAnswer.answer, source: administrativeAnswer.source, language: responseLanguage, mode: currentMode, createdAt: new Date().toISOString() }, ...prev].slice(0, 6))
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, answer: administrativeAnswer.answer, source: administrativeAnswer.source, language: responseLanguage, mode: currentMode, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
@@ -712,7 +781,7 @@ export default function AssistantConseiller({
       ? buildLocalShoppingHabitAnswer({ question: sentQuestion, insights: questionInsights, language: responseLanguage, unavailable: Boolean(financialContextError) }) : null
     if (habitAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion,
-        answer: habitAnswer.answer, source: habitAnswer.source, language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, 6))
+        answer: habitAnswer.answer, source: habitAnswer.source, language: responseLanguage, mode: "budget_depenses", createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
@@ -749,7 +818,7 @@ export default function AssistantConseiller({
           createdAt: new Date().toISOString(),
         },
         ...prev,
-      ].slice(0, 6))
+      ].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
@@ -774,7 +843,7 @@ export default function AssistantConseiller({
           createdAt: new Date().toISOString(),
         },
         ...prev,
-      ].slice(0, 6))
+      ].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
       setAssistantMode("general")
@@ -819,7 +888,7 @@ export default function AssistantConseiller({
           recommendedAidIds: localAid.recommendedAidIds,
           recommendedAidNames: localAid.recommendedAidNames,
           createdAt: new Date().toISOString(),
-        }, ...prev].slice(0, 6))
+        }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
         setLoadingAssistant(false)
         setPendingMessage(null)
         setAssistantMode("general")
@@ -896,7 +965,7 @@ export default function AssistantConseiller({
           recommendedAidNames: result.recommendedAidNames || [],
         },
         ...prev,
-      ].slice(0, 6)
+      ].slice(0, ADVISOR_HISTORY_LIMIT)
     )
 
     setPendingMessage(null)
@@ -907,6 +976,7 @@ export default function AssistantConseiller({
   }
 
   function resetConversation() {
+    clearAdvisorSession()
     setQuestion("")
     setAssistantMode("general")
     setQuickQuestionSelected(false)
@@ -968,6 +1038,7 @@ export default function AssistantConseiller({
           </div>
 
           <div className="bkp-advisor-header-actions">
+            {access?.canUseAdvisor && <button type="button" className="bkp-discovery-trigger" title={isKreol ? "Similatèr crédit" : "Simulateur de crédit"} aria-label={isKreol ? "Similatèr crédit" : "Simulateur de crédit"} aria-expanded={showCredit} onClick={()=>{setCreditPreset(null);setShowCredit(v=>!v)}}><Calculator size={20} aria-hidden="true"/></button>}
             <button
               type="button"
               className="bkp-advisor-reset"
@@ -981,7 +1052,9 @@ export default function AssistantConseiller({
           </div>
         </header>
 
-        <div className="bkp-advisor-thread" aria-live="polite" aria-busy={loadingAssistant}>
+        <div ref={toolThreadRef} className="bkp-advisor-thread" aria-live="polite" aria-busy={loadingAssistant}>
+          {showCredit && access?.canUseAdvisor && <AdvisorCreditSimulator key={user?.id} preset={creditPreset} isKreol={isKreol} configuredIncome={loadingInsights || financialContextError ? null : financialInsights?.budgetInputs?.income} insights={loadingInsights || financialContextError ? undefined : financialInsights} onClose={()=>setShowCredit(false)}/>}
+          {!showCredit && <>
           {chronologicalHistory.length === 0 && !pendingMessage && (
             <div className="bkp-advisor-onboarding">
               <div className="bkp-advisor-intro">
@@ -1056,6 +1129,7 @@ export default function AssistantConseiller({
                 <span className="bkp-advisor-message-avatar" aria-hidden="true"><Bot size={18} /></span>
                 <div className="bkp-advisor-bubble bkp-advisor-bubble--assistant bkp-advisor-answer">
                   {formatAdvisorAnswer(item.answer)}
+                  {item.creditScenario && access?.canUseAdvisor && <div className="bkp-advisor-answer-actions"><button type="button" onClick={()=>{setCreditPreset(item.creditScenario);setShowCredit(true)}}>{isKreol ? "Simile ek mon bidzé" : "Simuler avec mon budget"}<ChevronRight size={15}/></button></div>}
                   {Array.isArray(item.actions) && item.actions.length > 0 && (
                     <div className="bkp-advisor-answer-actions">
                       {item.actions.slice(0, 2).map(actionRow => {
@@ -1106,9 +1180,10 @@ export default function AssistantConseiller({
             </div>
           )}
           <div ref={messagesEndRef} />
+          </>}
         </div>
 
-        <footer className="bkp-advisor-composer-zone">
+        <footer className="bkp-advisor-composer-zone" hidden={showCredit}>
           {chronologicalHistory.length > 0 && !pendingMessage && (
             <div className="bkp-advisor-topic-picker">
               <button

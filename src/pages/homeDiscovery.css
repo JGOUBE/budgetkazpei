@@ -1,0 +1,27 @@
+.bkp-home-intro .bkp-home-discovery{display:grid;grid-template-columns:24px minmax(0,1fr) 18px;align-items:start;gap:10px;width:100%;margin:12px 0 0;padding:12px 0;text-align:left;background:transparent;color:#345a50;border:0;border-bottom:1px solid #d5e4dc;border-radius:0;box-shadow:none;font:inherit;cursor:pointer;white-space:normal;height:auto;min-height:44px}
+.bkp-home-discovery>svg{margin-top:3px;flex-shrink:0}
+.bkp-home-discovery-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.bkp-home-discovery-title{font-size:14px;line-height:1.45;font-weight:650}
+.bkp-home-discovery-title strong{color:#29443e;font-weight:750}
+.bkp-home-discovery-body{font-size:13px;line-height:1.55;color:#425650}
+.bkp-home-discovery:focus-visible{outline:2px solid #478d81;outline-offset:3px}
+@media(max-width:360px){.bkp-home-intro .bkp-home-discovery{gap:7px;grid-template-columns:22px minmax(0,1fr) 15px}}
+
+/* Scoped overrides: keep global button themes from affecting the inline discovery. */
+#root .bkp-app-2026 .bkp-home-intro button.bkp-home-discovery,
+#root .bkp-app-2026 .bkp-home-intro button.bkp-home-discovery:not(:disabled):hover {
+  display:grid; grid-template-columns:24px minmax(0,1fr) 18px; width:100%; max-width:100%;
+  min-width:0; height:auto; min-height:44px; box-sizing:border-box; align-items:start;
+  padding:12px 0; gap:clamp(7px,2vw,14px); margin-block:8px 0;
+  background:transparent!important; color:#345a50!important; box-shadow:none!important;
+  border:0!important; border-bottom:1px solid #d5e4dc!important; border-radius:0!important;
+  white-space:normal!important; text-align:left; overflow:visible; transform:none!important;
+}
+#root .bkp-app-2026 .bkp-home-intro h1{overflow-wrap:anywhere;max-width:100%}
+.bkp-home-discovery-copy > span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.bkp-home-discovery-title{font-size:clamp(14px,1.3vw,16px)}
+.bkp-home-discovery-body{font-size:clamp(14px,1.2vw,15px);line-height:1.55}
+.bkp-home-discovery-title strong{display:block;margin-top:2px}
+.bkp-home-discovery>svg:last-child{width:100%;max-width:18px}
+@media(min-width:768px){.bkp-home-discovery-copy{max-width:85ch}.bkp-home-discovery-title strong{display:inline;margin-left:6px}}
+@media(max-width:360px){#root .bkp-app-2026 .bkp-home-intro button.bkp-home-discovery,#root .bkp-app-2026 .bkp-home-intro button.bkp-home-discovery:not(:disabled):hover{grid-template-columns:22px minmax(0,1fr) 15px;gap:7px}}

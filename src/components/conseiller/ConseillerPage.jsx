@@ -212,7 +212,7 @@ export default function ConseillerPage({
         </div>
       </div>
 
-      <AssistantConseiller
+      <AssistantConseiller key={user?.id}
         isMobile={isMobile}
         t={t}
         user={user}

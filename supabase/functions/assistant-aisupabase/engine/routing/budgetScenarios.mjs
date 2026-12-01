@@ -73,6 +73,27 @@ export function buildBudgetScenarioFollowUp({question="",history=[],language="fr
   if(!["general","budget_depenses"].includes(mode)||String(question).length>160||(String(question).match(/\?/g)||[]).length>1)return null
   const prev=history?.[0]
   if(prev?.source!=="local_budget_scenario")return null
+  const saving=prev.scenarioContext
+  if(saving?.type==="savings_target"&&positive(saving.target)&&saving.target<=1000000000&&monthsOK(saving.months)){
+    const q=naturalDuration(norm(question))
+    const duration=q.match(/^(?:et |mais )?(?:sur|en|pendant) (\d{1,3}) (?:mois|mwa)$/)
+    const months=duration?Number(duration[1]):/^(?:et |mais )?sur (?:un an|une annee|1 an)$/.test(q)?12:null
+    if(monthsOK(months))return renderSavingsTarget(saving.target,months,kr(language))
+    const revised=q.match(new RegExp("^(?:et si je veux|finalement je veux|et si mi ve) (?:economiser|mettre de cote|economiz|ekonomiz|met de kote) "+a+euros+"$"))
+    if(revised){const target=amount(revised[1]);if(positive(target))return renderSavingsTarget(target,saving.months,kr(language))}
+    return null
+  }
+  if(saving?.type==="savings_projection"&&positive(saving.monthly)&&saving.monthly<=1000000000&&monthsOK(saving.months)){
+    const q=naturalDuration(norm(question))
+    let duration=q.match(/^(?:et |mais )?(?:sur|en|pendant|au bout de) (\d{1,3}) (?:mois|mwa)$/)
+    let months=duration?Number(duration[1]):/^(?:et |mais )?(?:sur|en|pendant|au bout d) (?:un an|une annee)$/.test(q)?12:null
+    if(monthsOK(months))return renderSavingsProjection(saving.monthly,months,kr(language))
+    const yearly=/^(?:et |mais )?(?:sur|en|pendant|au bout d|au bout de) (?:un an|une annee|1 an)$/
+    if(yearly.test(q)||/^(?:et )?(?:ca ferait combien|ca fait combien|combien) (?:sur|en) (?:un an|une annee|1 an|12 mois)$/.test(q))return renderSavingsProjection(saving.monthly,12,kr(language))
+    const revised=q.match(new RegExp("^(?:et si je|finalement je|et si mi) (?:mets|met|economise|economiz) "+a+euros+"(?: de cote| de kote)?(?: par (?:mois|mwa))?$"))
+    if(revised){const monthly=amount(revised[1]);if(positive(monthly))return renderSavingsProjection(monthly,saving.months,kr(language))}
+    return null
+  }
   // Older frontend versions did not keep scenario metadata; reparse only the
   // preceding user question with the exact deterministic parser.
   const s=validScenario(prev.scenarioContext)?prev.scenarioContext:buildBudgetScenario({question:prev.question||"",language,mode})?.scenarioContext
@@ -108,6 +129,16 @@ export function buildBudgetScenarioFollowUp({question="",history=[],language="fr
   return renderEnvelope({total,days,expenses,reserve},kr(language),true)
 }
 
+function renderSavingsTarget(target,months,k){
+    const monthly=Math.ceil(target/months)
+    return {...result("savings_target",k?"Pou atteind "+money(target)+" dann "+months+" mwa, met **"+money(monthly)+" par mwa** de koté (arrondi au centime supérieur). Vérifie dabor sak i reste apré out bann dépans essentielles.":"Pour atteindre "+money(target)+" en "+months+" mois, vise **"+money(monthly)+" par mois** (arrondi au centime supérieur). C'est un objectif mathématique, pas une capacité d'épargne vérifiée. Assure-toi d'abord de couvrir tes dépenses essentielles."),scenarioContext:{type:"savings_target",target,months}}
+}
+
+function renderSavingsProjection(monthly,months,k){
+    const total=monthly*months
+    return {...result("savings_projection",k?"Si ou met "+money(monthly)+" de koté par mwa pendant "+months+" mwa, ou nora **"+money(total)+"** de koté, san intérêt. Sa i suppose ou arrive garde lo minm montant chaque mwa.":"En mettant "+money(monthly)+" de côté chaque mois pendant "+months+" mois, tu aurais **"+money(total)+"** d'épargne supplémentaire, hors intérêts. Cela suppose que tu puisses maintenir cet effort chaque mois."),scenarioContext:{type:"savings_projection",monthly,months}}
+}
+
 export function buildBudgetScenario({question="",language="fr",context=null,mode="general"}={}){
   if(!["general","budget_depenses"].includes(mode)||String(question).length>240||(String(question).match(/\?/g)||[]).length>1)return null
   const t=naturalDuration(norm(question)),k=kr(language)
@@ -116,14 +147,12 @@ export function buildBudgetScenario({question="",language="fr",context=null,mode
   let m=t.match(new RegExp("^(?:si j economise|si je mets de cote|si mi met de kote|si mi ekonomiz|si mi ekonomise) "+a+euros+" par (?:mois|mwa) pendant (\\d{1,3}) (?:mois|mwa)(?: combien (?:aurai je|j aurai|ca fait|ca fera|vais je economiser|mi sava gagne|mi nor[aé])(?: au total)?)?$"))
   if(m){
     const monthly=amount(m[1]),months=Number(m[2]);if(!positive(monthly)||!monthsOK(months))return null
-    const total=monthly*months
-    return result("savings_projection",k?"Si ou met "+money(monthly)+" de koté par mwa pendant "+months+" mwa, ou nora **"+money(total)+"** de koté, san intérêt. Sa i suppose ou arrive garde lo minm montant chaque mwa.":"En mettant "+money(monthly)+" de côté chaque mois pendant "+months+" mois, tu aurais **"+money(total)+"** d'épargne supplémentaire, hors intérêts. Cela suppose que tu puisses maintenir cet effort chaque mois.")
+    return renderSavingsProjection(monthly,months,k)
   }
-  m=t.match(new RegExp("^(?:je veux|je voudrais|j aimerais|mi ve|mi voudrai) (?:economiser|mettre de cote|economiz|met de kote) "+a+euros+" en (\\d{1,3}) (?:mois|mwa)(?: combien (?:par mois|par mwa|mettre de cote par mois|dois je mettre de cote par mois))?$"))
+  m=t.match(new RegExp("^(?:je veux|je voudrais|j aimerais|mi ve|mi voudrai) (?:economiser|mettre de cote|economiz|ekonomiz|met de kote) "+a+euros+" en (\\d{1,3}) (?:mois|mwa)(?: combien (?:par mois|par mwa|mettre de cote par mois|dois je mettre de cote par mois))?$"))
   if(m){
     const target=amount(m[1]),months=Number(m[2]);if(!positive(target)||!monthsOK(months))return null
-    const monthly=Math.ceil(target/months)
-    return result("savings_target",k?"Pou atteind "+money(target)+" dann "+months+" mwa, met **"+money(monthly)+" par mwa** de koté (arrondi au centime supérieur). Vérifie dabor sak i reste apré out bann dépans essentielles.":"Pour atteindre "+money(target)+" en "+months+" mois, vise **"+money(monthly)+" par mois** (arrondi au centime supérieur). C'est un objectif mathématique, pas une capacité d'épargne vérifiée. Assure-toi d'abord de couvrir tes dépenses essentielles.")
+    return renderSavingsTarget(target,months,k)
   }
   m=t.match(new RegExp("^(?:j ai|il me reste|mi nana|mi reste|i reste a moin) "+a+euros+" pour (?:les |le |bann )?(\\d{1,3}) (?:jours|zours)(?: (?:restants|a venir|qui restent|pour finir le mois))?(?: combien (?:par jour|par zour|puis je depenser par jour|mi pe depans par zour))?$"))
   if(m){

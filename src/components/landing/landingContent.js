@@ -31,19 +31,19 @@ const PLAN_COPY = {
     [PLAN_IDS.free]: {
       name: PLAN_NAMES[PLAN_IDS.free], cta: "Créer mon compte",
       intro: "Pour découvrir BudgetKazPéi et commencer à suivre l'essentiel.",
-      items: ["Sans publicité", "Budget essentiel", "Revenus et dépenses", "Statistiques simples", "Aides essentielles et Bons plans locaux", PLAN_PUBLIC_SCAN_LABELS[PLAN_IDS.free], "Conseiller BudgetKazPéi à découvrir avec Premium"],
+      items: ["Budget essentiel, sans publicité", "Revenus et dépenses", "Statistiques simples", "Aides essentielles et Bons plans locaux", PLAN_PUBLIC_SCAN_LABELS[PLAN_IDS.free], "Conseiller IA réservé à Premium"],
     },
     [PLAN_IDS.premium]: {
       name: PLAN_NAMES[PLAN_IDS.premium], cta: "Découvrir Premium",
       intro: "BudgetKazPéi me conseille au quotidien.",
-      items: ["Tout le Gratuit", PLAN_PUBLIC_SCAN_LABELS[PLAN_IDS.premium], "Historique et statistiques avancées", "Alertes budget et export PDF", "Conseiller BudgetKazPéi — budget, aides et conseils", "Dossiers, courriers, emails, relances, rendez-vous et recours"],
+      items: ["Tout le Gratuit", PLAN_PUBLIC_SCAN_LABELS[PLAN_IDS.premium], "Historique et statistiques avancées", "Alertes budget et export PDF", "Conseiller IA connecté à votre budget et vos achats", "Dossiers, courriers, emails, relances, rendez-vous et recours"],
     },
   },
   kr: {
     [PLAN_IDS.free]: {
       name: "Gratis", cta: "Kré mon kont",
       intro: "Pou dékouv BudgetKazPéi ek koumans swiv sak lé esansyèl.",
-      items: ["San piblisité", "Bidjé esansyèl", "Larzan i rantre ek dépans", "Statistik senp", "Èd esansyèl ek bann Bon Plan lokal", "3 scans ofèr dann bann 30 prémyé zour", "Konseyé BudgetKazPéi pou dékouv dann Premium"],
+      items: ["Bidjé esansyèl san piblisité", "Larzan i rantre ek dépans", "Statistik senp", "Èd esansyèl ek bann Bon Plan lokal", "3 scans ofèr dann bann 30 prémyé zour", "Konseyé IA réservé Premium"],
     },
     [PLAN_IDS.premium]: {
       name: "Premium", cta: "Dékouv Premium",
@@ -152,7 +152,7 @@ const CONTENT = {
     },
     faq: {
       eyebrow: "FAQ", title: "Questions fréquentes",
-      items: [["Est-ce gratuit ?", "Oui. L'offre gratuite permet de découvrir BudgetKazPéi et de suivre l'essentiel."], ["Les aides sont-elles garanties ?", "Non. La décision finale appartient toujours à l'organisme officiel."], ["Que faire si un ticket est mal lu ?", "Vous pouvez reprendre la photo, corriger les informations ou ajouter la dépense manuellement."]],
+      items: [["Que puis-je faire gratuitement ?","Suivez vos revenus et dépenses, consultez vos statistiques essentielles, les aides et les bons plans locaux. Trois scans de découverte sont offerts pendant les 30 premiers jours."],["Qu'est-ce que Premium change dans mon quotidien ?","Le Conseiller IA s'appuie sur votre budget et vos achats enregistrés pour expliquer les écarts, simuler des décisions et proposer des pistes d'économies personnalisées. Premium inclut aussi le scanner avec protection de sécurité, les statistiques avancées, les alertes et les exports PDF."],["Que peut apprendre le Conseiller de mes tickets ?","Lorsque les relevés sont suffisants, il repère les achats fréquents, les évolutions de prix unitaires et les produits à comparer en priorité. Il distingue les observations des économies hypothétiques."],["Peut-il m'aider à préparer mes prochaines courses ?","Avec Premium, il peut s'appuyer sur vos achats habituels pour proposer des produits à vérifier avant de partir, des comparaisons utiles et des pistes adaptées à votre objectif. Vous gardez la maîtrise de votre liste."],["Peut-il m'aider à trouver des aides à La Réunion ?","Les aides essentielles sont consultables gratuitement. Avec Premium, le Conseiller vous aide à repérer les démarches pertinentes, préparer vos courriers ou dossiers et vérifier les conditions auprès des organismes. Il ne garantit pas leur attribution."],["Que faire si un ticket est mal lu ?","Vous pouvez corriger les informations ou enregistrer la dépense manuellement."],["Comment supprimer mon compte ?","La procédure de suppression du compte est accessible depuis le lien « Suppression du compte » en bas de page."]],
     },
     footer: { privacy: "Confidentialité", legalNotices: "Mentions légales", terms: "Conditions", deleteAccount: "Suppression du compte", contact: "Contact", navigationAriaLabel: "Liens de pied de page" },
   },
@@ -228,7 +228,7 @@ const CONTENT = {
       eyebrow: "Bann lof", title: "Bann lof pou al pli loin.", intro: "Koumans avek l'esansyèl, apré dékouv bann lof dédié.", soonLabel: "Biento", includedAriaLabel: "Inclus", lockedAriaLabel: "Disponib avek Premium", unavailableAriaLabel: "Pa inclus", dashboard: "Alé dann BudgetKazPéi",
     },
     faq: {
-      eyebrow: "FAQ", title: "Kestion souvan", items: [["Eske lé gratis ?", "Wi. Lof gratis i permet dékouv BudgetKazPéi ek suiv sak lé esansyèl."], ["Bann èd lé garanti ?", "Non. Lo organisme officiel i pran désizion final."], ["Kosa fé si in tiké lé mal lu ?", "Ou pé repran foto-la, korij bann ransèyman ou azout dépans-la a la min."]],
+      eyebrow: "FAQ", title: "Kestion souvan", items: [["Kosa mi pé fé gratis ?","Swiv out larzan i rantre, out dépans, statistik esansyèl, bann èd ek Bon Plan lokal. Ou nana 3 scans ofèr dann bann 30 prémyé zour."],["Kosa Premium i sanz dann mon kotidien ?","Lo Konseyé IA i servi out bidjé ek out bann achats anrezistré pou explik bann ékar, simile bann désizion ek propoz bann piste lékonomi. Premium i donn osi scanner ek proteksyon, statistik avansé, alèrt ek èksport PDF."],["Kosa lo Konseyé i pé aprann ek mon bann tiké ?","Si nana assez relevés, li repèr bann achats souvan, bann pri la sanzé ek bann produits pou konpar an priorité. Li sépare sak li la observé ek bann lékonomi simulé."],["Li pé aide a mwin prépar mon courses ?","Ek Premium, li pé propoz bann produits pou vérifié avan aste, bann konparézon ek bann piste selon out objectif. Ou gard kontrol out list."],["Li pé aide a mwin trouv bann èd La Rényon ?","Bann èd esansyèl lé gratis. Ek Premium, lo Konseyé i aide aou prépar out bann démars ek vérifié bann kondisyon kot organismes. Li garanti pa in èd."],["Kosa fé si in tiké lé mal lu ?","Ou pé korij bann ransèyman ou rant dépans-la a la min."],["Koman suprim mon kont ?","Suiv lo lien « Suprim mon kont » anba paz."]],
     },
     footer: { privacy: "Konfidansyalité", legalNotices: "Mansion légal", terms: "Kondisyon", deleteAccount: "Suprim mon kont", contact: "Kontakt", navigationAriaLabel: "Bann lien pié paz" },
   },

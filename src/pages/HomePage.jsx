@@ -1,4 +1,7 @@
-import { ArrowRight, CalendarDays, ChevronRight, LockKeyhole } from "lucide-react"
+import { useEffect, useState } from "react"
+import { getScheduledDiscovery } from "../services/ai/advisorDiscoveries.js"
+import "./homeDiscovery.css"
+import { ArrowRight, CalendarDays, ChevronRight, LockKeyhole, Lightbulb } from "lucide-react"
 import ProactiveAdvisorNotice from "../components/conseiller/ProactiveAdvisorNotice"
 import { BkIcons } from "../components/icons-budgetkazpei"
 import { formatMontant } from "../utils/format"
@@ -38,6 +41,14 @@ export default function HomePage({
 }) {
   const isKreol = ["cr", "kreol", "kr"].includes(String(language).toLowerCase())
   const name = getFirstName(profile, user)
+  const [discovery, setDiscovery] = useState(()=>getScheduledDiscovery())
+  useEffect(()=>{
+    const refresh=()=>setDiscovery(getScheduledDiscovery())
+    const timer=setInterval(refresh,30000)
+    window.addEventListener("focus",refresh)
+    document.addEventListener("visibilitychange",refresh)
+    return ()=>{clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh)}
+  },[])
   const income = Number(budgetStats.revenus) || 0
   const spent = Number(budgetStats.depenses) || 0
   const balance = Number(budgetStats.solde)
@@ -54,7 +65,14 @@ export default function HomePage({
           <span className="bkp-home-rule" aria-hidden="true" />
         </div>
         <h1>{isKreol ? "Byenvini" : "Bonjour"}{name ? " " + name : ""}.</h1>
-        <p>{isKreol ? "Out bidzé, tout simplement." : "Votre budget, tout simplement."}</p>
+        {discovery && <button type="button" className="bkp-home-discovery" onClick={()=>onNavigate({section:"discoveries",context:{discoveryId:discovery.id}})} aria-label={isKreol?"Ou té koné ? Dékouv la suite":"Le saviez-vous ? Découvrir la rubrique"}>
+          <Lightbulb size={22} strokeWidth={1.8} aria-hidden="true"/>
+          <span className="bkp-home-discovery-copy">
+            <span className="bkp-home-discovery-title">{isKreol?"Ou té koné ?":"Le saviez-vous ?"} <strong>{isKreol?discovery.titleKr:discovery.title}</strong></span>
+            <span className="bkp-home-discovery-body">{isKreol?discovery.bodyKr:discovery.body}</span>
+          </span>
+          <ChevronRight size={17} aria-hidden="true"/>
+        </button>}
       </header>
 
       <ProactiveAdvisorNotice userId={user?.id} language={language} enabled={isPremium} onNavigate={onNavigate} budgetEvidence={budgetEvidence} />

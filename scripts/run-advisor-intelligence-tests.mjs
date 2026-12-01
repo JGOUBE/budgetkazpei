@@ -259,3 +259,71 @@ const ambiguousCash=buildBudgetScenarioFollowUp({question:"Et si je dois payer 2
 assert.equal(ambiguousCash.kind,"envelope_clarification")
 assert.match(buildBudgetScenarioFollowUp({question:"En plus",history:[{question:"Et si je dois payer 20 € d'essence ?",...ambiguousCash}]}).answer,/120,00/)
 assert.match(buildBudgetScenarioFollowUp({question:"C'est le nouveau montant",history:[{question:"Et si je dois payer 20 € d'essence ?",...ambiguousCash}]}).answer,/160,00/)
+
+ 
+// Savings projections: exact cent arithmetic, bilingual continuity, changed
+// amounts, duration boundaries and unrelated-topic rejection.
+let savingsCases=0
+for(const language of ["fr","kreol"])for(const monthly of [1,12.34,50,80,150,200,999.99,1500,2500,10000])for(const months of [1,3,6,12,24,120]){
+ const question=language==="fr"?"Si j'économise "+monthly+" € par mois pendant "+months+" mois":"Si mi met de koté "+monthly+" € par mwa pendant "+months+" mwa"
+ const first=buildBudgetScenario({question,language})
+ assert.equal(first?.scenarioContext?.monthly,Math.round(monthly*100),question)
+ assert.equal(first.scenarioContext.months,months)
+ const next=buildBudgetScenarioFollowUp({question:language==="fr"?"Et sur 12 mois ?":"Ek",history:[{question,...first}],language})
+ if(language==="fr")assert.equal(next?.scenarioContext?.months,12)
+ const duration=buildBudgetScenarioFollowUp({question:language==="fr"?"Et sur 3 mois ?":"Et sur 3 mwa ?",history:[{question,...first}],language})
+ assert.equal(duration?.scenarioContext?.months,3)
+ const expected=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(Math.round(monthly*100)*3/100)
+ assert.ok(duration.answer.includes(expected))
+ savingsCases++
+}
+assert.equal(savingsCases,120)
+const projection=buildBudgetScenario({question:"Si je mets 150 € de côté chaque mois pendant 6 mois ?"})
+const yearly=buildBudgetScenarioFollowUp({question:"Et sur un an ?",history:[projection]})
+assert.equal(yearly?.scenarioContext?.months,12)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et si je mets 200 € ?",history:[yearly]})?.scenarioContext?.monthly,20000)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 121 mois ?",history:[yearly]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 3 mois ? Quelles aides CAF ?",history:[yearly]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 3 mois ?",history:[{source:"local_smalltalk"},yearly]}),null)
+console.log("OK: 120 additional savings projection scenarios and continuity checks.")
+
+let savingsTargetCases=0
+for(const language of ["fr","kreol"])for(const target of [1,33.34,100,500,1000,2000,10000])for(const months of [1,3,6,12,24,120]){
+ const question=language==="fr"?"Je veux économiser "+target+" € en "+months+" mois":"Mi ve ekonomiz "+target+" € en "+months+" mwa"
+ const first=buildBudgetScenario({question,language})
+ assert.equal(first?.scenarioContext?.target,Math.round(target*100),question)
+ assert.equal(first.scenarioContext.months,months)
+ const changed=buildBudgetScenarioFollowUp({question:language==="fr"?"Et sur 6 mois ?":"Et sur 6 mwa ?",history:[{question,...first}],language})
+ assert.equal(changed?.scenarioContext?.months,6)
+ assert.equal(changed.scenarioContext.target,Math.round(target*100))
+ const expected=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(Math.ceil(Math.round(target*100)/6)/100)
+ assert.ok(changed.answer.includes(expected))
+ savingsTargetCases++
+}
+assert.equal(savingsTargetCases,84)
+const savingsGoal=buildBudgetScenario({question:"Je veux économiser 2000 € en 12 mois"})
+assert.equal(buildBudgetScenarioFollowUp({question:"Finalement je veux économiser 3000 €",history:[savingsGoal]})?.scenarioContext?.target,300000)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 0 mois ?",history:[savingsGoal]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 121 mois ?",history:[savingsGoal]}),null)
+assert.equal(buildBudgetScenarioFollowUp({question:"Et sur 6 mois ? Et quelles aides CAF ?",history:[savingsGoal]}),null)
+console.log("OK: 84 additional savings goal scenarios and scope checks.")
+
+import { buildGroceryKnowHow } from "../src/services/ai/groceryKnowHow.js"
+for(const language of ["fr","kreol"]){
+ const dates=buildGroceryKnowHow({question:"Quelle est la différence entre la DLC et la DDM ?",language})
+ assert.equal(dates?.source,"local_grocery_knowledge")
+ assert.doesNotMatch(dates.answer,/https?:|DGCCRF/)
+ assert.ok(buildGroceryKnowHow({question:"Comment profiter des produits à dates courtes ?",language}))
+ assert.ok(buildGroceryKnowHow({question:"Comment optimiser les coupons de réduction ?",language}))
+ assert.ok(buildGroceryKnowHow({question:"C'est quoi la shrinkflation ?",language}))
+}
+assert.equal(buildGroceryKnowHow({question:"DLC et DDM ? Et quelles aides CAF ?"}),null)
+assert.equal(buildGroceryKnowHow({question:"DLC et DDM",mode:"comprendre_courrier"}),null)
+assert.equal(buildGroceryKnowHow({question:"Puis-je manger mon poulet dont la DLC est dépassée ?"}),null)
+console.log("OK: grocery education, safe scope and bilingual responses.")
+
+for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les conserves","Comment comparer les promotions par lots ?","Comment économiser sur les trajets de courses ?","Comment éviter le gaspillage alimentaire ?"]){
+ const response=buildGroceryKnowHow({question,language})
+ assert.ok(response?.answer,question)
+ assert.doesNotMatch(response.answer,/https?:|DGCCRF/)
+}
