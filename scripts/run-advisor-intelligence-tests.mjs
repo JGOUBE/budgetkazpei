@@ -401,3 +401,29 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  }
  console.log("Charges récurrentes : "+checks+" contrôles contextualisés.")
 }
+
+
+// Actual questions from the production user tests, including broad natural phrasing.
+{
+ const {buildGroceryKnowHow}=await import("../src/services/ai/groceryKnowHow.js")
+ const {selectContextualDiscovery}=await import("../src/services/ai/contextualDiscoveries.js")
+ const cases=[
+ ["Est-ce vraiment intéressant d'acheter ma lessive en promotion ?",["prix au litre","prix au kilo","prix par dosette","prix par lavage"]],
+ ["Comment réduire mon budget café sans boire moins de café ?",["prix au kilo","prix à l'unité","16 centimes","208 €"]],
+ ["Quelle est la différence entre DLC, DDM et DLUO ?",["date limite de consommation","date de durabilité minimale","date limite d'utilisation optimale","pâtes sèches"]],
+ ["Comment réduire le gaspillage alimentaire chez moi sans bouleverser mes habitudes ?",["260 €","130 €"]],
+ ["Comment économiser sur le lait ?",["prix au litre","31,20 €"]]
+ ]
+ for(const [question,expected] of cases){
+  const fr=buildGroceryKnowHow({question,language:"fr"})
+  assert.ok(fr,question)
+  for(const word of expected)assert.ok(fr.answer.includes(word),question+" : "+word)
+  assert.ok(buildGroceryKnowHow({question,language:"kreol"})?.answer,question)
+  assert.doesNotMatch(fr.answer,/loyer|Mon rôle|Je suis là pour/)
+ }
+ const base={question:"Comment économiser sur mes courses ?",answer:"Voici une piste adaptée à votre budget.",insights:{shoppingHabits:{available:true,products:[{label:"BISCUITS",purchaseVisits:2,purchaseDays:2},{label:"LAIT UHT DEMI ECREME",purchaseVisits:8,purchaseDays:7}]}}}
+ assert.equal(selectContextualDiscovery(base)?.id,"milk-liter")
+ assert.equal(selectContextualDiscovery({...base,history:[{discoveryId:"milk-liter"}]})?.id,"shopping-snack-unit")
+ assert.equal(selectContextualDiscovery({...base,question:"Comment économiser sur le lait ?",insights:{shoppingHabits:{available:true,products:[{label:"LAIT INFANTILE",purchaseVisits:8,purchaseDays:7}]}}}),null)
+ console.log("Questions réelles de production : lessive, café, dates, gaspillage et lait.")
+}
