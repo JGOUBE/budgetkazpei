@@ -36,9 +36,22 @@ function chargeInitiative({q,a,insights,previous,kr}){
  }
  return null
 }
+const stockScope=/\b(?:gaspillage|anti gaspi|stocks?|placards?|frigo|liste de courses|prochaines courses|avant les courses|gaspiyaz|gaspiy|restes|sak i reste)\b/
+function stockInitiative({q,a,insights,previous,kr,now}){
+ if(!stockScope.test(q)||insights.dataAvailability?.shoppingItems!==true||insights.shoppingHabits?.available!==true)return null
+ const h=insights.shoppingHabits,today=validDay(h.end),actual=validDay(now.toISOString())
+ if(!today||!actual||Math.abs(Date.parse(actual)-Date.parse(today))>86400000)return null
+ const rows=(Array.isArray(h.replenishment)?h.replenishment:[]).filter(p=>{
+  const label=norm(p?.label),last=validDay(p?.lastObservedAt),gap=p?.typicalGapDays,age=(Date.parse(today)-Date.parse(last))/86400000
+  return label&&last&&Number(p.purchaseDays)>=4&&Number(p.purchaseVisits)>=4&&Number.isFinite(gap)&&gap>=2&&gap<=30&&Number.isFinite(age)&&age>=0&&age<=Math.min(30,gap*.75)&&age===p.daysSinceLast&&!a.includes(label)&&!previous.has("initiative:stock:"+label)&&/\b(?:yaourts?|yogourts?|salade|lait frais|pain frais|baguette|tomates?|carottes?|bananes?|fraises?|mangues?|courgettes?|champignons?|concombres?)\b/.test(label)&&!/\b(?:surgele\w*|conserve\w*|sec|seche\w*|poudre|biscuits?|gateaux?|bonbons?|arome|jouet|shampooing|croquettes|chat|chien)\b/.test(label)
+ }).sort((a,b)=>a.daysSinceLast/a.typicalGapDays-b.daysSinceLast/b.typicalGapDays||b.purchaseDays-a.purchaseDays)
+ const p=rows[0];if(!p)return null
+ const age=p.daysSinceLast,gap=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:1}).format(p.typicalGapDays)
+ return {id:"initiative:stock:"+norm(p.label),title:kr?"In ti vérification avan fé courses":"Une vérification avant vos prochaines courses",reason:kr?"Dapré fréquence out bann achats enregistrés :":"Un rapprochement avec vos achats habituels :",body:clean(p.label)+" — "+(kr?"Dernier achat repéré : "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". Entre deux achats enregistrés, intervalle habituel environ "+gap+" zour. Vérifie sak i reste la kaz ek bann dates avan rachte. Mi koné pa out stock ni sak ou la mangé ou zété.":"Dernier achat enregistré le "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". L’intervalle habituel entre vos achats enregistrés est d’environ "+gap+" jours. Avant d’en racheter, vérifiez ce qu’il reste chez vous et les dates de conservation. Vos tickets ne permettent pas de connaître votre stock, votre consommation ou le gaspillage réel.")}
+}
 export function selectAdvisorInitiative({question="",answer="",insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
  const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
- if(unavailable||!["general","budget_depenses"].includes(mode)||(!scope.test(q)&&!chargeScope.test(q))||!intent.test(q)||excluded.test(q)||!a||/\b(?:aucune donnee|aucun ticket|pas assez|ne peux pas|indisponible|mi pe pa|mi nana pa)\b/.test(a)||(String(question).match(/\?/g)||[]).length>1)return null
+ if(unavailable||!["general","budget_depenses"].includes(mode)||(!scope.test(q)&&!chargeScope.test(q))||(!intent.test(q)&&!stockScope.test(q))||excluded.test(q)||!a||/\b(?:aucune donnee|aucun ticket|pas assez|ne peux pas|indisponible|mi pe pa|mi nana pa)\b/.test(a)||(String(question).match(/\?/g)||[]).length>1)return null
  const recent=Array.isArray(history)?history:[]
  // Do not add a suggestion to consecutive answers, even if a different idea exists.
  if(recent.slice(0,2).some(x=>x?.contextualDiscovery))return null
@@ -46,6 +59,7 @@ export function selectAdvisorInitiative({question="",answer="",insights={},histo
  const charge=chargeInitiative({q,a,insights,previous,kr})
  if(charge)return charge
  if(!scope.test(q)||narrow.test(q))return null
+ if(stockScope.test(q))return stockInitiative({q,a,insights,previous,kr,now})
  const h=insights.shoppingHabits
  if(h?.available!==true||insights.dataAvailability?.shoppingItems!==true||insights.savings?.hasReliableComparison!==true||!Array.isArray(insights.savings.suggestions))return null
  const today=validDay(h.end)||validDay(now.toISOString())
