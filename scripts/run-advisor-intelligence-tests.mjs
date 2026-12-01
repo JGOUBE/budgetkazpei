@@ -457,3 +457,28 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  }
  console.log("OK: recurring purchases, extended evidence and false-positive exclusions.")
 }
+
+
+// Actual historical comparisons: no extrapolation, no obsolete or unrelated prices.
+{
+ const {buildLocalShoppingHabitAnswer}=await import("../src/services/ai/shoppingHabitSummary.js")
+ const question="Quels sont les produits que j'achète régulièrement et sur lesquels je pourrais économiser ?"
+ const product={label:"LAIT UHT DEMI ECREME",purchaseDays:7,purchaseVisits:8}
+ const comparison={product:product.label,wording:"historical_observation",referenceDate:"2026-11-28T12:00:00Z",lastObservedAt:"2026-11-20T12:00:00Z",referenceStore:"Magasin A",bestStore:"Magasin B",referencePrice:1.4,alternativePrice:1.1,potentialSaving:0.3,normalizedComparison:true,unitLabel:"€/L",comparedStoresCount:2}
+ const insights={shoppingHabits:{available:true,end:"2026-12-01",products:[product]},dataAvailability:{shoppingItems:true},savings:{hasReliableComparison:true,suggestions:[comparison]}}
+ const answer=buildLocalShoppingHabitAnswer({question,insights})?.answer
+ assert.match(answer,/1,40/)
+ assert.match(answer,/1,10/)
+ assert.match(answer,/0,30/)
+ assert.match(answer,/28\/11\/2026/)
+ assert.match(answer,/20\/11\/2026/)
+ assert.match(answer,/Magasin A/)
+ assert.match(answer,/ne sont pas garantis/)
+ for(const override of [{lastObservedAt:"2026-09-01"},{lastObservedAt:"2026-12-02"},{product:"LAIT DE COCO"},{wording:"dated_verified_catalog_observation"},{comparedStoresCount:1},{alternativePrice:1.5},{unitLabel:"inconnu"},{referenceStore:"Magasin B"}]){
+  const result=buildLocalShoppingHabitAnswer({question,insights:{...insights,savings:{hasReliableComparison:true,suggestions:[{...comparison,...override}]}}})
+  assert.doesNotMatch(result.answer,/Magasin A|Magasin B|0,30/)
+  assert.match(result.answer,/sans prix unitaires comparables récents/)
+ }
+ assert.match(buildLocalShoppingHabitAnswer({question,insights,language:"kreol"}).answer,/0,30/)
+ console.log("OK: recent historical purchase comparisons, scope and bilingual caution.")
+}
