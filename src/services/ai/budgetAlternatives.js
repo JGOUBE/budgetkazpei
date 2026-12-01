@@ -9,7 +9,7 @@ const groups={
   leisure:"loisirs|abonnements? (?:de )?loisirs|streaming|netflix|spotify",
   transport:"transport|carburant|essence|gasoil|diesel|trajets",
 }
-const protectionLead="(?:je ne (?:veux|souhaite) pas (?:reduire|diminuer|changer|toucher a)|je veux (?:garder|preserver|conserver)|sans (?:reduire|diminuer|changer|toucher a)|mi ve pa (?:redui|dimini|baisse|touche|sanz)|mi ve garde)"
+const protectionLead="(?:je ne (?:veux|souhaite) pas (?:reduire|diminuer|changer|toucher a)|je (?:veux|prefere|souhaite) (?:garder|preserver|conserver)|je tiens a garder|je prefere ne pas (?:reduire|diminuer|changer)|sans (?:reduire|diminuer|changer|toucher a)|mi ve pa (?:redui|dimini|baisse|touche|sanz)|mi ve garde)"
 const allowLead="(?:finalement je (?:veux|peux|souhaite) (?:reduire|diminuer|revoir|changer)|je suis pret a reduire|mi pe dimini)"
 const article="(?:mes |mon |ma |les |le |la |l |mon bann |out bann |bann )?"
 const alternative=/\b(?:autres? (?:solutions?|pistes?|idees?|conseils?)|autre chose|quoi d autre|et sinon|propose moi autre chose|kosa d ot|lezot (?:l idees?|lidees?|solutions?|pistes?))\b/
@@ -27,7 +27,9 @@ function preferences(q){
   }
   return {blocked,allowed}
 }
-const isContinuation=q=>alternative.test(q)||ack.test(q)
+// A rejection rules out the previous proposals, not every expense in the category.
+const rejection=/^(?:non merci|ca ne me convient pas|cela ne me convient pas|ca ne m interesse pas|ce n est pas adapte|ca ne marche pas pour moi|ce n est pas possible pour moi|pas cette solution|je prefere autre chose|trouve moi une (?:autre solution|solution plus simple)|propose moi une solution plus simple|mi ve pa sa)(?: et sinon| autre chose)?$/
+const isContinuation=q=>alternative.test(q)||ack.test(q)||rejection.test(q)
 function conversationState(q,history){
   const current=preferences(q),prev=Array.isArray(history)?history[0]:null
   const preceding=prev?.source==="local_budget_alternative"&&!outside.test(norm(prev.question))
@@ -39,6 +41,7 @@ function conversationState(q,history){
   const stages=new Set(old?.stages||[])
   // "Déjà fait" refers to the immediately preceding proposals, not every expense.
   if(canInherit&&ack.test(q))for(const group of old?.lastGroups||[])protectedGroups.add(group)
+  // Rejected alternatives are already in seen/stages. Do not mark an entire category as protected without an explicit request.
   for(const key of current.blocked)protectedGroups.add(key)
   for(const key of current.allowed)protectedGroups.delete(key)
   if(current.allowed.length&&!current.blocked.length)return null
