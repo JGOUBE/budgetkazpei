@@ -75,8 +75,30 @@ export function buildLocalShoppingHabitAnswer({ question = "", insights = {}, la
     chosen.sort((a,b)=>b.p.purchaseDays-a.p.purchaseDays)
     if(!chosen.length)return null
     const selected=chosen.slice(0,5)
-    const lines=selected.map(({p,advice})=>"- **"+p.label.replace(/[\\*_`<>]/g,"")+"** — "+p.purchaseDays+(kr?" zour achat observés. ":" jours d'achat observés. ")+advice)
-    return {answer:(kr?"Dapré out bann achats enregistrés su 90 derniers zour, voilà bann pistes pou paye moins cher san forcément manz moins :":"D'après vos achats enregistrés sur les 90 derniers jours, voici des pistes pour payer moins cher sans forcément réduire votre consommation :")+"\n\n"+lines.join("\n")+"\n\n"+(kr?"Fréquence achat i montre pa quantité consommée. Mi chiffre pa économie personnelle san pri unitaires comparables.":"La fréquence d'achat ne mesure pas les quantités consommées. Je ne chiffre pas d'économie personnelle sans prix unitaires comparables."),source:"local_recurring_purchase_savings"}
+    const safeLabel=value=>String(value||"").replace(/[\\*_`<>\r\n]/g," ").trim().slice(0,100)
+    const money=value=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(value)
+    const day=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value)?value.slice(0,10):""
+    const latest=day(h.end), earliest=latest?new Date(Date.parse(latest+"T00:00:00Z")-30*86400000).toISOString().slice(0,10):""
+    const dated=observed&&earliest&&insights.savings?.hasReliableComparison===true&&Array.isArray(insights.savings.suggestions)?insights.savings.suggestions:[]
+    const comparisonFor=p=>dated.filter(c=>{
+      const ref=day(c.referenceDate),alt=day(c.lastObservedAt)
+      return c.wording==="historical_observation"&&normalize(c.product)===normalize(p.label)&&ref>=earliest&&ref<=latest&&alt>=earliest&&alt<=latest&&alt<=ref&&Number(c.comparedStoresCount)>=2&&safeLabel(c.referenceStore)&&safeLabel(c.bestStore)&&normalize(c.referenceStore)!==normalize(c.bestStore)&&Number.isFinite(c.referencePrice)&&Number.isFinite(c.alternativePrice)&&c.referencePrice>c.alternativePrice&&c.alternativePrice>0&&Number.isFinite(c.potentialSaving)&&c.potentialSaving>0&&(!c.normalizedComparison||["€/kg","€/L","€/unité"].includes(c.unitLabel))
+    }).sort((a,b)=>String(b.referenceDate).localeCompare(String(a.referenceDate)))[0]
+    let comparisons=0
+    const lines=selected.map(({p,advice})=>{
+      const c=comparisonFor(p)
+      let detail=""
+      if(c){
+        comparisons++
+        const unit=c.normalizedComparison?" "+c.unitLabel:""
+        const ref=day(c.referenceDate).split("-").reverse().join("/")
+        const alt=day(c.lastObservedAt).split("-").reverse().join("/")
+        detail=" "+(kr?"Pri observés dann out historique : ":"Prix observés dans votre historique : ")+money(c.referencePrice)+unit+" ("+safeLabel(c.referenceStore)+", "+ref+") ; "+money(c.alternativePrice)+unit+" ("+safeLabel(c.bestStore)+", "+alt+"). "+(kr?"Différence possible pou quantité référence : ":"Écart potentiel pour la quantité de référence : ")+money(c.potentialSaving)+"."
+      }
+      return "- **"+safeLabel(p.label)+"** — "+p.purchaseDays+(kr?" zour achat observés. ":" jours d'achat observés. ")+advice+detail
+    })
+    const caveat=comparisons?(kr?"Sé anciens pri observés, pa pri garantis aujourd'hui. Vérifie pri actuel, quantité ek frais trajet. Mi multiplie pa écart par fréquence achat : quantité consommée lé pa connue.":"Ces prix historiques ne sont pas garantis aujourd'hui. Vérifiez le prix actuel, les quantités et les frais de déplacement. Je ne multiplie pas ces écarts par la fréquence d'achat : les quantités consommées ne sont pas établies."):(kr?"Fréquence achat i montre pa quantité consommée. Mi chiffre pa économie personnelle san pri unitaires comparables récents.":"La fréquence d'achat ne mesure pas les quantités consommées. Je ne chiffre pas d'économie personnelle sans prix unitaires comparables récents.")
+    return {answer:(kr?"Dapré out bann achats enregistrés su 90 derniers zour, voilà bann pistes pou paye moins cher san forcément manz moins :":"D'après vos achats enregistrés sur les 90 derniers jours, voici des pistes pour payer moins cher sans forcément réduire votre consommation :")+"\n\n"+lines.join("\n")+"\n\n"+caveat,source:"local_recurring_purchase_savings"}
   }
   if (isPersonalPurchaseAnalysisQuestion(question) || !isShoppingHabitQuestion(question) || (String(question).match(/\?/g) || []).length > 1 || /\b(?:et|puis|aussi|pourquoi|comment|combien|economiser|economies|compare|comparaison|mois dernier|cette semaine|cette annee|depuis|en janvier|en fevrier|en mars|en avril|en mai|en juin|en juillet|en aout|en septembre|en octobre|en novembre|en decembre)\b/.test(t)) return null
   const h = insights.shoppingHabits
