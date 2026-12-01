@@ -1120,3 +1120,8 @@
 }
 .bkp-advisor-contextual-tip p { margin: 6px 0; }
 .bkp-advisor-contextual-tip-heading svg { flex-shrink: 0; }
+
+/* Keep the bot centered and the contextual advice integrated into the bubble. */
+.bkp-advisor-planbar-icon { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0; }
+.bkp-advisor-planbar-icon svg { display: block; margin: 0; flex-shrink: 0; }
+.bkp-advisor-answer .bkp-advisor-contextual-tip { background: transparent; padding: 12px 0 0; border: 0; border-top: 1px solid #c5d8d1; border-radius: 0; box-shadow: none; }
