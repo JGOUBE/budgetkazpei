@@ -504,3 +504,32 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  }
  console.log("OK: financial conversational corrections, parameter follow-ups and topic isolation.")
 }
+
+
+// Initiative: useful additional opportunities, recent evidence, restraint, FR/KR.
+{
+ const {selectAdvisorInitiative}=await import("../src/services/ai/advisorInitiative.js")
+ const product={label:"LESSIVE LIQUIDE 2 L",purchaseDays:5,purchaseVisits:5}
+ const comparison={product:product.label,wording:"historical_observation",referenceDate:"2026-11-28",lastObservedAt:"2026-11-20",referenceStore:"Magasin A",bestStore:"Magasin B",referencePrice:5.5,alternativePrice:4.5,potentialSaving:2,normalizedComparison:true,unitLabel:"€/L",comparedStoresCount:2}
+ const insights={shoppingHabits:{available:true,end:"2026-12-01",products:[product]},dataAvailability:{shoppingItems:true},savings:{hasReliableComparison:true,suggestions:[comparison]}}
+ const base={question:"Comment économiser sur mes courses ?",answer:"Comparez les produits que vous achetez régulièrement.",insights,now:new Date("2026-12-01T10:00:00Z")}
+ for(const [language,question] of [["fr",base.question],["kreol","Kels lekonomi possibles su mon bann achats ?"]]){
+  const tip=selectAdvisorInitiative({...base,question,language})
+  assert.ok(tip,language)
+  assert.match(tip.body,/LESSIVE LIQUIDE 2 L/)
+  assert.match(tip.body,/5,50/)
+  assert.match(tip.body,/4,50/)
+  assert.match(tip.body,/2,00/)
+  assert.match(tip.body,/28\/11\/2026/)
+  assert.match(tip.body,/20\/11\/2026/)
+ }
+ const tip=selectAdvisorInitiative(base)
+ for(const override of [{unavailable:true},{mode:"trouver_aide"},{question:"Comment économiser sur mes courses sans changer de magasin ?"},{question:"Comment économiser sur le lait dans mes courses ?"},{question:"Quelle est la météo ?"},{question:"Kels lekonomi su mon bann achats mi ve pa sanz magasin ?"},{answer:"LESSIVE LIQUIDE 2 L : comparez les prix."},{history:[{contextualDiscovery:{id:"old"}}]},{history:[{},{},{discoveryId:tip.id}]}]){
+   assert.equal(selectAdvisorInitiative({...base,...override}),null,JSON.stringify(override))
+ }
+ for(const change of [{lastObservedAt:"2026-09-01"},{lastObservedAt:"2026-12-02"},{lastObservedAt:"2026-11-31"},{product:"AUTRE LESSIVE"},{wording:"dated_verified_catalog_observation"},{potentialSaving:0.1},{referenceStore:"Magasin B"},{alternativePrice:6}]){
+   assert.equal(selectAdvisorInitiative({...base,insights:{...insights,savings:{hasReliableComparison:true,suggestions:[{...comparison,...change}]}}}),null,JSON.stringify(change))
+ }
+ assert.equal(selectAdvisorInitiative({...base,insights:{...insights,dataAvailability:{shoppingItems:false}}}),null)
+ console.log("OK: proactive personal price opportunity, FR/KR, no stale prices or repetitive suggestions.")
+}
