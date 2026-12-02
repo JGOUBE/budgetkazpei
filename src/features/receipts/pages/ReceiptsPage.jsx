@@ -112,7 +112,7 @@ const TEXT = {
     privacyTitle: "Confidentialité du scan",
     privacy: "Votre ticket est transmis de façon sécurisée à notre service de reconnaissance afin d’en extraire les informations utiles.",
     privacyLink: "En savoir plus",
-    foodHint: "Ajoutez vos courses automatiquement ou manuellement. L'analyse automatique sert surtout aux tickets alimentaires, pour comprendre vos habitudes et recevoir des conseils utiles.",
+    foodHint: "Vous venez de faire vos courses ? Pensez à scanner votre ticket. Plus vous en scannez, mieux BudgetKazPeï comprend vos habitudes et affine ses conseils. Vous pouvez aussi ajouter vos dépenses à la main.",
     loaded: "Image chargée. Vérifiez les informations détectées.",
     saveTicket: "Enregistrer le ticket",
     savingTicket: "Enregistrement du ticket en cours...",
@@ -227,7 +227,7 @@ const TEXT = {
     privacyTitle: "Konfidansyalité scan-la",
     privacy: "Out tiké lé anvoyé an tout sékirité dann nout servis pou tir bann zinformasion itil.",
     privacyLink: "Konn plis",
-    foodHint: "Azout out courses otomatikman ou amain. Analiz otomatik-la lé surtout pou bann tiké manzé, pou konprann out labitid ek gagn bann konsey itil.",
+    foodHint: "Ou vien fé out courses ? Pense scanne out tiké. Plis ou scanne, mié BudgetKazPeï i comprend out labitid ek i affine son bann konsey. Ou pé osi azoute out dépans à la main.",
     loaded: "Zimaz-la la chargé. Vérifié bann zinformasyon.",
     saveTicket: "Anrezistre lo tiké",
     savingTicket: "Anrezistreman tike-la an kour...",
@@ -2429,7 +2429,7 @@ export default function ReceiptsPage({
           {message}
           {mode === "history" && !busy && !scanError && scanAdvisorResult?.userId === user?.id && scanAdvisorResult?.message === message && (isPremium || isPremiumPlus) && (
             <div style={{ marginTop: 12, fontWeight: 500, lineHeight: 1.5 }}>
-              <div>{isKreol ? `${scanAdvisorResult.count} lartik i enrichi out labitid d’achat.` : `${scanAdvisorResult.count} articles enrichissent votre historique et les conseils sur vos habitudes d’achat.`}</div>
+              <div>{isKreol ? `${scanAdvisorResult.count} lartik en plus dann out historique pou bann konsey mié adaptés à out labitid.` : `${scanAdvisorResult.count} articles de plus dans votre historique pour des conseils toujours mieux adaptés à vos habitudes.`}</div>
               <button type="button" onClick={() => handoffToAdvisor({ mode: "general", prompt: isKreol ? "Regarde out bann achats anrezistré ek di a moin kosa mi pé amélioré pou mon bidzé." : "Analyse mes achats enregistrés, notamment les plus récents, et propose-moi des économies adaptées à mes habitudes." })} style={{ display: "block", marginTop: 10, padding: "10px 14px", borderRadius: 12, border: "1px solid #A7C7C0", background: "#EDF7F3", color: "#24554A", fontWeight: 750, cursor: "pointer", fontFamily: "inherit" }}>
                 {isKreol ? "Voir bann conseils su mon achats" : "Analyser mes achats avec le Conseiller"}
               </button>
