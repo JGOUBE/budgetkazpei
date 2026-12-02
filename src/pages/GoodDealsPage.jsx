@@ -2429,11 +2429,7 @@ export default function GoodDealsPage({
         </button>
       </div>
 
-      {user?.email && (
-        <div style={{ color: COLORS.muted, fontSize: 11, textAlign: "center" }}>
-          {isKreol ? "Rubrik afiché pou" : "Rubrique affichée pour"} {user.email}
-        </div>
-      )}
+
 
       <AreaExplorerDialog
         open={showAreaExplorer}
