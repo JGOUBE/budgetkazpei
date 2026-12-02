@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { LockKeyhole, Check } from "lucide-react"
 import LandingHeader from "../components/landing/LandingHeader"
 import LandingLink from "../components/landing/LandingLink"
 import {
@@ -35,7 +36,7 @@ const PREMIUM_CONTENT = {
     ],
     hero: {
       eyebrow: "Découvrir BudgetKazPéi",
-      title: "Découvrez, soyez conseillé, puis accompagné.",
+      title: "Des outils pour gagner du temps et maîtriser vos dépenses.",
       text:
         "Commencez avec les outils gratuits et découvrez le Conseiller complet, le scanner et l'accompagnement avec Premium.",
       trust: [
@@ -59,7 +60,7 @@ const PREMIUM_CONTENT = {
       premiumGuestCta: "Créer mon compte pour Premium",
       comingSoonTitle: "En préparation",
       comingSoonText:
-        "Les comparaisons intelligentes et les Bons plans personnalisés seront ajoutés progressivement, à mesure que la base locale s'enrichit.",
+        "La base des prix et les conseils continuent de s’enrichir.",
     },
     comparison: {
       eyebrow: "Quelle formule choisir ?",
@@ -151,7 +152,7 @@ const PREMIUM_CONTENT = {
       premiumGuestCta: "Kré mon kont pou Premium",
       comingSoonTitle: "An préparasyon",
       comingSoonText:
-        "Konparézon entélizan ek Bon Plan pèsonalizé va ariv progressivement, amezir baz lokal-la i grandi.",
+        "Baz bann pri ek bann konsey i kontinyé grandi.",
     },
     comparison: {
       eyebrow: "Kèl offre swazi ?",
@@ -303,7 +304,7 @@ function PlanCard({ plan, content, isAuthenticated, billingPeriod, onBillingPeri
               className={item.status === PLAN_FEATURE_STATUS.locked ? "premium-plan__lock" : "premium-plan__check"}
               aria-hidden="true"
             >
-              {item.status === PLAN_FEATURE_STATUS.locked ? "🔒" : "✓"}
+              {item.status === PLAN_FEATURE_STATUS.locked ? <LockKeyhole size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
             </span>
             <span>{item.text}</span>
           </li>
@@ -349,8 +350,8 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
     hero: {
       ...rawContent.hero,
       text: fr
-        ? "Commencez gratuitement. Avec Premium à 4,99 €/mois, accédez au Conseiller et à l'accompagnement complet de vos démarches."
-        : "Koumans gratis. Avec Premium 4,99 € par mwa, retrouve Konseyé ek lakonpagnman pou bann démarches.",
+        ? "Commencez gratuitement. Avec Premium à 4,99 €/mois, préparez vos listes de courses, estimez votre panier, repérez les économies et bénéficiez de Mon Conseiller IA."
+        : "Koumans gratis. Ek Premium 4,99 € par mwa, prépar out list courses, estim lo pri, repèr bann lékonomi ek gagne Mon Konseyé IA.",
     },
     offers: {
       ...rawContent.offers,
@@ -367,12 +368,14 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
     faq: {
       ...rawContent.faq,
       items: fr ? [
-        ["Quelle différence entre Premium mensuel et annuel ?", "Aucune différence de fonctionnalités : le Conseiller complet, les démarches et le scanner Premium sont inclus dans les deux formules. Seule la fréquence de facturation change."],
+        ["Quelle différence entre Premium mensuel et annuel ?", "Les mêmes avantages : Conseiller IA, liste de courses intelligente, Mes économies, démarches et scanner Premium. Seul le rythme de paiement change."],
+        ["Comment fonctionne la liste de courses Premium ?", "Ajoutez les suggestions selon vos achats, voyez les prix connus et le total estimé, puis partagez par SMS ou WhatsApp. Le montant peut varier en magasin."],
         ["Comment fonctionnent les scans gratuits ?", "Trois scans sont offerts au total durant les 30 premiers jours suivant l'inscription. Après cette période, le scanner reste accessible avec Premium."],
         ["Que se passe-t-il en cas d'utilisation inhabituelle ?", "Une protection interne peut temporairement interrompre les nouveaux scans ou analyses IA et vous inviter à contacter l'équipe. Vos données restent accessibles."],
         ["Puis-je résilier mon abonnement ?", "Oui, vous pouvez arrêter le renouvellement de Premium. L'abonnement annuel reste accessible jusqu'à la fin de sa période payée."],
       ] : [
-        ["Kosa lé diferans Premium chak mwa ek chak ané ?", "Minm fonksyon dann dé formule : Konseyé complet, démarches ek scanner Premium. Sé fason peyman i sanze."],
+        ["Kosa lé diferans Premium chak mwa ek chak ané ?", "Minm fonksyon dann dé formule : Konseyé IA, list courses, bann lékonomi, démarches ek scanner Premium. Sé fason peyman i sanze."],
+        ["Koman mon list courses Premium i mars ?", "Azout bann produits selon out labitid, gad bann pri koni ek lo total estimé, épi partaz par SMS ou WhatsApp."],
         ["Koman bann scans gratis i mars ?", "Troi scans ofèr dann bann 30 prémyé zour apré l'inskripsyon. Apré, scanner lé dann Premium."],
         ["Kosa i ariv si i néna in utilisation inhabituel ?", "In protéksyon an aryer-plan pé aret bann nouvo scans ou analyses IA ek demand aou kontakte l'équipe. Out données i reste disponib."],
         ["Mi pé aret mon abonnement ?", "Wi, ou pé aret renouvèlman Premium. L'abonnement ané i reste disponib ziska fin période peyé."],
