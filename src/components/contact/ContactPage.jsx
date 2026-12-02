@@ -14,7 +14,7 @@ const REQUEST_TYPES = [
   { value: "suggestion", fr: "Suggérer une amélioration", kr: "Propoz in amélioration" },
   { value: "propose_services", fr: "Proposer ses services", kr: "Propoz out servis" },
   { value: "propose_bon_plan", fr: "Proposer un bon plan ou une sortie", kr: "Propoz in bon plan ou in sorti" },
-  { value: "premium", fr: "Question Premium / Premium+", kr: "Question Premium / Premium+" },
+  { value: "premium", fr: "Question Premium", kr: "Question Premium" },
 ]
 
 function getContactPageTheme() {
@@ -22,7 +22,7 @@ function getContactPageTheme() {
 
   return {
     isDark,
-    pageWidth: 1060,
+    pageWidth: 860,
     introBackground: isDark
       ? `linear-gradient(135deg, ${COLORS.surface}, ${COLORS.card})`
       : `linear-gradient(135deg, ${COLORS.peachSoft}, ${COLORS.card})`,
@@ -104,7 +104,7 @@ export default function ContactPage({ user, t }) {
         suggestion: tr(isKreol, "Suggestion d'amélioration", "Suggestion amélioration"),
         propose_services: tr(isKreol, "Proposition de services", "Propoz servis"),
         propose_bon_plan: tr(isKreol, "Proposition de bon plan ou de sortie", "Propoz bon plan ou sorti"),
-        premium: tr(isKreol, "Question Premium / Premium+", "Question Premium / Premium+"),
+        premium: tr(isKreol, "Question Premium", "Question Premium"),
       }
 
       const subject = subjectByType[typeDemande] || "Message utilisateur"
@@ -186,7 +186,7 @@ export default function ContactPage({ user, t }) {
             background: pageTheme.introBackground,
             border: `1px solid ${pageTheme.cardBorder}`,
             borderRadius: 24,
-            padding: 28,
+            padding: "clamp(16px, 3vw, 28px)",
             boxShadow: pageTheme.cardShadow,
           }}
         >
@@ -212,7 +212,7 @@ export default function ContactPage({ user, t }) {
               style={{
                 margin: 0,
                 fontFamily: "'DM Serif Display', serif",
-                fontSize: 34,
+                fontSize: "clamp(24px, 4vw, 32px)",
                 color: COLORS.text,
                 fontWeight: 400,
                 lineHeight: 1.1,
@@ -233,7 +233,7 @@ export default function ContactPage({ user, t }) {
           >
             {tr(
               isKreol,
-              "Une question, un bug ou une idee pour ameliorer BudgetKazPéi ? Remplissez le formulaire ci-dessous.",
+              "Une question, un problème ou une idée pour améliorer BudgetKazPéi ? Écrivez-nous.",
               "Ou nena in question, in bug ou in idee pou ameliore BudgetKazPéi ? Ecris out message anba."
             )}
           </p>
@@ -289,13 +289,13 @@ export default function ContactPage({ user, t }) {
             background: pageTheme.formBackground,
             border: `1px solid ${pageTheme.cardBorder}`,
             borderRadius: 24,
-            padding: 28,
+            padding: "clamp(16px, 3vw, 28px)",
             boxShadow: pageTheme.cardShadow,
             boxSizing: "border-box",
           }}
         >
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16, width: "100%" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14, width: "100%" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 14, width: "100%" }}>
               <Field label={tr(isKreol, "Votre nom", "Out nom")}>
                 <input
                   type="text"
@@ -397,10 +397,10 @@ export default function ContactPage({ user, t }) {
                 : tr(isKreol, "Envoyer le message", "Envoy message")}
             </button>
 
-            <p style={{ margin: 0, color: pageTheme.helperText, fontSize: 11.5, lineHeight: 1.55 }}>
+            <p style={{ margin: 0, color: pageTheme.helperText, fontSize: 13, lineHeight: 1.55 }}>
               {tr(
                 isKreol,
-                "Votre message est enregistre dans l'espace support puis envoye par email a BudgetKazPéi.",
+                "Votre message est transmis à notre équipe. Nous vous répondrons par email.",
                 "Out message le enregistre dann l'espace support puis envoye par email a BudgetKazPéi."
               )}
             </p>
