@@ -99,7 +99,7 @@ export function buildSavingsGoalInitiative({question="",answer="",language="fr"}
 // Narrow follow-ups, only against the immediately preceding explicit calculation.
 export function buildInitiativeFollowUp({question="",history=[],language="fr"}={}){
  const previous=Array.isArray(history)?history[0]:null,c=previous?.initiativeContext
- const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/(?<=[a-z])-(?=[a-z])/g," ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"")
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/(?<=[a-z])-(?=[a-z])/g," ").replace(/^(finalement|en fait|non|mais|et si|et avec|avec),\s*/,"$1 ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"")
  if(!c||q.length>140||(String(question).match(/\?/g)||[]).length>1)return null
  const moneyPattern="(\\d{1,7}(?:[,.]\\d{1,2})?)\\s*(?:€|euros?)"
  const cents=v=>Math.round(Number(v.replace(",","."))*100)
