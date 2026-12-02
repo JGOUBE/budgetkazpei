@@ -50,26 +50,50 @@ export function useProfile(userId) {
       return
     }
 
-    async function fetchProfile() {
-      setLoading(true)
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .single()
-
-      if (error) {
+    let disposed = false
+    let inFlight = false
+    async function fetchProfile(initial = false) {
+      if (disposed || inFlight) return
+      inFlight = true
+      if (initial) setLoading(true)
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", userId)
+          .single()
+        if (disposed) return
+        if (error) {
+          console.error("Erreur chargement profil:", error)
+          if (initial) setProfile(null)
+        } else {
+          setProfile(data)
+        }
+      } catch (error) {
+        if (!disposed && initial) setProfile(null)
         console.error("Erreur chargement profil:", error)
-        setProfile(null)
-      } else {
-        setProfile(data)
+      } finally {
+        inFlight = false
+        if (!disposed) setLoading(false)
       }
-
-      setLoading(false)
     }
 
-    fetchProfile()
+    setProfile(null)
+    fetchProfile(true)
+    const refresh = () => { if (document.visibilityState !== "hidden") fetchProfile() }
+    window.addEventListener("focus", refresh)
+    window.addEventListener("pageshow", refresh)
+    window.addEventListener("online", refresh)
+    document.addEventListener("visibilitychange", refresh)
+    const timer = window.setInterval(refresh, 30000)
+    return () => {
+      disposed = true
+      window.clearInterval(timer)
+      window.removeEventListener("focus", refresh)
+      window.removeEventListener("pageshow", refresh)
+      window.removeEventListener("online", refresh)
+      document.removeEventListener("visibilitychange", refresh)
+    }
   }, [userId])
 
   useEffect(() => {
