@@ -227,13 +227,17 @@ export function buildAdvisorConversationContext({ question = "", recentHistory =
       }
 
   if (turnType === ADVISOR_TURN_TYPES.CORRECTION) {
-    if (SITUATION_CHANGE.test(normalizeAidTopicText(question))) {
+    const prior=normalizeAidTopicText(previousActiveTopic.query)
+    const financial=/\b(?:budget|bidze|depenses|depans|frais|economis\w*|economies|reduire|lekonomi|credit|pret|emprunt|epargne|prix|cout|facture|loyer|courses|achats|carburant|cafe|lessive)\b/.test(prior)
+    const aid=/\b(?:aides?|zed|caf|rsa|apl|aah|ccas|fsl|allocation|eligible|eligibilite|dossier|recours|demarches|association|organisme|droits)\b/
+    if (financial && !aid.test(prior) && !aid.test(normalizeAidTopicText(question))) {
+      activeTopic.query = (previousActiveTopic.query + " — correction utilisateur : " + String(question || "").trim()).slice(-600)
+    } else if (SITUATION_CHANGE.test(normalizeAidTopicText(question))) {
       activeTopic.query = `${previousActiveTopic.query} — mise à jour utilisateur : ${question}`.slice(-600)
     } else if (currentDomains.length > 0) {
       activeTopic.query = String(question || "").trim()
       activeTopic.domains = currentDomains
-    } else if (!previousActiveTopic.domains?.length || (/\\b(?:budget|bidze|depenses|depans|frais|economis\\w*|economies|reduire|lekonomi|credit|pret|emprunt|epargne|prix|cout|facture|loyer|courses|achats|carburant|cafe|lessive)\\b/.test(normalizeAidTopicText(previousActiveTopic.query)) && !/\\b(?:aides?|zed|caf|rsa|apl|aah|ccas|fsl|allocation|eligible|eligibilite|dossier|recours|demarches|association|organisme|droits)\\b/.test(normalizeAidTopicText(previousActiveTopic.query)))) {
-      // Preserve the original subject and carry the latest correction forward.
+    } else if (!previousActiveTopic.domains?.length) {
       activeTopic.query = (previousActiveTopic.query + " — correction utilisateur : " + String(question || "").trim()).slice(-600)
     }
   }
