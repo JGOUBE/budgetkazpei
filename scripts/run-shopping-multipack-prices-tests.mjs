@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getShoppingAutocompleteSuggestions, buildShoppingListItemFromSuggestion, estimateShoppingList } from "../src/services/shoppingList/shoppingListEngine.ts";
+import { getShoppingAutocompleteSuggestions, buildShoppingListItemFromSuggestion, estimateShoppingList, getFrequentShoppingSuggestion } from "../src/services/shoppingList/shoppingListEngine.ts";
 
 // Ticket réel : produit U3X20CL = trois briques de 20 cl vendues 2,59 €.
 // Une quantité "1" désigne un lot, pas un centilitre.
@@ -58,3 +58,30 @@ assert.match(savedListUi,/publishedPrices\.get\(productId\)/, "The basket must r
 assert.match(savedListUi,/datedReferencePrice: Number\(\(Number\(price\.price\)/, "A dated older catalog price must remain visible on the basket line");
 assert.match(savedListUi,/key\(storedProduct\.display_name\) === key\(item\.name\)/, "Do not carry prices across different package names");
 console.log("OK: old saved shopping items recover exact-product dated prices.");
+
+const recurringRows = (label, receipts) => receipts.map((receipt_id, index) => ({
+  id: label + index, receipt_id, product_name: label,
+  normalized_name: label.toLowerCase(), quantity: 1, unit: "unit", price: 2,
+  created_at: `2026-11-${String(index + 1).padStart(2, "0")}T10:00:00Z`,
+}));
+const recurringHistory = [
+  ...recurringRows("Tranches de gouda Eco+ 300 g", ["a","b","c","d"]),
+  ...recurringRows("Lait UHT 1 L", ["a","b","c"]),
+  ...recurringRows("Beurre doux 250 g", ["a","b"]),
+  ...recurringRows("Pâtes 500 g", ["a","a","a","a","a"]),
+];
+const firstHabit = getFrequentShoppingSuggestion([], recurringHistory);
+assert.equal(firstHabit.label, "Tranches de gouda Eco+ 300 g");
+assert.equal(firstHabit.receiptCount, 4);
+const firstAdded = buildShoppingListItemFromSuggestion(firstHabit);
+const secondHabit = getFrequentShoppingSuggestion([firstAdded], recurringHistory);
+assert.equal(secondHabit.label, "Lait UHT 1 L");
+assert.equal(secondHabit.receiptCount, 3);
+assert.equal(getFrequentShoppingSuggestion([firstAdded, buildShoppingListItemFromSuggestion(secondHabit)], recurringHistory), null);
+assert.equal(getFrequentShoppingSuggestion([{name:"Tranches de gouda Eco+ 300g"}], recurringHistory).label, "Lait UHT 1 L");
+assert.equal(getFrequentShoppingSuggestion([], recurringRows("Pâtes 500 g", ["a","a","a"])), null);
+assert.equal(getFrequentShoppingSuggestion([{name:"Poulet entier"}], []), null);
+assert.match(page, /onClick=\{\(\) => addItem\(frequentSuggestion\)\}/);
+assert.match(page, /Ajouter à ma liste/);
+assert.match(page, /Azouté dann la lis/);
+console.log("OK: recurring suggestions use distinct receipts, add the exact product, advance, avoid duplicates and stop when exhausted.");
