@@ -75,7 +75,7 @@ export const STRIPE_LINKS = Object.freeze({
 export function buildPremiumPaymentUrl(paymentLink, email) {
   const url = new URL(paymentLink)
   const accountEmail = String(email || "").trim()
-  if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(accountEmail)) {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(accountEmail)) {
     url.searchParams.set("locked_prefilled_email", accountEmail)
   }
   return url.toString()
