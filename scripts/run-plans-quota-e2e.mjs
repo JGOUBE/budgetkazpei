@@ -317,9 +317,9 @@ assert.match(pythonQuota, /monthly_quota_reached/, "Python quota provider must m
 assert.match(pythonErrors, /scan_safety_limit_reached/, "Python API errors must expose safety code")
 assert.match(pythonErrors, /monthly_quota_reached/, "Python API errors must expose monthly code")
 
-assert.match(publicHome, /CONTACT_EMAIL = "contact\.budgetkazpei@gmail\.com"/, "professional CTA must use public contact email")
+assert.match(publicHome, /CONTACT_EMAIL = "bonjour@budgetkazpei\.re"/, "professional CTA must use public contact email")
 assert.match(publicHome, /href=\{`mailto:\$\{CONTACT_EMAIL\}`\}/, "professional CTA must build a mailto link from the public email")
-assert.match(read("src/pages/PrivacyPage.jsx") + read("src/pages/TermsPage.jsx"), /contact\.budgetkazpei@gmail\.com/, "professional CTA email must already exist in official public pages")
+assert.match(read("src/pages/PrivacyPage.jsx") + read("src/pages/TermsPage.jsx"), /bonjour@budgetkazpei\.re/, "professional CTA email must already exist in official public pages")
 assert.doesNotMatch(publicHome + landingContent, /Chez\s+[A-Z]|SARL\s+[A-Z]|prix publicitaire|partenaire officiel/, "public marketing copy must not invent partners or ad pricing")
 
 assert.match(premiumLanding + pricing + landingContent, /Premium/)
