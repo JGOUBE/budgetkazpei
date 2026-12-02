@@ -72,7 +72,7 @@ function stockInitiative({q,a,insights,previous,kr,now}){
 // Explicit monthly savings amount and goal only. No inference of affordability.
 // Compare an explicit discount with an explicit extra cost; never guess fuel prices.
 export function buildNetSavingsAnswer({question="",language="fr"}={}){
- const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"")
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"").trim()
  if(q.length>230||/\b(?:credit|pret|impot|investir|rendement|par mois|par an|par semaine|chaque|autres frais)\b/.test(q))return null
  const amount="(\\d{1,6}(?:[,.]\\d{1,2})?)\\s*(?:€|euros?)"
  const pattern=new RegExp("^(?:si )?(?:j economise|je gagne|je fais une economie de|mi ekonomiz|mi gagne) "+amount+" (?:mais|et) (?:que )?(?:je depense|je paie|je paye|le trajet coute|le detour coute|la livraison coute|mi depans|mi paye|trajet i kout) "+amount+"(?: (?:en essence|en carburant|de carburant|de frais|pour le trajet|en livraison|de livraison|en transport|pou trajet|en frais de trajet))?(?:[,;]?(?: est ce rentable| ca vaut le coup| combien j economise vraiment| combien mi gagne vraiment| est ce que ca vaut le coup))?$")
@@ -85,7 +85,7 @@ export function buildNetSavingsAnswer({question="",language="fr"}={}){
 }
 
 export function buildSavingsGoalInitiative({question="",answer="",language="fr"}={}){
- const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"")
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"").trim()
  if(excluded.test(norm(q))||/\b(?:credit|pret|placement|rendement|interet|investir|dette|urgence|loyer|facture)\b/.test(norm(q)))return null
  const m=q.match(/^(?:je peux economiser|je mets de cote|je peux mettre de cote|mi pe mette de kote|mi pe met de kote) (\d{1,6}(?:[,.]\d{1,2})?)\s*(?:€|euros?) (?:par mois|par mwa|chaque mois|chaque mwa) (?:pour atteindre|pour avoir|pour economiser|pou arrive a|pou nana) (\d{1,7}(?:[,.]\d{1,2})?)\s*(?:€|euros?)$/)
  if(!m)return null
@@ -99,7 +99,7 @@ export function buildSavingsGoalInitiative({question="",answer="",language="fr"}
 // Narrow follow-ups, only against the immediately preceding explicit calculation.
 export function buildInitiativeFollowUp({question="",history=[],language="fr"}={}){
  const previous=Array.isArray(history)?history[0]:null,c=previous?.initiativeContext
- const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/(?<=[a-z])-(?=[a-z])/g," ").replace(/^(finalement|en fait|non|mais|et si|et avec|avec),\s*/,"$1 ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"")
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/(?<=[a-z])-(?=[a-z])/g," ").replace(/^(finalement|en fait|non|mais|et si|et avec|avec),\s*/,"$1 ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"").trim()
  if(!c||q.length>140||(String(question).match(/\?/g)||[]).length>1)return null
  const moneyPattern="(\\d{1,7}(?:[,.]\\d{1,2})?)\\s*(?:€|euros?)"
  const cents=v=>Math.round(Number(v.replace(",","."))*100)
