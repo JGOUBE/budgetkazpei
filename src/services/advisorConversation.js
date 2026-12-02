@@ -160,19 +160,20 @@ export function classifyAdvisorTurn(question = "", previousActiveTopic = null) {
   const previousDomains = previousActiveTopic?.domains || []
   if (!previousActiveTopic || !text) return ADVISOR_TURN_TYPES.NEW_TOPIC
 
-  // Explicit corrections of aid eligibility stay corrections even when they
-  // change the aid topic. The current user message overrides prior assumptions.
-  if ((includesMarker(text, CORRECTION_MARKERS) || SITUATION_CHANGE.test(text)) && previousDomains.length > 0) {
-    return ADVISOR_TURN_TYPES.CORRECTION
-  }
-
-  // Explicit financial corrections and short parameter changes retain the
-  // immediately preceding financial topic, not an older aid or budget thread.
-  const financialPrevious=/\b(?:budget|bidze|depenses|depans|economis\w*|economies|lekonomi|credit|pret|emprunt|epargne|prix|cout|facture|loyer|courses|achats|carburant|cafe|lessive)\b/.test(normalizeAidTopicText(previousActiveTopic.query))
+  // A financial thread may contain aid vocabulary (budget, fuel, rent)
+  // without being an aid request. Preserve its parameters independently.
+  const priorText=normalizeAidTopicText(previousActiveTopic.query)
+  const financialPrevious=/\b(?:budget|bidze|depenses|depans|frais|economis\w*|economies|reduire|lekonomi|credit|pret|emprunt|epargne|prix|cout|facture|loyer|courses|achats|carburant|cafe|lessive)\b/.test(priorText)
+  const aidIntent=/\b(?:aides?|zed|caf|rsa|apl|aah|ccas|fsl|allocation|eligible|eligibilite|dossier|recours|demarches|association|organisme|droits)\b/
   const explicitNewTopic=/\b(?:nouveau sujet|autre question|changeons de sujet|sans rapport|rien a voir)\b/.test(text)
-  if(financialPrevious && !previousDomains.length && !explicitNewTopic && !currentDomains.length && !looksPlayfulOrFictionalQuestion(question)){
+  if(financialPrevious&&!aidIntent.test(priorText)&&!aidIntent.test(text)&&!explicitNewTopic&&!looksPlayfulOrFictionalQuestion(question)){
     if(/^(?:en fait|finalement|je corrige|je voulais dire|non|pas exactement)\b/.test(text)&&/\b(?:\d+|euros?|mois|mwa|ans?|semaines?|semenn|litres?|kilometres?|pour cent|revenus?|mensualites?|charges?|prix|quantites?)\b/.test(text))return ADVISOR_TURN_TYPES.CORRECTION
     if(/^(?:et |mais )?(?:avec|sur|pour|a raison de|si (?:je|nous|on))\b/.test(text)&&/\b\d+\b/.test(text)&&/\b(?:euros?|mois|mwa|ans?|semaines?|semenn|litres?|kilometres?|pour cent|fois|mensualites?|par jour|par zour)\b/.test(text)&&text.split(" ").length<=18)return ADVISOR_TURN_TYPES.FOLLOW_UP
+  }
+  if(explicitNewTopic)return ADVISOR_TURN_TYPES.NEW_TOPIC
+  // Explicit corrections of aid eligibility retain their aid context.
+  if ((includesMarker(text, CORRECTION_MARKERS) || SITUATION_CHANGE.test(text)) && previousDomains.length > 0) {
+    return ADVISOR_TURN_TYPES.CORRECTION
   }
 
   if (previousDomains.length > 0 && ordinalAidIndex(text) >= 0) return ADVISOR_TURN_TYPES.ASK_DETAILS
@@ -231,7 +232,7 @@ export function buildAdvisorConversationContext({ question = "", recentHistory =
     } else if (currentDomains.length > 0) {
       activeTopic.query = String(question || "").trim()
       activeTopic.domains = currentDomains
-    } else if (!previousActiveTopic.domains?.length) {
+    } else if (!previousActiveTopic.domains?.length || (/\\b(?:budget|bidze|depenses|depans|frais|economis\\w*|economies|reduire|lekonomi|credit|pret|emprunt|epargne|prix|cout|facture|loyer|courses|achats|carburant|cafe|lessive)\\b/.test(normalizeAidTopicText(previousActiveTopic.query)) && !/\\b(?:aides?|zed|caf|rsa|apl|aah|ccas|fsl|allocation|eligible|eligibilite|dossier|recours|demarches|association|organisme|droits)\\b/.test(normalizeAidTopicText(previousActiveTopic.query)))) {
       // Preserve the original subject and carry the latest correction forward.
       activeTopic.query = (previousActiveTopic.query + " — correction utilisateur : " + String(question || "").trim()).slice(-600)
     }
