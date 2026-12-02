@@ -6,7 +6,7 @@ import { createColorAliases } from "../../styles/designSystem"
 
 const COLORS = createColorAliases()
 
-const CONTACT_EMAIL = "contact.budgetkazpei@gmail.com"
+const CONTACT_EMAIL = "bonjour@budgetkazpei.re"
 
 const COMMUNES = [
   "Bras-Panon", "Entre-Deux", "Étang-Salé", "Cilaos", "La Plaine-des-Palmistes",
