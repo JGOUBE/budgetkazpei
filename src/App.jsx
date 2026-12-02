@@ -62,7 +62,6 @@ import { createAdvisorHandoff, storeAdvisorHandoff } from "./services/advisorHan
 import { resolveAppSectionTarget } from "./services/appSectionNavigation"
 import {
   APP_ROUTE,
-  DISCOVER_ROUTE,
   GOOD_DEALS_REVIEW_ADMIN_ROUTE,
   LOGIN_ROUTE,
   RETAIL_PRICE_VALIDATION_ADMIN_ROUTE,
@@ -480,7 +479,7 @@ function BudgetKazPeiApp({
     }
 
     setActiveNav(normalizedNav)
-    if (normalizedNav === "discoveries" || normalizedNav === "dashboard" || normalizedNav === "conseiller") window.scrollTo({top:0,behavior:"instant"})
+    if (normalizedNav === "discoveries" || normalizedNav === "dashboard" || normalizedNav === "conseiller" || normalizedNav === "premium") window.scrollTo({top:0,behavior:"instant"})
     if (
       (initialPathname === GOOD_DEALS_REVIEW_ADMIN_ROUTE && normalizedNav !== "goodDealsAdminReview")
       || (initialPathname === RETAIL_PRICE_VALIDATION_ADMIN_ROUTE && normalizedNav !== "retailPriceAdminReview")
@@ -858,13 +857,13 @@ function BudgetKazPeiApp({
             isPremiumPlus={isPremiumPlus}
             user={user}
             initialTab={activeNav === "demarches" ? "demarches" : "pour_moi"}
-            onDiscover={() => navigate(DISCOVER_ROUTE)}
+            onDiscover={() => handleNavChange("premium")}
           />
         )}
 
         {activeNav === "discoveries" && (
           <main className="bkp-discoveries-page">
-            <AdvisorDiscoveries key={user.id} userId={user.id} isKreol={lang !== "fr"} open={true} focusId={advisorDiscoveryTarget?.id} standalone premium={hasPremiumAccess} returnToAdvisor={advisorDiscoveryTarget?.from === "conseiller"} onClose={()=>handleNavChange(advisorDiscoveryTarget?.from || "dashboard")} onDiscover={()=>navigate(DISCOVER_ROUTE)}/>
+            <AdvisorDiscoveries key={user.id} userId={user.id} isKreol={lang !== "fr"} open={true} focusId={advisorDiscoveryTarget?.id} standalone premium={hasPremiumAccess} returnToAdvisor={advisorDiscoveryTarget?.from === "conseiller"} onClose={()=>handleNavChange(advisorDiscoveryTarget?.from || "dashboard")} onDiscover={()=>handleNavChange("premium")}/>
           </main>
         )}
 
@@ -889,7 +888,7 @@ function BudgetKazPeiApp({
               tauxChargesFixes,
             }}
             byCategory={byCategory}
-            onDiscover={() => navigate(DISCOVER_ROUTE)}
+            onDiscover={() => handleNavChange("premium")}
           />
         )}
 
