@@ -7,11 +7,11 @@ export default function PrivacyPage() {
     <LegalPageLayout
       currentPath="/privacy"
       title="Politique de confidentialité"
-      updatedAt="3 septembre 2026"
+      updatedAt="2 décembre 2026"
       intro="Cette politique explique quelles données BudgetKazPéi traite, pourquoi elles sont utiles et ce qui arrive concrètement aux photos de tickets, aux informations budgétaires et aux échanges avec le Conseiller."
     >
       <LegalSection title="1. Responsable et contact" eyebrow="Qui répond de vos données">
-        <p>Les traitements décrits sur cette page sont mis en œuvre par l’éditeur du service BudgetKazPéi. Son identité administrative complète n’est pas confirmée dans le dépôt et reste signalée comme information manquante dans les <a href="/mentions-legales">Mentions légales</a>.</p>
+        <p>Le responsable du traitement est <strong>Jacques GOUBE</strong>, entrepreneur individuel exerçant sous le nom commercial <strong>JGdigital</strong> (SIREN 109 524 249). Ses coordonnées professionnelles figurent dans les <a href="/mentions-legales">Mentions légales</a>.</p>
         <p>Pour toute question ou pour exercer un droit : <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
       </LegalSection>
 
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
       <LegalSection title="7. Finalités et bases légales" eyebrow="Pourquoi ces traitements ont lieu">
         <ul>
           <li><strong>Exécution du service :</strong> créer et sécuriser le compte, afficher le budget, enregistrer les opérations, tickets, listes, aides et démarches demandés par l’utilisateur.</li>
-          <li><strong>Mesures contractuelles et exécution de l’abonnement :</strong> présenter, activer et gérer les offres Premium et Premium+ et leurs quotas.</li>
+          <li><strong>Mesures contractuelles et exécution de l’abonnement :</strong> présenter, activer et gérer l’offre Premium et ses quotas.</li>
           <li><strong>Intérêt légitime :</strong> protéger le service, prévenir les abus, diagnostiquer les erreurs et améliorer les associations de produits et les informations de prix, dans le respect des droits des utilisateurs.</li>
           <li><strong>Consentement ou autorisation de l’appareil lorsque nécessaire :</strong> accès facultatif à la position pour retrouver une commune, et autres fonctions optionnelles qui le demandent.</li>
           <li><strong>Obligations légales :</strong> éléments nécessaires à la gestion des paiements, de la facturation et des demandes relatives aux droits.</li>
@@ -84,21 +84,22 @@ export default function PrivacyPage() {
           </div>
         </div>
         <LegalCallout tone="warning">
-          <p>Le dépôt ne définit pas non plus une durée propre aux journaux techniques des hébergeurs ni aux données conservées directement par Stripe ou OpenAI. Ces durées dépendent des configurations et engagements applicables chez ces prestataires.</p>
+          <p>Les journaux techniques et les informations conservées directement par nos prestataires suivent leurs propres durées de conservation, selon les services utilisés et les obligations applicables.</p>
         </LegalCallout>
       </LegalSection>
 
       <LegalSection title="9. Services techniques et destinataires" eyebrow="Uniquement les services réellement utilisés">
         <ul>
           <li><strong>Supabase :</strong> authentification, base de données, stockage privé des photos de tickets et fonctions serveur.</li>
-          <li><strong>Vercel :</strong> hébergement et diffusion de l’application web.</li>
+          <li><strong>Cloudflare Pages :</strong> hébergement et diffusion de l’application web sur un réseau mondial.</li>
           <li><strong>Google Cloud :</strong> infrastructure technique utilisée notamment pour le traitement du scanner de tickets.</li>
           <li><strong>OpenAI :</strong> génération des réponses du Conseiller à partir du contexte transmis.</li>
           <li><strong>Stripe :</strong> paiement et gestion des abonnements ; BudgetKazPéi conserve des identifiants et statuts d’abonnement, pas les numéros complets de carte.</li>
+          <li><strong>Resend :</strong> envoi et réception des messages de support.</li>
           <li><strong>Google :</strong> authentification lorsque l’utilisateur choisit la connexion Google.</li>
           <li><strong>OpenStreetMap / Nominatim :</strong> conversion facultative de coordonnées en commune.</li>
         </ul>
-        <p>Les zones exactes de traitement de Supabase, Vercel, OpenAI, Stripe, Google OAuth et Nominatim ne sont pas établies par la configuration versionnée du projet. BudgetKazPéi ne les présente donc pas comme localisées exclusivement en France ou dans l’Union européenne.</p>
+        <p>La base de données principale et le stockage du projet Supabase sont situés dans la région européenne eu-west-1 (Irlande). Certains services techniques utilisent des infrastructures internationales ; des traitements ou transferts hors de l’Espace économique européen peuvent donc intervenir. BudgetKazPéi ne garantit pas une localisation exclusivement européenne de tous les traitements.</p>
         <p>BudgetKazPéi ne vend pas les données personnelles et n’intègre aucun réseau publicitaire.</p>
       </LegalSection>
 
