@@ -661,3 +661,65 @@
 #root .bkp-app-2026 .bkp-header-profile { background-image: none !important; }
 #root .bkp-app-2026 :is(button,[role="button"]):not(:disabled):hover { filter: none !important; }
 #root .bkp-app-2026 :is(button,[role="button"])::after { display: none !important; }
+
+
+/* Cohérence responsive de l'espace connecté — décembre 2026.
+   Les couleurs fonctionnelles et les photographies restent indépendantes. */
+#root .bkp-app-2026,
+#root .bkp-app-2026.bkp-dashboard-shell {
+  --bkp-2026-bg:#FFFFFF;
+  background:#FFFFFF !important;
+}
+#root .bkp-app-2026 .bkp-main-content { box-sizing:border-box; min-width:0; }
+#root .bkp-app-2026 .bkp-premium-zone { width:100%; max-width:1200px; margin-inline:auto; min-width:0; }
+#root .bkp-app-2026 .bkp-profile-page { width:100%; margin-inline:auto; box-sizing:border-box; }
+#root .bkp-app-2026 .bkp-mobile-header {
+  box-sizing:border-box;
+  display:grid !important;
+  grid-template-columns:44px minmax(0,1fr) auto;
+  gap:4px;
+  padding:6px 10px !important;
+}
+#root .bkp-app-2026 .bkp-mobile-header .bkp-brand-link {
+  position:static !important;
+  padding:0 2px !important;
+  gap:6px !important;
+  justify-self:center;
+  max-width:100%;
+}
+#root .bkp-app-2026 .bkp-mobile-header .bkp-brand-link > span {
+  white-space:normal !important;
+  font-size:clamp(12px,3.8vw,15px) !important;
+}
+#root .bkp-app-2026 .bkp-mobile-header-actions { gap:3px !important; }
+#root .bkp-app-2026 .bkp-mobile-header :is(.bkp-hamburger,.bkp-header-lang,.bkp-header-profile) {
+  min-height:44px !important;
+  min-width:44px !important;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+#root .bkp-app-2026 :is(.bkp-contact-page,.bkp-profile-page) :is(input,textarea,select) {
+  font-size:16px !important; min-width:0; max-width:100%;
+}
+#root .bkp-app-2026 .bkp-contact-page > div > div,
+#root .bkp-app-2026 .bkp-profile-page > div {
+  min-width:0;
+  box-shadow:none !important;
+}
+#root .bkp-app-2026 .bkp-stats-page { min-width:0; }
+#root .bkp-app-2026 .bkp-stats-page > div { min-width:0; }
+#root .bkp-app-2026 .bkp-stats-page > div > div { min-width:0; }
+#root .bkp-app-2026 .bkp-stats-metric > div:nth-child(2) {
+  font-size:clamp(21px,2.4vw,30px) !important; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+#root .bkp-app-2026 :is(.bkp-shopping-save-button,.bkp-shopping-share-button) {
+  white-space:normal !important; overflow-wrap:anywhere; padding:8px !important;
+}
+#root .bkp-app-2026 .bkp-shopping-suggestion-list button { min-width:0; }
+#root .bkp-app-2026 :is(.bkp-shopping-save-button,.bkp-shopping-share-button) svg { flex-shrink:0; }
+@media(max-width:600px) {
+  #root .bkp-app-2026 .bkp-stats-metric { padding:14px !important; }
+  #root .bkp-app-2026 .bkp-stats-hero h1 { font-size:clamp(25px,6.8vw,30px) !important; }
+  #root .bkp-app-2026 .bkp-contact-page .bkp-contact-send-button { width:100%; }
+  #root .bkp-app-2026 .bkp-contact-page > div { gap:12px !important; }
+  #root .bkp-app-2026 .bkp-contact-page h1 { font-size:clamp(24px,6.8vw,30px) !important; }
+}

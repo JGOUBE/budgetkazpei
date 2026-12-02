@@ -464,7 +464,7 @@ export default function PremiumPage({
           </div>
 
           {!subscriptionLoading && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 12 }}>
               <InfoTile
                 icon={ScanLine}
                 title={labels.scanCardTitles[resolvedPlanId]}
@@ -495,7 +495,7 @@ export default function PremiumPage({
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 16 }}>
           <PlanCard planId={PLAN_IDS.free} currentPlanId={resolvedPlanId} labels={labels} />
           <PlanCard planId={PLAN_IDS.premium} currentPlanId={resolvedPlanId} labels={labels} />
         </div>
@@ -532,7 +532,7 @@ export default function PremiumPage({
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12 }}>
           {labels.soonFeatures.map(feature => (
             <div
               key={feature}

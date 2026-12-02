@@ -251,7 +251,6 @@ export default function StatisticsPage({
           : `linear-gradient(135deg, ${colors.pastelBlue} 0%, ${colors.card} 78%)`,
         borderColor: `${colors.cyan}44`,
       })}>
-        <div style={{ color: colors.cyan, fontSize: 13, fontWeight: 950, marginBottom: 8 }}>Stats</div>
         <h1 style={{ color: colors.text, margin: 0, fontFamily: "'DM Serif Display', serif", fontSize: isMobile ? 32 : 40 }}>
           {txt.title}
         </h1>
@@ -284,19 +283,19 @@ export default function StatisticsPage({
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(4, 1fr)", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 14 }}>
         <Metric colors={colors} title={txt.expenses} value={formatMontant(insights.monthly.totalExpenses)} color="#79474C" background="#F2DFDA" />
         <Metric colors={colors} title={txt.income} value={formatMontant(insights.monthly.revenus)} color="#385F3B" background="#DFEBD6" />
         <Metric colors={colors} title={txt.remaining} value={formatMontant(insights.monthly.remaining)} color="#64523F" background="#EBE1D4" />
         <Metric colors={colors} title={txt.budgetUse} value={`${insights.monthly.budgetUse} %`} color="#6B5C3C" background="#E9E8CC" />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: 16 }}>
         <CategoriesChart colors={colors} data={insights.categories} txt={txt} isKreol={isKreol} />
         <EvolutionChart colors={colors} data={insights.weeklyEvolution} txt={txt} isKreol={isKreol} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: 16 }}>
         <CoursesCard colors={colors} courses={insights.courses} txt={txt} />
         <StoresCard colors={colors} stores={insights.stores} txt={txt} />
       </div>
@@ -324,7 +323,7 @@ function CategoriesChart({ colors, data, txt, isKreol }) {
         <div style={{ color: colors.muted }}>{txt.noCategories}</div>
       ) : (
         <div>
-          <div style={{ height: 250 }}>
+          <div style={{ height: 230 }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={data.slice(0, 6)} dataKey="depense" nameKey="id" innerRadius={58} outerRadius={90} stroke="#FFFFFF" strokeWidth={2}>
@@ -336,9 +335,9 @@ function CategoriesChart({ colors, data, txt, isKreol }) {
           </div>
           <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
             {data.slice(0, 6).map((row, index) => (
-              <div key={row.id || row.label || index} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 8, alignItems: "center", color: colors.text, fontSize: 13 }}>
+              <div key={row.id || row.label || index} style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: 8, alignItems: "center", color: colors.text, fontSize: 13 }}>
                 <span style={{ width: 10, height: 10, borderRadius: 999, background: getCategoryColor(row.id || row.category || row.label, index) }} />
-                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getCategoryLabel(row.id || row.category || row.label, isKreol)}</span>
+                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{getCategoryLabel(row.id || row.category || row.label, isKreol)}</span>
                 <span style={{ color: colors.muted, fontWeight: 900 }}>{formatMontant(row.depense)}</span>
               </div>
             ))}

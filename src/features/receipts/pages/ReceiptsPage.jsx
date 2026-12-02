@@ -3061,7 +3061,7 @@ function ValidationForm({
           <MetaChip label={previewSummary} strong />
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 12 }}>
           <Field label={txt.store}>
             <div style={readOnlyFieldStyle()}>{draft.store_name || "—"}</div>
           </Field>
@@ -3116,7 +3116,7 @@ function ValidationForm({
           })}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 18 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10, marginTop: 18 }}>
           <ActionButton label={busy ? txt.savingTicketShort : txt.saveTicket} onClick={onSave} disabled={busy || Boolean(validationError)} />
           <ActionButton label={txt.reviewOrImproveArticles} onClick={onOpenEditor} disabled={busy} variant="secondary" />
           <ActionButton label={txt.cancel} onClick={onCancel} disabled={busy} variant="neutral" />
@@ -3151,7 +3151,7 @@ function ValidationForm({
             {duplicateReceipt.store_name} - {duplicateReceipt.purchase_date} - {formatMontant(Number(duplicateReceipt.total_amount || 0))}
             {" - "}{getReceiptArticleCountLabel(duplicateReceipt, txt)}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 8, marginTop: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 8, marginTop: 10 }}>
             <button
               type="button"
               onClick={() => {
@@ -3632,7 +3632,7 @@ function ReceiptDetail({
         {receipt.ticket_type ? ` - ${receipt.ticket_type}` : ""}
         {formatBudgetCategoryLabel(receipt) ? ` - ${formatBudgetCategoryLabel(receipt)}` : ""}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10, marginBottom: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))", gap: 10, marginBottom: 14 }}>
         <ActionButton label="Scanner un autre ticket" icon="" onClick={onScanAnother} disabled={busy} />
         <ActionButton label="Retour à Mes tickets" icon="" onClick={onBackToTickets || onBack} disabled={busy} muted />
         {receipt.is_food_ticket && <ActionButton label="Voir mes Courses intelligentes" icon="" onClick={onOpenShoppingList} disabled={busy} muted />}

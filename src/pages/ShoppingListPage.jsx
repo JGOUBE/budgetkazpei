@@ -293,14 +293,14 @@ function AutocompleteSuggestion({ suggestion, txt, onSelect }) {
     >
       <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
         <span style={{ fontSize: 13, fontWeight: 750, overflowWrap: "anywhere", lineHeight: 1.3 }}>{suggestion.label}</span>
-        {details && <span style={{ color: COLORS.muted, fontSize: 11, lineHeight: 1.3 }}>{details}</span>}
+        {details && <span style={{ color: COLORS.muted, fontSize: 12, lineHeight: 1.4 }}>{details}</span>}
         {promotion && <span style={{ color: COLORS.green, fontSize: 11 }}>{txt.promotionSuggestion}</span>}
       </span>
       <span style={{ display: "grid", gap: 3, justifyItems: "end", maxWidth: 110, textAlign: "right" }}>
         <span style={{ fontWeight: price ? 800 : 600, fontSize: price ? 13 : 11, color: price ? COLORS.green : COLORS.muted, whiteSpace: "nowrap" }}>
           {price || "À relever"}
         </span>
-        {unitPrice && <span style={{ color: COLORS.muted, fontSize: 10, whiteSpace: "nowrap" }}>{unitPrice}</span>}
+        {unitPrice && <span style={{ color: COLORS.muted, fontSize: 12, overflowWrap: "anywhere" }}>{unitPrice}</span>}
       </span>
     </button>
   )
@@ -1216,10 +1216,10 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
         <div data-shopping-add-actions style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) auto", gap: 10, marginTop: 12 }}>
           <button className="bkp-shopping-add-button" type="button" onClick={() => addItem()} style={{ minHeight: 50, border: "none", borderRadius: 14, background: "#E0ECCD", color: "#405B2C", border: "1px solid #BCD1A9", boxShadow: "none", fontWeight: 950, padding: "0 16px" }}>{txt.add}</button>
           <div data-shopping-list-actions style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, minWidth: 0 }}>
-            <button className="bkp-shopping-save-button" type="button" onClick={editingSnapshot ? requestFinishSnapshotEdit : saveCurrentSnapshot} disabled={isSaving} style={{ minWidth: 0, minHeight: 50, border: "1px solid #D9BFA9", borderRadius: 14, background: "#EDDFD2", color: "#694B38", fontSize: isMobile ? 12 : 13, fontWeight: 950, padding: "0 4px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "nowrap", opacity: isSaving ? 0.7 : 1, cursor: isSaving ? "wait" : "pointer" }}>
+            <button className="bkp-shopping-save-button" type="button" onClick={editingSnapshot ? requestFinishSnapshotEdit : saveCurrentSnapshot} disabled={isSaving} style={{ minWidth: 0, minHeight: 50, border: "1px solid #D9BFA9", borderRadius: 14, background: "#EDDFD2", color: "#694B38", fontSize: isMobile ? 12 : 13, fontWeight: 950, padding: "0 4px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "normal", opacity: isSaving ? 0.7 : 1, cursor: isSaving ? "wait" : "pointer" }}>
               <Save size={17} aria-hidden="true" /> <span>{isSaving ? txt.saving : editingSnapshot ? (locale === "cr" ? "Terminé" : "Terminer les modifications") : txt.save}</span>
             </button>
-            <button className="bkp-shopping-share-button" type="button" onClick={startShare} style={{ minWidth: 0, minHeight: 50, border: "1px solid #D9BFA9", borderRadius: 14, background: "#EDDFD2", color: "#694B38", fontSize: isMobile ? 12 : 13, fontWeight: 950, padding: "0 4px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "nowrap" }}>
+            <button className="bkp-shopping-share-button" type="button" onClick={startShare} style={{ minWidth: 0, minHeight: 50, border: "1px solid #D9BFA9", borderRadius: 14, background: "#EDDFD2", color: "#694B38", fontSize: isMobile ? 12 : 13, fontWeight: 950, padding: "0 4px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "normal" }}>
               <Share2 size={17} aria-hidden="true" /> <span>{txt.share}</span>
             </button>
           </div>
