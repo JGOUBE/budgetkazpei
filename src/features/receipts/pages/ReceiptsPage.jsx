@@ -1717,7 +1717,7 @@ export default function ReceiptsPage({
     })
 
     try {
-      const scanUsageIncremented = hasRealAiCall(metrics)
+      const scanUsageIncremented = quota.plan === "free" || hasRealAiCall(metrics)
       if (scanUsageIncremented) {
         console.info("[scanner] Mise a jour scan_usage: START", { userId: user?.id, plan: quota.plan })
         await incrementScanUsage({
@@ -1940,7 +1940,7 @@ export default function ReceiptsPage({
 
       try {
         const scanWasProcessed = draft.ocr_status !== "manual" || Boolean(scanMetrics?.provider)
-        const scanUsageIncremented = scanWasProcessed && hasRealAiCall(scanMetrics)
+        const scanUsageIncremented = scanWasProcessed && (quota.plan === "free" || hasRealAiCall(scanMetrics))
         if (scanUsageIncremented) {
           console.info("[scanner] Mise a jour scan_usage: START", { userId: user?.id, plan: quota.plan })
           await incrementScanUsage({
