@@ -48,7 +48,7 @@ const PLAN_COPY = {
     [PLAN_IDS.premium]: {
       name: "Premium", cta: "Dékouv Premium",
       intro: "Gagne du tan, maîtriz out dépans ek trouv bann fason pou fé lékonomi.",
-      items: ["Tout sak lé dann Gratis", "Scanner Premium avèk proteksyon", "Istorik ek statistik avansé", "Alèrt bidjé ek èksport PDF", "Mon Konseyé IA : konprann out bidjé, dépans, courses ek èd, pou fé lékonomi", "Mon list courses : produits habituels, pri koni, bidjé estimé avan magazin, partaz SMS, WhatsApp ek e-mail", "Mon bann lékonomi : konpar bann pri", "Dosyé, kourrié, email, relans, randévou ek rekour"],
+      items: ["Tout sak lé dann Gratis", "Scanner Premium avèk proteksyon", "Istorik ek statistik avansé", "Alèrt bidjé ek èksport PDF", "Mon Konseyé IA — bidjé, èd ek konsey pou konprann out dépans, courses ek fé lékonomi", "Mon list courses : produits habituels, pri koni, bidjé estimé avan magazin, partaz SMS, WhatsApp ek e-mail", "Mon bann lékonomi : konpar bann pri", "Dosyé, kourrié, email, relans, randévou ek rekour"],
     },
   },
 }
