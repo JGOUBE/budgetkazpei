@@ -734,3 +734,11 @@
 /* Garder la ponctuation attachée au texte et privilégier les coupures naturelles. */
 #root :is(p,h1,h2,h3,h4,h5,h6,li,label,summary) { line-break:strict; word-break:normal; overflow-wrap:break-word; }
 #root :is(p,li) { text-wrap:pretty; }
+
+/* Offres authentifiées : teintes plates, sans relief ni surcharge globale. */
+#root .bkp-app-2026 .bkp-shopping-premium-gate { background:#E1F1E7 !important; border-color:#B7D1BF !important; box-shadow:none !important; }
+#root .bkp-app-2026 button.bkp-offer-discover:not(:disabled) { background:#CFE6D5 !important; border-color:#AAC9B2 !important; color:#285C45 !important; }
+#root .bkp-app-2026 button.bkp-offer-discover:not(:disabled):hover { background:#C1DECA !important; }
+#root .bkp-app-2026 .bkp-scan-info-panel { background:#E5EEF8 !important; border-color:#B9CCE4 !important; box-shadow:none !important; }
+#root .bkp-app-2026 .bkp-offers-app article { min-width:0; overflow-wrap:break-word; }
+#root .bkp-app-2026 .bkp-offers-app article > div:first-child { flex-wrap:wrap; }
