@@ -93,6 +93,8 @@ export const PUBLIC_PLAN_CARDS = [
       { status: PLAN_FEATURE_STATUS.locked, text: "Mon Conseiller IA" },
       { status: PLAN_FEATURE_STATUS.locked, text: "Ma liste de courses intelligente" },
       { status: PLAN_FEATURE_STATUS.locked, text: "Mes économies" },
+      { status: PLAN_FEATURE_STATUS.included, text: "Le saviez-vous ? — 4 conseils par jour" },
+      { status: PLAN_FEATURE_STATUS.locked, text: "Le saviez-vous ? — bibliothèque complète" },
     ],
   },
   {
@@ -110,6 +112,7 @@ export const PUBLIC_PLAN_CARDS = [
       { status: PLAN_FEATURE_STATUS.included, text: "Mon Conseiller IA : réponses personnalisées" },
       { status: PLAN_FEATURE_STATUS.included, text: "Ma liste de courses : suggestions, prix estimés, partage SMS et WhatsApp" },
       { status: PLAN_FEATURE_STATUS.included, text: "Mes économies : comparaisons de prix et conseils adaptés" },
+      { status: PLAN_FEATURE_STATUS.included, text: "Le saviez-vous ? — plus de 1 000 conseils, idées reçues et astuces" },
       { status: PLAN_FEATURE_STATUS.included, text: "Dossiers, courriers, emails, relances, rendez-vous et recours" },
     ],
   },
