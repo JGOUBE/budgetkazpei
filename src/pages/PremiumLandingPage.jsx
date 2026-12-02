@@ -9,18 +9,13 @@ import {
 import {
   PLAN_FEATURE_STATUS,
   PLAN_IDS,
+  STRIPE_LINKS,
 } from "../config/plans"
 import "../styles/landing-clean.css"
 import "../styles/landing-offers.css"
 
 const CONTACT_EMAIL = "bonjour@budgetkazpei.re"
 const LANDING_LANGUAGE_STORAGE_KEY = "budgetkazpei-public-language"
-
-const STRIPE_LINKS = {
-  // Only active new-customer payment links. Old Stripe subscriptions keep running.
-  premiumMonthly: "https://buy.stripe.com/7sY28qdAJ1FQ6GCddsgMw03",
-  premiumAnnual: "https://buy.stripe.com/5kQ7sKgMVfwGe94b5kgMw04",
-}
 
 const PREMIUM_CONTENT = {
   fr: {
@@ -57,9 +52,6 @@ const PREMIUM_CONTENT = {
       dashboardCta: "Accéder à mon tableau de bord",
       premiumCta: "Choisir Premium",
       premiumGuestCta: "Créer mon compte pour Premium",
-      comingSoonTitle: "En préparation",
-      comingSoonText:
-        "La base des prix et les conseils continuent de s’enrichir.",
     },
     faq: {
       eyebrow: "FAQ",
@@ -130,9 +122,6 @@ const PREMIUM_CONTENT = {
       dashboardCta: "Alé su mon tablo débor",
       premiumCta: "Swazi Premium",
       premiumGuestCta: "Kré mon kont pou Premium",
-      comingSoonTitle: "An préparasyon",
-      comingSoonText:
-        "Baz bann pri ek bann konsey i kontinyé grandi.",
     },
     faq: {
       eyebrow: "FAQ",
@@ -283,8 +272,6 @@ function PlanCard({ plan, content, isAuthenticated, billingPeriod, onBillingPeri
       ) : (
         <a
           href={href}
-          target="_blank"
-          rel="noreferrer"
           className="landing-link-button landing-link-button--primary premium-plan__action"
         >
           {ctaLabel}
@@ -413,10 +400,6 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
             ))}
           </div>
 
-          <aside className="premium-page__coming-soon">
-            <strong>{content.offers.comingSoonTitle}</strong>
-            <p>{content.offers.comingSoonText}</p>
-          </aside>
         </div>
       </section>
 
