@@ -49,7 +49,7 @@ export default function AuthLayout({
             <a href="/privacy">Confidentialité</a>
             <a href="/mentions-legales">Mentions légales</a>
             <a href="/terms">Conditions</a>
-            <a href="mailto:contact.budgetkazpei@gmail.com">Contact</a>
+            <a href="mailto:bonjour@budgetkazpei.re">Contact</a>
           </nav>
         </section>
       </div>
