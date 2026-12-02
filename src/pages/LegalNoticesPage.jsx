@@ -13,7 +13,6 @@ export default function LegalNoticesPage() {
       <LegalSection title="1. Éditeur et contact">
         <p>BudgetKazPéi est édité par <strong>Jacques GOUBE</strong>, entrepreneur individuel exerçant sous le nom commercial <strong>JGdigital</strong>.</p>
         <p>Immatriculation : 109 524 249 R.C.S. Quimper — SIREN 109 524 249.</p>
-        <p>Adresse de l’établissement : 95 Route de Quimper, 29170 Saint-Évarzec, France.</p>
         <p>Directeur de la publication : Jacques GOUBE.</p>
         <p>Contact : <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
       </LegalSection>
