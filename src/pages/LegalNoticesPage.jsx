@@ -1,31 +1,26 @@
-import LegalPageLayout, { LegalCallout, LegalSection } from "../components/legal/LegalPageLayout"
+import LegalPageLayout, { LegalSection } from "../components/legal/LegalPageLayout"
 
 const CONTACT_EMAIL = "bonjour@budgetkazpei.re"
-
-// TODO(juridique): compléter uniquement après vérification l’identité ou la
-// raison sociale de l’éditeur, son adresse administrative, son éventuel numéro
-// d’immatriculation et l’identité du responsable de publication. Ne pas afficher
-// de valeur provisoire ou supposée en production.
 
 export default function LegalNoticesPage() {
   return (
     <LegalPageLayout
       currentPath="/mentions-legales"
       title="Mentions légales"
-      updatedAt="3 septembre 2026"
-      intro="Les informations ci-dessous se limitent aux éléments confirmés dans le projet BudgetKazPéi."
+      updatedAt="2 décembre 2026"
+      intro="Retrouvez les informations sur l’éditeur de BudgetKazPéi et les services qui permettent son fonctionnement."
     >
       <LegalSection title="1. Éditeur et contact">
-        <p>Le service et le site sont publiés sous le nom <strong>BudgetKazPéi</strong>.</p>
-        <p>Contact officiel : <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
-        <LegalCallout tone="warning">
-          <p>Les coordonnées administratives complètes de l’éditeur et, le cas échéant, du responsable de publication ne sont pas encore renseignées dans le projet. Aucune identité, adresse ou immatriculation non vérifiée n’est affichée.</p>
-        </LegalCallout>
+        <p>BudgetKazPéi est édité par <strong>Jacques GOUBE</strong>, entrepreneur individuel exerçant sous le nom commercial <strong>JGdigital</strong>.</p>
+        <p>Immatriculation : 109 524 249 R.C.S. Quimper — SIREN 109 524 249.</p>
+        <p>Adresse de l’établissement : 95 Route de Quimper, 29170 Saint-Évarzec, France.</p>
+        <p>Directeur de la publication : Jacques GOUBE.</p>
+        <p>Contact : <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
       </LegalSection>
 
       <LegalSection title="2. Hébergement et services techniques">
-        <p>L’interface web BudgetKazPéi est diffusée via <strong>Vercel</strong>. L’authentification, les données et les fonctions serveur reposent notamment sur <strong>Supabase</strong>. <strong>Google Cloud</strong> fournit une infrastructure technique utilisée notamment pour le traitement du scanner de tickets.</p>
-        <p>Les coordonnées administratives et zones détaillées des autres traitements ne sont pas déduites du seul code. Les rôles de chaque service sont précisés dans la <a href="/privacy">Politique de confidentialité</a>.</p>
+        <p>Le site et l’application web sont hébergés et diffusés par <strong>Cloudflare Pages (Cloudflare, Inc.)</strong>, 101 Townsend Street, San Francisco, CA 94107, États-Unis. Contact : <a href="https://www.cloudflare.com/about-overview/">cloudflare.com</a>.</p>
+        <p>La base de données principale, l’authentification et le stockage Supabase sont associés à un projet situé dans la région européenne eu-west-1 (Irlande). Google Cloud fournit l’infrastructure du scanner de tickets. Cloudflare utilise un réseau mondial de diffusion. Les autres traitements sont décrits dans la <a href="/privacy">Politique de confidentialité</a>.</p>
       </LegalSection>
 
       <LegalSection title="3. Propriété intellectuelle">
