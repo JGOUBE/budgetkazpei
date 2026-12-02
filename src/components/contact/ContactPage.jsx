@@ -6,7 +6,7 @@ import { useTheme } from "../../styles/ThemeProvider"
 
 const COLORS = createColorAliases()
 
-const CONTACT_EMAIL = "contact.budgetkazpei@gmail.com"
+const CONTACT_EMAIL = "bonjour@budgetkazpei.re"
 
 const REQUEST_TYPES = [
   { value: "question", fr: "Question / besoin d'aide", kr: "Question / besoin d'ed" },
