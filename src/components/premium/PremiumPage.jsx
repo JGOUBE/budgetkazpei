@@ -75,7 +75,7 @@ export const PREMIUM_PAGE_COPY = {
       PLAN_PUBLIC_SCAN_LABELS[PLAN_IDS.premium],
       "Historique et statistiques avancées",
       "Export PDF et alertes budget",
-      "Mon Conseiller IA : comprendre votre budget, vos dépenses, vos courses et vos aides pour trouver des économies adaptées",
+      "Mon Conseiller IA — budget, aides et conseils personnalisés pour comprendre vos dépenses, vos courses et faire des économies",
       "Ma liste de courses : produits habituels, prix connus, estimation avant le magasin et partage SMS, WhatsApp, e-mail",
       "Mes économies : comparaisons de prix et conseils",
       "Dossiers, courriers, emails, relances, rendez-vous et recours",
