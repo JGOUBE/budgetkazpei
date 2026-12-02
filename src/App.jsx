@@ -246,7 +246,7 @@ function BudgetKazPeiApp({
     const returningFromCheckout = typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).get("premium_retour") === "1"
 
-    async function loadSubscriptionPlan() {
+    async function loadSubscriptionPlan(claimCheckout = true) {
       if (!user?.id) {
         setSubscriptionPlan("free")
         setSubscriptionHasBillingRecord(false)
@@ -256,8 +256,10 @@ function BudgetKazPeiApp({
       try {
         // A verified account may claim a Stripe checkout delivered before
         // the return redirect. Never trust a query string as proof of payment.
-        const claim = await supabase.rpc("claim_budgetkazpei_stripe_subscription")
-        if (claim.error) console.warn("Liaison Stripe différée", claim.error.code)
+        if (claimCheckout) {
+          const claim = await supabase.rpc("claim_budgetkazpei_stripe_subscription")
+          if (claim.error) console.warn("Liaison Stripe différée", claim.error.code)
+        }
         const { data, error } = await supabase
           .from("user_subscriptions")
           .select("plan, status, updated_at")
@@ -306,11 +308,28 @@ function BudgetKazPeiApp({
       }
     }
 
+    let rechecking = false
+    async function recheckSubscription() {
+      if (!user?.id || canceled || rechecking || document.visibilityState !== "visible") return
+      rechecking = true
+      try {
+        await loadSubscriptionPlan(false)
+      } finally {
+        rechecking = false
+      }
+    }
+
     setSubscriptionLoading(true)
     refreshAfterCheckout()
+    window.addEventListener("focus", recheckSubscription)
+    document.addEventListener("visibilitychange", recheckSubscription)
+    const subscriptionInterval = window.setInterval(recheckSubscription, 120000)
     return () => {
       canceled = true
       if (timer !== null) window.clearTimeout(timer)
+      window.clearInterval(subscriptionInterval)
+      window.removeEventListener("focus", recheckSubscription)
+      document.removeEventListener("visibilitychange", recheckSubscription)
     }
   }, [user?.id, profile?.plan])
 
