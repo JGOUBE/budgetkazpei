@@ -730,3 +730,7 @@
 #root .bkp-app-2026 .bkp-profile-page .bkp-profile-legal-link[href="/terms"] { background:#DED4EF !important; color:#594779 !important; border-color:#B8A7D3 !important; }
 #root .bkp-app-2026 .bkp-profile-page .bkp-profile-legal-link[href="/suppression-compte"] { background:#F3E2DF !important; color:#894B4C !important; border-color:#DDBDB9 !important; }
 #root .bkp-app-2026 .bkp-profile-page .bkp-profile-legal-link > span:last-child { color:inherit !important; }
+
+/* Garder la ponctuation attachée au texte et privilégier les coupures naturelles. */
+#root :is(p,h1,h2,h3,h4,h5,h6,li,label,summary) { line-break:strict; word-break:normal; overflow-wrap:break-word; }
+#root :is(p,li) { text-wrap:pretty; }
