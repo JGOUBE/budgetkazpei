@@ -72,7 +72,7 @@ function stockInitiative({q,a,insights,previous,kr,now}){
 // Explicit monthly savings amount and goal only. No inference of affordability.
 // Compare an explicit discount with an explicit extra cost; never guess fuel prices.
 export function buildNetSavingsAnswer({question="",language="fr"}={}){
- const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"")
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"")
  if(q.length>230||/\b(?:credit|pret|impot|investir|rendement|par mois|par an|par semaine|chaque|autres frais)\b/.test(q))return null
  const amount="(\\d{1,6}(?:[,.]\\d{1,2})?)\\s*(?:€|euros?)"
  const pattern=new RegExp("^(?:si )?(?:j economise|je gagne|je fais une economie de|mi ekonomiz|mi gagne) "+amount+" (?:mais|et) (?:que )?(?:je depense|je paie|je paye|le trajet coute|le detour coute|la livraison coute|mi depans|mi paye|trajet i kout) "+amount+"(?: (?:en essence|en carburant|de carburant|de frais|pour le trajet|en livraison|de livraison|en transport|pou trajet|en frais de trajet))?(?:[,;]?(?: est ce rentable| ca vaut le coup| combien j economise vraiment| combien mi gagne vraiment| est ce que ca vaut le coup))?$")
@@ -85,12 +85,12 @@ export function buildNetSavingsAnswer({question="",language="fr"}={}){
 }
 
 export function buildSavingsGoalInitiative({question="",answer="",language="fr"}={}){
- const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"")
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"")
  if(excluded.test(norm(q))||/\b(?:credit|pret|placement|rendement|interet|investir|dette|urgence|loyer|facture)\b/.test(norm(q)))return null
  const m=q.match(/^(?:je peux economiser|je mets de cote|je peux mettre de cote|mi pe mette de kote|mi pe met de kote) (\d{1,6}(?:[,.]\d{1,2})?)\s*(?:€|euros?) (?:par mois|par mwa|chaque mois|chaque mwa) (?:pour atteindre|pour avoir|pour economiser|pou arrive a|pou nana) (\d{1,7}(?:[,.]\d{1,2})?)\s*(?:€|euros?)$/)
  if(!m)return null
  const monthly=Math.round(Number(m[1].replace(",","."))*100),goal=Math.round(Number(m[2].replace(",","."))*100)
- if(monthly<=0||goal<=0||monthly>=goal)return null
+ if(monthly<=0||goal<=0)return null
  const months=Math.ceil(goal/monthly)
  if(months>600)return null
  const kr=["kr","kreol","cr"].includes(language)
@@ -99,7 +99,7 @@ export function buildSavingsGoalInitiative({question="",answer="",language="fr"}
 // Narrow follow-ups, only against the immediately preceding explicit calculation.
 export function buildInitiativeFollowUp({question="",history=[],language="fr"}={}){
  const previous=Array.isArray(history)?history[0]:null,c=previous?.initiativeContext
- const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/(?<=[a-z])-(?=[a-z])/g," ").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"")
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/(?<=[a-z])-(?=[a-z])/g," ").replace(/\s+/g," ").replace(/\b(\d{1,3})(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?)\b|(?:[,.]\d{1,2})?\s*€)/g,m=>m.replace(/ /g,"")).trim().replace(/[.!?]+$/,"")
  if(!c||q.length>140||(String(question).match(/\?/g)||[]).length>1)return null
  const moneyPattern="(\\d{1,7}(?:[,.]\\d{1,2})?)\\s*(?:€|euros?)"
  const cents=v=>Math.round(Number(v.replace(",","."))*100)
@@ -109,7 +109,7 @@ export function buildInitiativeFollowUp({question="",history=[],language="fr"}={
   let saving=c.saving,cost=c.cost
   const costMatch=q.match(new RegExp("^(?:(?:et si|finalement|en fait|non|mais) )?(?:(?:le trajet|le detour|la livraison) (?:me )?coute|(?:trajet|livraison) i kout|je depense|je paie|mi depans|mi paye) "+moneyPattern+"(?: (?:en essence|en carburant|en livraison|pour le trajet|de frais|pou trajet))?$"))
   const savingMatch=q.match(new RegExp("^(?:(?:et si|finalement|en fait|non|mais) )?(?:j economise|je gagne|mi ekonomiz|mi gagne) "+moneyPattern+"$"))
-  if(costMatch)cost=cents(costMatch[1]);else if(savingMatch)saving=cents(savingMatch[1]);else return null
+  if(costMatch&&/^(?:et si|finalement|en fait|non|mais) |^(?:le trajet|le detour|la livraison|trajet i kout|livraison i kout)/.test(q))cost=cents(costMatch[1]);else if(savingMatch)saving=cents(savingMatch[1]);else return null
   if(!valid(cost)||!valid(saving)||saving<=0)return null
   const net=saving-cost
   const result=net>0?(kr?"I reste aou "+money(net/100)+" lékonomi.":"Il vous reste "+money(net/100)+" d’économie."):net===0?(kr?"Ou gagne rien, bann frais i prend tout.":"Au final, vous n’économisez rien."):(kr?"Ou dépans "+money(-net/100)+" de plis.":"Au final, vous dépensez "+money(-net/100)+" de plus.")
