@@ -67,7 +67,7 @@ export default function HomePage({
             <span className="bkp-home-discovery-title">{isKreol?"Ou té koné ?":"Le saviez-vous ?"} <strong>{isKreol?discovery.titleKr:discovery.title}</strong></span>
             <span className="bkp-home-discovery-body">{isKreol?discovery.bodyKr:discovery.body}</span>
           </span>
-          <ChevronRight size={17} aria-hidden="true"/>
+          {isPremium ? <ChevronRight size={17} aria-hidden="true"/> : <LockKeyhole size={17} aria-label="Premium"/>}
         </button>}
       </header>
 
