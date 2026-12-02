@@ -85,3 +85,14 @@ assert.match(page, /onClick=\{\(\) => addItem\(frequentSuggestion\)\}/);
 assert.match(page, /Ajouter à ma liste/);
 assert.match(page, /Azouté dann la lis/);
 console.log("OK: recurring suggestions use distinct receipts, add the exact product, advance, avoid duplicates and stop when exhausted.");
+
+const skippedHabits = new Set([firstHabit.normalizedName]);
+const skipNext = (currentItems, skipped) => getFrequentShoppingSuggestion(currentItems, recurringHistory, [], undefined, skipped);
+assert.equal(skipNext([], skippedHabits).label, "Lait UHT 1 L", "Next skips without adding");
+assert.equal(skipNext([buildShoppingListItemFromSuggestion(secondHabit)], skippedHabits), null, "Adding the next product must not bring back the skipped product");
+const skipAll = new Set([...skippedHabits, secondHabit.normalizedName]);
+assert.equal(skipNext([], skipAll), null, "All skipped products exhaust the suggestions without looping");
+assert.equal(skipNext([], new Set()).label, firstHabit.label, "A fresh list session can suggest skipped products again");
+assert.match(page, /data-shopping-skip-suggestion onClick=\{\(\) => setSkippedFrequentProductKeys\(prev => new Set\(\[\.\.\.prev, frequentSuggestion\.normalizedName\]\)\)\}/);
+assert.match(page, /"Suivan" : "Suivant"/);
+console.log("OK: Next skips without changing the list, stays skipped after adding, ends without looping and resets for a fresh session.");
