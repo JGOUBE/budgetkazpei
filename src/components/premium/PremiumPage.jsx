@@ -11,10 +11,9 @@ import {
   Star,
 } from "lucide-react"
 import { createColorAliases } from "../../styles/designSystem"
-import { PLAN_IDS, PLAN_NAMES, PLAN_PRICES, PLAN_PUBLIC_SCAN_LABELS } from "../../config/plans"
+import { PLAN_IDS, PLAN_NAMES, PLAN_PRICES, PLAN_PUBLIC_SCAN_LABELS, PREMIUM_ANNUAL_PRICE, STRIPE_LINKS } from "../../config/plans"
 
 const COLORS = createColorAliases()
-const PREMIUM_URL = "/decouvrir"
 
 const PLAN_META = {
   [PLAN_IDS.free]: {
@@ -52,8 +51,6 @@ export const PREMIUM_PAGE_COPY = {
     currentManage: "Gérer mon offre",
     compareTitle: "Comparer les formules",
     compareText: "Gratuit pour découvrir, ou Premium avec le même accompagnement en paiement mensuel ou annuel.",
-    soonTitle: "Bientôt disponibles",
-    soonText: "De nouvelles fonctionnalités viendront compléter BudgetKazPéi.",
     freeBadge: "Découverte",
     premiumBadge: "Populaire",
     premiumPlusBadge: "Premium",
@@ -85,11 +82,6 @@ export const PREMIUM_PAGE_COPY = {
       "Tout le Premium",
       PLAN_PUBLIC_SCAN_LABELS[PLAN_IDS.premiumPlus],
       "Accompagnement complet : dossiers, courriers, emails, relances et recours",
-    ],
-    soonFeatures: [
-      "Base de prix locale enrichie progressivement",
-      "Reconnaissance de nouveaux produits",
-      "Veille personnalisée sur les aides et droits",
     ],
     scanCardTitles: {
       [PLAN_IDS.free]: PLAN_PUBLIC_SCAN_LABELS[PLAN_IDS.free],
@@ -123,8 +115,6 @@ export const PREMIUM_PAGE_COPY = {
     currentManage: "Gèr mon lof",
     compareTitle: "Konpar bann offres",
     compareText: "Bann kart pli kout, ek an prémyé sak ou kapav servi tout suite.",
-    soonTitle: "An préparasyon",
-    soonText: "Nouvelles fonksyon va konplète BudgetKazPéi.",
     freeBadge: "Pou dékouv",
     premiumBadge: "Nou konsey",
     premiumPlusBadge: "Lakonpagnman complet",
@@ -157,11 +147,6 @@ export const PREMIUM_PAGE_COPY = {
       "Scanner Premium",
       "Konseyé BudgetKazPéi+ — lakonpagnman avansé",
       "Dosyé, kourrié, email, relans, randévou ek rekour",
-    ],
-    soonFeatures: [
-      "Konparézon entélizan pou bann promos",
-      "Analiz pli poussé su out courses",
-      "Veille pèsonalizé su bann èd ek drwa",
     ],
     scanCardTitles: {
       [PLAN_IDS.free]: "3 scans offerts dann bann 30 promié zour",
@@ -204,7 +189,7 @@ function planFeatures(planId, labels) {
   return labels.premiumPlusFeatures
 }
 
-function PlanCard({ planId, currentPlanId, labels }) {
+function PlanCard({ planId, currentPlanId, labels, canSubscribe = false }) {
   const meta = PLAN_META[planId]
   const Icon = meta.icon
   const badge = planBadgeLabel(planId, currentPlanId, labels)
@@ -277,7 +262,29 @@ function PlanCard({ planId, currentPlanId, labels }) {
           </div>
         ))}
       </div>
+      {planId === PLAN_IDS.premium && canSubscribe && <button className="bkp-offer-discover" type="button" onClick={() => document.getElementById("premium-checkout")?.scrollIntoView({ block: "start" })} style={{ minHeight: 48, borderRadius: 12, padding: "10px 14px", fontWeight: 850, fontFamily: "inherit", cursor: "pointer" }}>{labels === PREMIUM_PAGE_COPY.kr ? "Swazi mon abonnman" : "Choisir mon abonnement Premium"}</button>}
     </article>
+  )
+}
+
+function PremiumCheckout({ isKreol }) {
+  const options = [
+    { id: "monthly", label: isKreol ? "Chak mwa" : "Abonnement mensuel", price: PLAN_PRICES[PLAN_IDS.premium], href: STRIPE_LINKS.premiumMonthly, action: isKreol ? "Pran Premium chak mwa" : "Souscrire au mois" },
+    { id: "annual", label: isKreol ? "Chak ané" : "Abonnement annuel", price: PREMIUM_ANNUAL_PRICE, href: STRIPE_LINKS.premiumAnnual, action: isKreol ? "Pran Premium chak ané" : "Souscrire à l’année" },
+  ]
+  return (
+    <section id="premium-checkout" aria-labelledby="premium-checkout-title" style={{ background: "#E1F1E7", border: "1px solid #B7D1BF", borderRadius: 20, padding: 18, display: "grid", gap: 12, scrollMarginTop: 100 }}>
+      <h2 id="premium-checkout-title" style={{ margin: 0, fontSize: 22 }}>{isKreol ? "Pran Premium" : "Souscrire à Premium"}</h2>
+      <p style={{ margin: 0, fontSize: 14 }}>{isKreol ? "Minm fonksyon, chak mwa ou chak ané." : "Les mêmes fonctionnalités, au mois ou à l’année. Choisissez votre abonnement."}</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 12 }}>
+        {options.map(option => <div key={option.id} style={{ background: "#F5FAF6", border: "1px solid #B7D1BF", borderRadius: 14, padding: 14, display: "grid", gap: 8 }}>
+          <span style={{ fontWeight: 750, color: "#38684A" }}>{option.label}</span>
+          <strong style={{ fontSize: 22 }}>{option.price}</strong>
+          <a className="bkp-premium-payment-link" href={option.href} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, padding: "10px 12px", boxSizing: "border-box", borderRadius: 12, border: "1px solid #AAC9B2", background: "#CFE6D5", color: "#285C45", textAlign: "center", textDecoration: "none", fontWeight: 850 }}><LockKeyhole size={16} aria-hidden="true" />{option.action}</a>
+        </div>)}
+      </div>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: "#38684A" }}>{isKreol ? "Peyman sékirizé par Stripe. Servi minm ladres e-mail que out kont BudgetKazPéi. Ou pé arèt renouvèlman." : "Paiement sécurisé par Stripe. Utilisez la même adresse e-mail que votre compte BudgetKazPéi. Vous pouvez arrêter le renouvellement."}</p>
+    </section>
   )
 }
 
@@ -320,10 +327,7 @@ export default function PremiumPage({
   const [billingError, setBillingError] = useState("")
 
   async function openPremiumOptions() {
-    if (!hasPremiumAccess) {
-      window.open(PREMIUM_URL, "_blank", "noopener,noreferrer")
-      return
-    }
+    if (!hasPremiumAccess) return
     if (billingLoading || subscriptionLoading) return
     setBillingLoading(true)
     setBillingError("")
@@ -380,7 +384,7 @@ export default function PremiumPage({
             </p>
           </div>
 
-          <button
+          {hasPremiumAccess && <button
             type="button"
             className="bkp-offer-discover"
             onClick={openPremiumOptions}
@@ -400,8 +404,8 @@ export default function PremiumPage({
           >
             {billingLoading
               ? (isKreol ? "Ouverture..." : "Ouverture...")
-              : hasPremiumAccess ? labels.currentManage : labels.compareTitle}
-          </button>
+              : labels.currentManage}
+          </button>}
           {billingError && (
             <p role="alert" style={{ margin: 0, color: COLORS.muted, fontSize: 13 }}>
               {billingError} <a href="mailto:bonjour@budgetkazpei.re" style={{ color: "#286A5D" }}>
@@ -410,6 +414,8 @@ export default function PremiumPage({
             </p>
           )}
         </div>
+
+        {!subscriptionLoading && !hasPremiumAccess && <PremiumCheckout isKreol={isKreol} />}
 
         <div
           style={{
@@ -495,75 +501,11 @@ export default function PremiumPage({
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 16 }}>
           <PlanCard planId={PLAN_IDS.free} currentPlanId={resolvedPlanId} labels={labels} />
-          <PlanCard planId={PLAN_IDS.premium} currentPlanId={resolvedPlanId} labels={labels} />
+          <PlanCard planId={PLAN_IDS.premium} currentPlanId={resolvedPlanId} labels={labels} canSubscribe={!subscriptionLoading && !hasPremiumAccess} />
         </div>
       </section>
 
-      <section
-        style={{
-          borderRadius: 22,
-          border: `1px solid ${COLORS.border}`,
-          background: COLORS.cardLight,
-          padding: 20,
-          display: "grid",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 14,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "rgba(35,211,214,.12)",
-              color: COLORS.cyan,
-            }}
-          >
-            <Sparkles size={20} strokeWidth={2.2} />
-          </span>
-          <div>
-            <div style={{ color: COLORS.text, fontSize: 18, fontWeight: 900 }}>{labels.soonTitle}</div>
-            <div style={{ color: COLORS.muted, fontSize: 14, lineHeight: 1.5 }}>{labels.soonText}</div>
-          </div>
-        </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12 }}>
-          {labels.soonFeatures.map(feature => (
-            <div
-              key={feature}
-              style={{
-                borderRadius: 18,
-                border: `1px dashed ${COLORS.border}`,
-                background: COLORS.card,
-                padding: 14,
-                display: "flex",
-                gap: 10,
-                alignItems: "flex-start",
-              }}
-            >
-              <span
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 12,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "rgba(167,139,250,.12)",
-                  color: COLORS.purple,
-                  flexShrink: 0,
-                }}
-              >
-                <Sparkles size={15} strokeWidth={2.2} />
-              </span>
-              <span style={{ color: COLORS.text, fontSize: 14, lineHeight: 1.45 }}>{feature}</span>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   )
 }
