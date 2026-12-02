@@ -11,7 +11,7 @@ import {
   Star,
 } from "lucide-react"
 import { createColorAliases } from "../../styles/designSystem"
-import { PLAN_IDS, PLAN_NAMES, PLAN_PRICES, PLAN_PUBLIC_SCAN_LABELS, PREMIUM_ANNUAL_PRICE, STRIPE_LINKS } from "../../config/plans"
+import { PLAN_IDS, PLAN_NAMES, PLAN_PRICES, PLAN_PUBLIC_SCAN_LABELS, PREMIUM_ANNUAL_PRICE, STRIPE_LINKS, buildPremiumPaymentUrl } from "../../config/plans"
 
 const COLORS = createColorAliases()
 
@@ -267,7 +267,7 @@ function PlanCard({ planId, currentPlanId, labels, canSubscribe = false }) {
   )
 }
 
-function PremiumCheckout({ isKreol }) {
+function PremiumCheckout({ isKreol, email }) {
   const options = [
     { id: "monthly", label: isKreol ? "Chak mwa" : "Abonnement mensuel", price: PLAN_PRICES[PLAN_IDS.premium], href: STRIPE_LINKS.premiumMonthly, action: isKreol ? "Pran Premium chak mwa" : "Souscrire au mois" },
     { id: "annual", label: isKreol ? "Chak ané" : "Abonnement annuel", price: PREMIUM_ANNUAL_PRICE, href: STRIPE_LINKS.premiumAnnual, action: isKreol ? "Pran Premium chak ané" : "Souscrire à l’année" },
@@ -280,10 +280,10 @@ function PremiumCheckout({ isKreol }) {
         {options.map(option => <div key={option.id} style={{ background: "#F5FAF6", border: "1px solid #B7D1BF", borderRadius: 14, padding: 14, display: "grid", gap: 8 }}>
           <span style={{ fontWeight: 750, color: "#38684A" }}>{option.label}</span>
           <strong style={{ fontSize: 22 }}>{option.price}</strong>
-          <a className="bkp-premium-payment-link" href={option.href} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, padding: "10px 12px", boxSizing: "border-box", borderRadius: 12, border: "1px solid #AAC9B2", background: "#CFE6D5", color: "#285C45", textAlign: "center", textDecoration: "none", fontWeight: 850 }}><LockKeyhole size={16} aria-hidden="true" />{option.action}</a>
+          <a className="bkp-premium-payment-link" href={buildPremiumPaymentUrl(option.href, email)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, padding: "10px 12px", boxSizing: "border-box", borderRadius: 12, border: "1px solid #AAC9B2", background: "#CFE6D5", color: "#285C45", textAlign: "center", textDecoration: "none", fontWeight: 850 }}><LockKeyhole size={16} aria-hidden="true" />{option.action}</a>
         </div>)}
       </div>
-      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: "#38684A" }}>{isKreol ? "Peyman sékirizé par Stripe. Servi minm ladres e-mail que out kont BudgetKazPéi. Ou pé arèt renouvèlman." : "Paiement sécurisé par Stripe. Utilisez la même adresse e-mail que votre compte BudgetKazPéi. Vous pouvez arrêter le renouvellement."}</p>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: "#38684A" }}>{isKreol ? "Peyman sékirizé par Stripe. Ladres e-mail out kont BudgetKazPéi lé ranpli otomatikman. Ou pé arèt renouvèlman." : "Paiement sécurisé par Stripe. Votre adresse e-mail BudgetKazPéi est renseignée automatiquement. Vous pouvez arrêter le renouvellement."}</p>
     </section>
   )
 }
@@ -310,6 +310,7 @@ function CheckIcon({ accent, locked = false }) {
 }
 
 export default function PremiumPage({
+  user,
   isPremium,
   isPremiumPlus = false,
   currentPlan = PLAN_IDS.free,
@@ -415,7 +416,7 @@ export default function PremiumPage({
           )}
         </div>
 
-        {!subscriptionLoading && !hasPremiumAccess && <PremiumCheckout isKreol={isKreol} />}
+        {!subscriptionLoading && !hasPremiumAccess && <PremiumCheckout isKreol={isKreol} email={user?.email} />}
 
         <div
           style={{
