@@ -415,3 +415,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bk-offers-page * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Offres distinctes, sans relief. */
+.bk-offers-page .pricing-card.pricing-card--neutral { background:#E1ECF8 !important; border-color:#A9C3DF; }
+.bk-offers-page .pricing-card.pricing-card--featured { background:#E1F1E7 !important; border-color:#9FCAB6; }
