@@ -37,6 +37,7 @@ import ContactPage from "./components/contact/ContactPage"
 import ConseillerPage from "./components/conseiller/ConseillerPage"
 import ReceiptsPage from "./features/receipts/pages/ReceiptsPage"
 import ShoppingHubPage from "./features/shopping/pages/ShoppingHubPage"
+import ShoppingPremiumGate from "./components/premium/ShoppingPremiumGate"
 import ShoppingInsightsPage from "./features/shopping/pages/ShoppingInsightsPage"
 import SavingsPage from "./pages/SavingsPage"
 import ShoppingListPage from "./pages/ShoppingListPage"
@@ -918,7 +919,11 @@ function BudgetKazPeiApp({
         )}
 
         {/* Création de liste depuis l'accueil : écran dédié, sans onglets ni tableau de bord Courses. */}
-        {activeNav === "shoppingListOnly" && (
+        {(activeNav === "shoppingListOnly" || activeNav === "shoppingSavingsOnly") && !hasPremiumAccess && (
+          <ShoppingPremiumGate language={lang} loading={subscriptionLoading} feature={activeNav === "shoppingListOnly" ? "list" : "savings"} onDiscover={() => handleNavChange("premium")} />
+        )}
+
+        {activeNav === "shoppingListOnly" && hasPremiumAccess && (
           <ShoppingListPage
             standalone
             user={user}
@@ -936,7 +941,7 @@ function BudgetKazPeiApp({
           </main>
         )}
 
-        {activeNav === "shoppingSavingsOnly" && (
+        {activeNav === "shoppingSavingsOnly" && hasPremiumAccess && (
           <main className="bkp-shopping-hub bkp-shopping-standalone" aria-label={lang === "fr" ? "Mes économies" : "Mon bann lékonomi"}>
             <SavingsPage user={user} language={lang} standalone />
           </main>
@@ -950,6 +955,8 @@ function BudgetKazPeiApp({
             language={lang}
             transactions={transactions}
             activeTab={shoppingTab}
+            hasPremiumAccess={hasPremiumAccess}
+            subscriptionLoading={subscriptionLoading}
             onTabChange={setShoppingTab}
             onOpenReceipts={() => setActiveNav("receipts")}
             onNavigate={handleNavChange}
