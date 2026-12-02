@@ -76,10 +76,10 @@ import {
 const COLORS = createColorAliases()
 
 function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768)
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024)
 
   useEffect(() => {
-    const handler = () => setIsMobile(window.innerWidth < 768)
+    const handler = () => setIsMobile(window.innerWidth < 1024)
     window.addEventListener("resize", handler)
     return () => window.removeEventListener("resize", handler)
   }, [])
@@ -550,6 +550,7 @@ function BudgetKazPeiApp({
     >
       {isMobile && (
         <div
+          className="bkp-mobile-header"
           style={{
             position: "fixed",
             top: 0,
@@ -606,7 +607,7 @@ function BudgetKazPeiApp({
             <span style={{ fontSize: 15, fontWeight: 950, color: COLORS.text, lineHeight: 1, whiteSpace: "nowrap" }}>BudgetKazPéi</span>
           </button>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <div className="bkp-mobile-header-actions" style={{ display: "flex", alignItems: "center", gap: 2 }}>
             <button
               type="button"
               className="bkp-header-lang"
@@ -712,10 +713,11 @@ function BudgetKazPeiApp({
       )}
 
       <div
+        className="bkp-main-content"
         style={{
           flex: 1,
           padding: isMobile
-            ? (activeNav === "dashboard" ? `76px 0 calc(24px + env(safe-area-inset-bottom))` : `76px 16px calc(96px + env(safe-area-inset-bottom))`)
+            ? (activeNav === "dashboard" ? `76px 0 calc(24px + env(safe-area-inset-bottom))` : `76px clamp(12px, 3.5vw, 24px) calc(48px + env(safe-area-inset-bottom))`)
             : "32px 28px 48px",
           overflowY: "auto",
           maxHeight: isMobile ? "none" : "100vh",
@@ -733,13 +735,13 @@ function BudgetKazPeiApp({
           />
         )}
 
-        <div className={activeNav === "dashboard" ? undefined : "bkp-premium-zone"}>
+        <div className={activeNav === "dashboard" ? "bkp-main-home" : "bkp-premium-zone"}>
         {activeNav !== "dashboard" && (
           <button
             type="button"
             onClick={() => handleNavChange("dashboard")}
             style={{
-              minHeight: 42,
+              minHeight: 44,
               marginBottom: 16,
               padding: "0 14px",
               borderRadius: 14,
@@ -753,7 +755,7 @@ function BudgetKazPeiApp({
               fontSize: 13,
               fontWeight: 900,
               cursor: "pointer",
-              boxShadow: "0 6px 16px rgba(15,23,42,.06)",
+              boxShadow: "none",
             }}
           >
             <BkIcons.dashboard size={17} />
