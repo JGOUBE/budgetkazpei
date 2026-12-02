@@ -73,10 +73,12 @@ export default function ContactPage({ user, t }) {
   const [sending, setSending] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState("")
+  const [deliveryNotice, setDeliveryNotice] = useState("")
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError("")
+    setDeliveryNotice("")
     setSuccess(false)
 
     const formElement = e.currentTarget
@@ -94,6 +96,7 @@ export default function ContactPage({ user, t }) {
 
     setSending(true)
 
+    let saved = false
     try {
       const subjectByType = {
         question: tr(isKreol, "Question / besoin d'aide", "Question / besoin d'ed"),
@@ -122,6 +125,7 @@ export default function ContactPage({ user, t }) {
         .single()
 
       if (insertError) throw insertError
+      saved = true
 
       const { data: mailData, error: mailError } = await supabase.functions.invoke(
         "send-support-email",
@@ -155,13 +159,12 @@ export default function ContactPage({ user, t }) {
     } catch (err) {
       console.error("Erreur envoi message support:", err)
       setSuccess(false)
-      setError(
-        tr(
-          isKreol,
-          "Le message n'a pas pu être envoyé par email. Vérifiez la fonction Supabase send-support-email.",
-          "Lo message la pa pu être envoyé par email. Vérifie fonction Supabase send-support-email."
-        )
-      )
+      if (saved) {
+        setDeliveryNotice(tr(isKreol, "Votre message a bien été enregistré. La notification par email n’a pas pu être envoyée. Inutile de renvoyer votre demande.", "Out message lé bien anrezistré. La notification par email la pa parti. Pa besoin anvoyé ankor."))
+        formElement.reset()
+      } else {
+        setError(tr(isKreol, "Votre message n’a pas pu être enregistré. Réessayez ou écrivez-nous directement.", "Out message la pa pu être anrezistré. Réessayé ou écri a nou directement."))
+      }
     } finally {
       setSending(false)
     }
@@ -334,6 +337,12 @@ export default function ContactPage({ user, t }) {
                 style={inputStyle(pageTheme, { padding: "14px", resize: "vertical", minHeight: 180 })}
               />
             </Field>
+
+            {deliveryNotice && (
+              <div role="status" style={{ background: COLORS.pastelBlue, border: `1px solid ${COLORS.border}`, borderRadius: 14, padding: "12px 14px", fontSize: 13, color: COLORS.text }}>
+                {deliveryNotice}
+              </div>
+            )}
 
             {error && (
               <div
