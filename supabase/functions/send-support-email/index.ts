@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   try {
     const resendApiKey = Deno.env.get("RESEND_API_KEY")
     const supportToEmail =
-      Deno.env.get("SUPPORT_TO_EMAIL") || "contact.budgetkazpei@gmail.com"
+      "bonjour@budgetkazpei.re"
 
     if (!resendApiKey) {
       return jsonResponse({ ok: false, error: "RESEND_API_KEY manquant" }, 500)
@@ -89,7 +89,7 @@ ${message}
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "BudgetKazPei <onboarding@resend.dev>",
+        from: "BudgetKazPeï <bonjour@budgetkazpei.re>",
         to: [supportToEmail],
         reply_to: userEmail,
         subject: emailSubject,
