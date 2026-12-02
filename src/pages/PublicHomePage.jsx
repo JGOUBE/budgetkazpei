@@ -18,7 +18,7 @@ import LandingLink from "../components/landing/LandingLink"
 import { LANDING_LANGUAGES, getLandingContent } from "../components/landing/landingContent"
 import "../styles/landing-clean.css"
 
-const CONTACT_EMAIL = "contact.budgetkazpei@gmail.com"
+const CONTACT_EMAIL = "bonjour@budgetkazpei.re"
 const LANDING_LANGUAGE_STORAGE_KEY = "budgetkazpei-public-language"
 
 function upsertMeta(selector, attributes) {
