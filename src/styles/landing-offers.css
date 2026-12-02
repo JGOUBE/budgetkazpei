@@ -419,3 +419,6 @@
 /* Offres distinctes, sans relief. */
 .bk-offers-page .pricing-card.pricing-card--neutral { background:#E1ECF8 !important; border-color:#A9C3DF; }
 .bk-offers-page .pricing-card.pricing-card--featured { background:#E1F1E7 !important; border-color:#9FCAB6; }
+
+.bk-offers-page .bkp-offer-free-text { color:#395A87; }
+.bk-offers-page .bkp-offer-premium-text { color:#28634B; }
