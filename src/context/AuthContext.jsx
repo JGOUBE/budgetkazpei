@@ -96,47 +96,55 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let mounted = true
+    let restored = false
+    let retryTimer
+    let attempt = 0
+
+    const retryable = error => {
+      const status = Number(error?.status || 0)
+      return error?.name === "AuthRetryableFetchError" || error instanceof TypeError ||
+        status === 0 || status === 429 || status >= 500
+    }
 
     async function initSession() {
+      if (!mounted || restored) return
       try {
         const { data, error } = await supabase.auth.getSession()
-
-        if (!mounted) return
-
-        if (error) {
-          setAuthError(mapAuthError(error, "Impossible de récupérer votre session."))
-          applySession(null)
-        } else {
-          applySession(data.session ?? null)
+        if (!mounted || restored) return
+        if (error) throw error
+        restored = true
+        applySession(data.session ?? null)
+        setLoading(false)
+      } catch (error) {
+        if (!mounted || restored) return
+        if (retryable(error)) {
+          // A temporary connection failure is not a logout.
+          attempt += 1
+          retryTimer = window.setTimeout(initSession, Math.min(15000, 1000 * 2 ** Math.min(attempt, 4)))
+          return
         }
-      } catch (err) {
-        console.error("Erreur initSession:", err)
-
-        if (mounted) {
-          setAuthError(mapAuthError(err, "Impossible de récupérer votre session."))
-          applySession(null)
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false)
-        }
+        restored = true
+        setAuthError(mapAuthError(error, "Impossible de récupérer votre session."))
+        applySession(null)
+        setLoading(false)
       }
     }
 
-    initSession()
-
     const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return
-
-      applySession(nextSession ?? null)
-      setLoading(false)
-
-      if (event === "SIGNED_IN" && nextSession?.user) {
-        markAuthenticatedDevice()
-        setHasAuthenticatedBefore(true)
-      }
-
-      if (event === "SIGNED_OUT" || !nextSession) {
+      // The initial event can be empty during a temporary refresh failure.
+      // Let getSession settle before exposing the login page.
+      if (event === "INITIAL_SESSION") return
+      if (nextSession?.user) {
+        restored = true
+        window.clearTimeout(retryTimer)
+        applySession(nextSession)
+        setLoading(false)
+      } else if (event === "SIGNED_OUT") {
+        restored = true
+        window.clearTimeout(retryTimer)
+        applySession(null)
+        setLoading(false)
         const path = window.location.pathname
         if (isProtectedPath(path) || isAuthCallbackPath(path)) {
           setAuthMessage(SESSION_EXPIRED_MESSAGE)
@@ -145,8 +153,18 @@ export function AuthProvider({ children }) {
       }
     })
 
+    initSession()
+    function onOnline() {
+      if (!restored) {
+        window.clearTimeout(retryTimer)
+        initSession()
+      }
+    }
+    window.addEventListener("online", onOnline)
     return () => {
       mounted = false
+      window.clearTimeout(retryTimer)
+      window.removeEventListener("online", onOnline)
       data?.subscription?.unsubscribe()
     }
   }, [applySession])
@@ -156,7 +174,7 @@ export function AuthProvider({ children }) {
 
     if (error) {
       setAuthError(mapAuthError(error, "Impossible de récupérer votre session."))
-      applySession(null)
+      // Keep the current session on a transient refresh error; SIGNED_OUT handles actual revocation.
       throw toUserError(error, "Impossible de récupérer votre session.")
     }
 
