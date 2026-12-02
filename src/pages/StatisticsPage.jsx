@@ -5,16 +5,16 @@ import { formatMontant } from "../utils/format"
 import { useTheme } from "../styles/ThemeProvider"
 
 const CATEGORY_COLORS = {
-  logement: "#826957",
-  alimentaire: "#607C4C",
-  energie: "#8A8066",
-  loisirs: "#8A7869",
-  transport: "#6B7A58",
-  divers: "#9A7768",
-  sante: "#56725D",
+  logement: "#87A9DB",
+  alimentaire: "#8BC89D",
+  energie: "#E4CD7D",
+  loisirs: "#B6A3DF",
+  transport: "#68C1C9",
+  divers: "#D5B0CA",
+  sante: "#A8C7A0",
 }
 
-const CHART_COLORS = ["#607C4C", "#826957", "#8A8066", "#8A7869", "#6B7A58", "#9A7768"]
+const CHART_COLORS = ["#87A9DB", "#8BC89D", "#E4CD7D", "#B6A3DF", "#68C1C9", "#D5B0CA"]
 
 const TEXT = {
   fr: {
@@ -327,7 +327,7 @@ function CategoriesChart({ colors, data, txt, isKreol }) {
           <div style={{ height: 250 }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={data.slice(0, 6)} dataKey="depense" nameKey="id" innerRadius={58} outerRadius={90}>
+                <Pie data={data.slice(0, 6)} dataKey="depense" nameKey="id" innerRadius={58} outerRadius={90} stroke="#FFFFFF" strokeWidth={2}>
                   {data.slice(0, 6).map((row, index) => <Cell key={index} fill={getCategoryColor(row.id || row.category || row.label, index)} />)}
                 </Pie>
                 <Tooltip formatter={(value, name) => [formatMontant(value), getCategoryLabel(name, isKreol)]} />
