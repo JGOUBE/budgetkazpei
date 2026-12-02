@@ -10,6 +10,7 @@ import {
   PLAN_FEATURE_STATUS,
   PLAN_IDS,
   STRIPE_LINKS,
+  buildPremiumPaymentUrl,
 } from "../config/plans"
 import "../styles/landing-clean.css"
 import "../styles/landing-offers.css"
@@ -190,7 +191,7 @@ function usePremiumSeo(content, language) {
   }, [content, language])
 }
 
-function PlanCard({ plan, content, isAuthenticated, billingPeriod, onBillingPeriodChange, isFrench }) {
+function PlanCard({ plan, content, isAuthenticated, email, billingPeriod, onBillingPeriodChange, isFrench }) {
   const isFree = plan.id === PLAN_IDS.free
   const annual = !isFree && billingPeriod === "annual"
   const badge = isFree ? null : content.recommended
@@ -204,7 +205,7 @@ function PlanCard({ plan, content, isAuthenticated, billingPeriod, onBillingPeri
   const href = isFree
     ? (isAuthenticated ? "/app" : "/register")
     : !isAuthenticated ? "/register"
-      : annual ? STRIPE_LINKS.premiumAnnual : STRIPE_LINKS.premiumMonthly
+      : buildPremiumPaymentUrl(annual ? STRIPE_LINKS.premiumAnnual : STRIPE_LINKS.premiumMonthly, email)
   const displayPrice = isFree ? "0 €" : annual ? "49,90 €" : "4,99 €"
 
   return (
@@ -281,7 +282,7 @@ function PlanCard({ plan, content, isAuthenticated, billingPeriod, onBillingPeri
   )
 }
 
-export default function PremiumLandingPage({ isAuthenticated = false }) {
+export default function PremiumLandingPage({ isAuthenticated = false, email }) {
   const [language, setLanguage] = useState(getInitialLanguage)
   const [billingPeriod, setBillingPeriod] = useState("monthly")
   const sharedContent = getLandingContent(language)
@@ -393,6 +394,7 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
                 plan={plan}
                 content={content.offers}
                 isAuthenticated={isAuthenticated}
+                email={email}
                 billingPeriod={billingPeriod}
                 onBillingPeriodChange={setBillingPeriod}
                 isFrench={fr}
