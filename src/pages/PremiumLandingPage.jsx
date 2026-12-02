@@ -76,7 +76,7 @@ const PREMIUM_CONTENT = {
         {
           label: "Je veux être conseillé au quotidien",
           plan: "Premium",
-          text: "Le Conseiller aide à comprendre votre budget, vos dépenses, vos courses et les aides disponibles.",
+          text: "Le Conseiller vous aide à comprendre votre budget, vos dépenses, vos courses et les aides disponibles. Surtout, il repère avec vous des pistes concrètes pour économiser de l’argent au quotidien.",
         },
       ],
     },
@@ -168,7 +168,7 @@ const PREMIUM_CONTENT = {
         {
           label: "Mi vé gagn konsey dann mon kotidien",
           plan: "Premium",
-          text: "Konseyé-la i aide aou konprann out bidjé, dépans, courses ek bann èd.",
+          text: "Konseyé-la i aide aou konprann out bidjé, out dépans, out courses ek bann èd disponib. Sirtou, li aide aou trouv bann fason pou fé lékonomi chak zour.",
         },
       ],
     },
@@ -350,8 +350,8 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
     hero: {
       ...rawContent.hero,
       text: fr
-        ? "Commencez gratuitement. Avec Premium à 4,99 €/mois, préparez vos listes de courses, estimez votre panier, repérez les économies et bénéficiez de Mon Conseiller IA."
-        : "Koumans gratis. Ek Premium 4,99 € par mwa, prépar out list courses, estim lo pri, repèr bann lékonomi ek gagne Mon Konseyé IA.",
+        ? "Commencez gratuitement. Avec Premium, gagnez du temps, préparez votre budget courses avant de partir et découvrez des moyens concrets de faire des économies grâce à votre Conseiller IA."
+        : "Koumans gratis. Ek Premium, gagne du tan, prépar out bidjé courses avan alé magazin ek trouv bann fason pou fé lékonomi ek Mon Konseyé IA.",
     },
     offers: {
       ...rawContent.offers,
@@ -368,14 +368,14 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
     faq: {
       ...rawContent.faq,
       items: fr ? [
-        ["Quelle différence entre Premium mensuel et annuel ?", "Les mêmes avantages : Conseiller IA, liste de courses intelligente, Mes économies, démarches et scanner Premium. Seul le rythme de paiement change."],
-        ["Comment fonctionne la liste de courses Premium ?", "Ajoutez les suggestions selon vos achats, voyez les prix connus et le total estimé, puis partagez par SMS ou WhatsApp. Le montant peut varier en magasin."],
+        ["Quelle est la différence entre Gratuit et Premium ?", "Gratuit vous permet de suivre votre budget, vos revenus et vos dépenses, de consulter les aides et les bons plans locaux. Premium va plus loin : son objectif est de vous aider à dépenser moins et à gagner du temps. Le Conseiller analyse votre situation, vos achats et vos dépenses pour vous proposer des économies adaptées. La liste de courses vous aide à maîtriser votre budget avant même d’aller au magasin, et Mes économies vous aide à repérer les meilleures opportunités."],
+        ["Comment fonctionne la liste de courses Premium ?", "Gagnez du temps : retrouvez vos produits habituels et ajoutez-les rapidement grâce aux suggestions. Les prix disponibles sont déjà renseignés et le total estimé vous donne une idée de votre budget avant même de partir faire vos courses. Vous manquez de temps ? Envoyez votre liste à un proche par SMS, WhatsApp, e-mail ou via les options de partage de votre appareil. Les prix peuvent varier en magasin."],
         ["Comment fonctionnent les scans gratuits ?", "Trois scans sont offerts au total durant les 30 premiers jours suivant l'inscription. Après cette période, le scanner reste accessible avec Premium."],
         ["Que se passe-t-il en cas d'utilisation inhabituelle ?", "Une protection interne peut temporairement interrompre les nouveaux scans ou analyses IA et vous inviter à contacter l'équipe. Vos données restent accessibles."],
         ["Puis-je résilier mon abonnement ?", "Oui, vous pouvez arrêter le renouvellement de Premium. L'abonnement annuel reste accessible jusqu'à la fin de sa période payée."],
       ] : [
-        ["Kosa lé diferans Premium chak mwa ek chak ané ?", "Minm fonksyon dann dé formule : Konseyé IA, list courses, bann lékonomi, démarches ek scanner Premium. Sé fason peyman i sanze."],
-        ["Koman mon list courses Premium i mars ?", "Azout bann produits selon out labitid, gad bann pri koni ek lo total estimé, épi partaz par SMS ou WhatsApp."],
+        ["Kosa lé diferans ant Gratis ek Premium ?", "Gratis i permet aou swiv out bidjé, out larzan ek out dépans, war bann èd ek bon plan lokal. Premium i aide aou fé lékonomi ek gagne du tan : Konseyé-la i gad out situasion, out achats ek out dépans pou propose bann fason pou dépansé mwin. Ek out list courses, ou pé prépar out bidjé avan alé magazin."],
+        ["Koman mon list courses Premium i mars ?", "Gagne du tan : retrouv bann produits ou achète souvan ek azout azot vit. Bann pri koni lé déza ranpli. Ou néna in lidé lo total avan alé fé out courses. Ou néna pa lo tan ? Anvoy out list in proche par SMS, WhatsApp, e-mail ou lezot fason partaz out téléfon. Bann pri pé sanze an magazin."],
         ["Koman bann scans gratis i mars ?", "Troi scans ofèr dann bann 30 prémyé zour apré l'inskripsyon. Apré, scanner lé dann Premium."],
         ["Kosa i ariv si i néna in utilisation inhabituel ?", "In protéksyon an aryer-plan pé aret bann nouvo scans ou analyses IA ek demand aou kontakte l'équipe. Out données i reste disponib."],
         ["Mi pé aret mon abonnement ?", "Wi, ou pé aret renouvèlman Premium. L'abonnement ané i reste disponib ziska fin période peyé."],
