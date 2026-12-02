@@ -338,13 +338,21 @@ export default function PremiumPage({
       })
       if (error || !data?.success || typeof data.url !== "string" ||
           !data.url.startsWith("https://billing.stripe.com/")) {
-        throw new Error(data?.code || "portal_unavailable")
+        const details = error?.context && typeof error.context.json === "function"
+          ? await error.context.json().catch(() => null) : null
+        throw new Error(details?.code || data?.code || "portal_unavailable")
       }
       window.location.assign(data.url)
-    } catch {
-      setBillingError(isKreol
-        ? "Nou pé pa ouv out espace abonnman pou l'instant. Kontakte nout lékip."
-        : "Impossible d'ouvrir votre espace de gestion pour le moment. Contactez notre équipe.")
+    } catch (error) {
+      if (["stripe_customer_not_found", "no_stripe_subscription"].includes(error?.message)) {
+        setBillingError(isKreol
+          ? "Out accès Premium i res parey. Néna poin abonnman rattaché à nout kont Stripe aktyèl."
+          : "Votre accès Premium reste inchangé. Aucun abonnement rattaché à notre compte de paiement actuel ne peut être géré ici.")
+      } else {
+        setBillingError(isKreol
+          ? "Nou pé pa ouv out espace abonnman pou l'instant. Kontakte nout lékip."
+          : "Impossible d'ouvrir votre espace de gestion pour le moment. Contactez notre équipe.")
+      }
     } finally {
       setBillingLoading(false)
     }
