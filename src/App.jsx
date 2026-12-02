@@ -201,6 +201,7 @@ function BudgetKazPeiApp({
   const [activeNav, setActiveNav] = useState(initialSectionTarget.section)
   const [shoppingTab, setShoppingTab] = useState(initialSectionTarget.shoppingTab || "overview")
   const [advisorDiscoveryTarget, setAdvisorDiscoveryTarget] = useState(null)
+  const [advisorReturnSection, setAdvisorReturnSection] = useState(null)
   const [goodDealsNavigationTarget, setGoodDealsNavigationTarget] = useState(
     initialSectionTarget.context ? { ...initialSectionTarget.context, goodDealsView: initialSectionTarget.goodDealsView } : null,
   )
@@ -451,9 +452,11 @@ function BudgetKazPeiApp({
     }
   }, [user?.id, profile?.commune])
 
-  const handleNavChange = useCallback((nav) => {
+  const handleNavChange = useCallback((nav, options = {}) => {
     const target = resolveAppSectionTarget(nav)
     const normalizedNav = target.section
+    const fromAdvisor = activeNav === "conseiller" && options.fromAdvisor === true && !["dashboard", "conseiller", "premium"].includes(normalizedNav)
+    setAdvisorReturnSection(fromAdvisor ? normalizedNav : null)
     setAdvisorDiscoveryTarget(normalizedNav === "discoveries" ? { id: String(target.context?.discoveryId || ""), from: activeNav === "conseiller" ? "conseiller" : "dashboard" } : null)
 
     if (target.shoppingTab) setShoppingTab(target.shoppingTab)
@@ -493,7 +496,7 @@ function BudgetKazPeiApp({
 
       if (!target) return
 
-      handleNavChange(target)
+      handleNavChange(target, { fromAdvisor: true })
 
       if (typeof window !== "undefined") {
         window.scrollTo({ top: 0, behavior: "smooth" })
@@ -736,10 +739,10 @@ function BudgetKazPeiApp({
         )}
 
         <div className={activeNav === "dashboard" ? "bkp-main-home" : "bkp-premium-zone"}>
-        {activeNav !== "dashboard" && (
+        {activeNav !== "dashboard" && activeNav !== "discoveries" && (
           <button
             type="button"
-            onClick={() => handleNavChange("dashboard")}
+            onClick={() => handleNavChange(advisorReturnSection === activeNav ? "conseiller" : "dashboard")}
             style={{
               minHeight: 44,
               marginBottom: 16,
@@ -758,8 +761,10 @@ function BudgetKazPeiApp({
               boxShadow: "none",
             }}
           >
-            <BkIcons.dashboard size={17} />
-            {lang === "fr" ? "Retour Accueil" : "Retour Akèy"}
+            {advisorReturnSection === activeNav ? <BkIcons.assistant size={17} /> : <BkIcons.dashboard size={17} />}
+            {advisorReturnSection === activeNav
+              ? (lang === "fr" ? "Retour au conseiller" : "Retour kot mon konseye")
+              : (lang === "fr" ? "Retour à l’accueil" : "Retour akèy")}
           </button>
         )}
 
