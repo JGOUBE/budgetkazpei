@@ -1,8 +1,9 @@
 import { useState } from "react"
+import { Plus, Minus } from "lucide-react"
 import { getLandingContent } from "./landingContent"
 
 export default function LandingFAQ({ content }) {
-  const [openIndex, setOpenIndex] = useState(0)
+  const [openIndex, setOpenIndex] = useState(-1)
   const copy = content || getLandingContent("fr").faq
 
   return (
@@ -28,7 +29,7 @@ export default function LandingFAQ({ content }) {
                 onClick={() => setOpenIndex(isOpen ? -1 : index)}
               >
                 <span>{question}</span>
-                <strong aria-hidden="true">{isOpen ? "−" : "+"}</strong>
+                {isOpen ? <Minus size={20} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
               </button>
 
               <div
