@@ -406,7 +406,7 @@ export default function PremiumPage({
           </button>
           {billingError && (
             <p role="alert" style={{ margin: 0, color: COLORS.muted, fontSize: 13 }}>
-              {billingError} <a href="mailto:contact.budgetkazpei@gmail.com" style={{ color: "#286A5D" }}>
+              {billingError} <a href="mailto:bonjour@budgetkazpei.re" style={{ color: "#286A5D" }}>
                 {isKreol ? "Kontakt" : "Nous contacter"}
               </a>
             </p>
