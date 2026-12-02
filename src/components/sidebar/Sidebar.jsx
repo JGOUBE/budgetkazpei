@@ -73,7 +73,7 @@ export default function Sidebar({
     const translatedLabel = t(item.section, item.key)
 
     if (!isKreol && item.id === "demarches") return "Démarches"
-    if (!isKreol && item.id === "conseiller") return "Conseiller"
+    if (item.id === "conseiller") return isKreol ? "Mon konseye" : "Mon conseiller"
 
     return translatedLabel
   }
