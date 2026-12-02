@@ -1155,6 +1155,8 @@ export default function ReceiptsPage({
   const [showBlockedDetectedLines, setShowBlockedDetectedLines] = useState(false)
   const [longTicketMode, setLongTicketMode] = useState(false)
   const [showScanInfo, setShowScanInfo] = useState(false)
+  const scanNoticeSeen = useRef(false)
+  const freeScanBlocked = !quota.loading && quota.plan === "free" && quota.reached
   const [longTicketPhotoCount, setLongTicketPhotoCount] = useState(null)
   const [longTicketFiles, setLongTicketFiles] = useState([null, null, null])
   const automatedScanDisabled = busy || quota.loading
@@ -1162,6 +1164,34 @@ export default function ReceiptsPage({
   const globalCategory = draft?.items?.[0]?.category || "alimentaire"
   const receiptRows = useMemo(() => Array.isArray(receipts) ? receipts : [], [receipts])
   const showMethodActions = mode === "history"
+
+  useEffect(() => {
+    scanNoticeSeen.current = false
+    setShowScanInfo(false)
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!freeScanBlocked) {
+      if (!quota.loading) scanNoticeSeen.current = false
+      return
+    }
+    if (busy || mode !== "history" || scanNoticeSeen.current) return
+    scanNoticeSeen.current = true
+    setShowScanInfo(true)
+  }, [freeScanBlocked, quota.loading, busy, mode, user?.id])
+
+  useEffect(() => {
+    if (!showScanInfo) return
+    const onKey = event => { if (event.key === "Escape") setShowScanInfo(false) }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [showScanInfo])
+
+  function openSmallTicket() {
+    if (automatedScanDisabled) return
+    if (freeScanBlocked) { setShowScanInfo(true); return }
+    cameraRef.current?.click()
+  }
 
   useEffect(() => {
     if (!draft || !isBudgetOkArticlesBlocked(draft)) {
@@ -1220,6 +1250,8 @@ export default function ReceiptsPage({
   }
 
   function openMultiPhotoTicketMode(count) {
+    if (automatedScanDisabled) return
+    if (freeScanBlocked) { setShowScanInfo(true); return }
     setLongTicketMode(true)
     setLongTicketPhotoCount(count)
     setLongTicketFiles([null, null, null])
@@ -1453,6 +1485,7 @@ export default function ReceiptsPage({
     }
 
     if (quota.reached) {
+      if (quota.plan === "free") { setShowScanInfo(true); return }
       setMessage(getReceiptQuotaBlockingMessage(quota, txt))
       startManual({ keepError: true })
       return
@@ -1539,6 +1572,7 @@ export default function ReceiptsPage({
     }
 
     if (quota.reached) {
+      if (quota.plan === "free") { setShowScanInfo(true); return }
       setMessage(getReceiptQuotaBlockingMessage(quota, txt))
       startManual({ keepError: true })
       return
@@ -2353,7 +2387,8 @@ export default function ReceiptsPage({
       <div className="bkp-receipts-hero" style={cardStyle({ padding: isMobile ? 18 : 24, position: "relative" })}>
         <button
           type="button"
-          onClick={() => setShowScanInfo(true)}
+          onClick={() => setShowScanInfo(prev => !prev)}
+          aria-expanded={showScanInfo}
           aria-label={txt.scanInfoAria}
           style={{
             position: "absolute", top: 14, right: 14, width: 40, height: 40,
@@ -2371,42 +2406,41 @@ export default function ReceiptsPage({
           {txt.title}
         </h1>
         <div style={{ marginTop: 16, display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-          <strong style={{ color: COLORS.yellow, fontSize: 16 }}>{quota.planLabel || (isPremium || isPremiumPlus ? "Premium" : "Gratuit")}</strong>
+          <strong style={{ color: quota.plan === "free" ? "#365E92" : "#38684A", fontSize: 16 }}>{quota.planLabel || (isPremium || isPremiumPlus ? "Premium" : "Gratuit")}</strong>
           <span style={{ color: COLORS.muted, fontSize: 13, fontWeight: 800 }}>
             {quota.loading ? "…" : (isKreol ? "Analyse de vos tickets" : "Analyse de vos tickets")}
           </span>
         </div>
-        {!quota.loading && quota.plan === "free" && quota.reached && (
-          <button type="button" onClick={() => requestAppSectionNavigation("premium")}
-            style={{marginTop:14,display:"inline-flex",alignItems:"center",gap:9,
-              padding:"10px 15px",borderRadius:12,cursor:"pointer",font:"inherit",
-              background:"#ECF7F3",color:"#27685F",border:"1px solid #B7D8CD"}}>
-            <LockKeyhole size={16} aria-hidden="true" />
-            {isKreol ? "Scanner réservé Premium — dékouv lof" : "Scanner réservé à Premium — découvrir l'offre"}
-          </button>
-        )}
+
       </div>
 
       {showScanInfo && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={txt.privacyTitle}
+          aria-label={quota.plan === "free" ? (isKreol ? "Bann scans dékouvèrte" : "Vos scans découverte") : txt.privacyTitle}
           onClick={() => setShowScanInfo(false)}
           style={{
             position: "fixed", inset: 0, zIndex: 120, background: "rgba(3,10,24,.62)",
             display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
           }}
         >
-          <div onClick={event => event.stopPropagation()} style={cardStyle({ width: "100%", maxWidth: 430, padding: 22, position: "relative" })}>
+          <div className="bkp-scan-info-panel" style={cardStyle({ width: "100%", maxWidth: 430, padding: 22, position: "relative", background: "#E5EEF8" })}>
             <button type="button" onClick={() => setShowScanInfo(false)} aria-label="Fermer" style={{
               position: "absolute", top: 12, right: 12, width: 40, height: 40, border: 0,
               background: "transparent", color: COLORS.text, fontSize: 25, cursor: "pointer",
             }}>×</button>
             <div style={{ color: COLORS.cyan, fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 900, marginBottom: 12 }}>ⓘ</div>
-            <h2 style={{ color: COLORS.text, margin: "0 42px 12px 0", fontFamily: "'DM Serif Display', serif" }}>{txt.privacyTitle}</h2>
+            <h2 style={{ color: COLORS.text, margin: "0 42px 12px 0", fontFamily: "'DM Serif Display', serif" }}>{quota.plan === "free" ? (isKreol ? "Out bann scans dékouvèrte" : "Vos scans découverte") : txt.privacyTitle}</h2>
+            {!quota.loading && quota.plan === "free" && (
+              <div style={{ color: COLORS.text, lineHeight: 1.55, fontSize: 14, marginBottom: 14 }}>
+                <p style={{ margin: "0 0 8px" }}>{isKreol ? "Lof Gratuit i permet aou scanne 3 tiké dann bann 30 promié zour." : "L’offre gratuite vous permet de scanner 3 tickets pendant les 30 premiers jours."}</p>
+                <strong>{freeScanBlocked ? (Number(quota.used) >= 3 ? (isKreol ? "Ou la servi out 3 scans offerts." : "Vous avez utilisé vos 3 scans offerts.") : (isKreol ? "Out périod dékouvèrte lé fini." : "Votre période de découverte est terminée.")) : (isKreol ? `${quota.remaining} scan i reste aou.` : `${quota.remaining} scan${quota.remaining > 1 ? "s" : ""} offert${quota.remaining > 1 ? "s" : ""} restant${quota.remaining > 1 ? "s" : ""}.`)}</strong>
+                {freeScanBlocked && <button className="bkp-offer-discover" type="button" onClick={event => { event.stopPropagation(); setShowScanInfo(false); requestAppSectionNavigation("premium") }} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, padding: "10px 14px", borderRadius: 12 }}><LockKeyhole size={16} aria-hidden="true" />{isKreol ? "Dékouv Premium" : "Découvrir Premium"}</button>}
+              </div>
+            )}
             <p style={{ color: COLORS.muted, lineHeight: 1.6, fontSize: 14 }}>{txt.privacy}{" "}
-              <a href="/privacy#tickets-scanner" style={{ color: COLORS.cyan, fontWeight: 900 }}>{txt.privacyLink}</a>
+              <a onClick={event => event.stopPropagation()} href="/privacy#tickets-scanner" style={{ color: COLORS.cyan, fontWeight: 900 }}>{txt.privacyLink}</a>
             </p>
             <div style={{ height: 1, background: COLORS.border, margin: "16px 0" }} />
             <p style={{ color: COLORS.muted, lineHeight: 1.6, margin: 0, fontSize: 14 }}>{txt.foodHint}</p>
@@ -2477,7 +2511,7 @@ export default function ReceiptsPage({
           label={txt.smallTicket}
           Icon={BkIcons.receipts}
           disabled={automatedScanDisabled}
-          onClick={() => cameraRef.current.click()}
+          onClick={openSmallTicket}
           variant="primary"
         />
         <ActionButton
@@ -2688,7 +2722,7 @@ export default function ReceiptsPage({
             setDetail(null)
             setDetailImageUrl("")
             setMode("history")
-            cameraRef.current.click()
+            openSmallTicket()
           }}
           onBackToTickets={() => {
             onOpenReceipts?.()
