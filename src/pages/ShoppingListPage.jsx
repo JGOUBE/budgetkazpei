@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Copy, ExternalLink, Eye, Mail, MessageCircle, Minus, Pencil, Plus, Save, Send, Share2, Tag, Trash2 } from "lucide-react"
+import { ChevronRight, Copy, ExternalLink, Eye, Mail, MessageCircle, Minus, Pencil, Plus, Save, Send, Share2, Tag, Trash2 } from "lucide-react"
 import { listShoppingItems } from "../features/shopping/services/shoppingEngine"
 import { supabase } from "../services/supabase"
 import { createAppSectionTarget } from "../services/appSectionNavigation"
@@ -321,6 +321,10 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
   const [retailObservedOffers, setRetailObservedOffers] = useState([])
   const [items, setItems] = useState(() => loadShoppingListDraft({ userId: user?.id }))
   const [query, setQuery] = useState("")
+  const [skippedFrequentProductKeys, setSkippedFrequentProductKeys] = useState(() => new Set())
+  useEffect(() => {
+    setSkippedFrequentProductKeys(new Set())
+  }, [user?.id])
   const searchInputRef = useRef(null)
   const [searchFocused, setSearchFocused] = useState(false)
   const [snapshots, setSnapshots] = useState([])
@@ -655,8 +659,8 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     [uniqueSuggestions, query, showAllSuggestions],
   )
   const frequentSuggestion = useMemo(
-    () => getFrequentShoppingSuggestion(items, shoppingItems, smartRetailPromotions, resolveActiveRetailPromotionIdentity),
-    [items, shoppingItems, smartRetailPromotions],
+    () => getFrequentShoppingSuggestion(items, shoppingItems, smartRetailPromotions, resolveActiveRetailPromotionIdentity, skippedFrequentProductKeys),
+    [items, shoppingItems, smartRetailPromotions, skippedFrequentProductKeys],
   )
   const foodReceiptCount = useMemo(() => new Set((shoppingItems || []).map(item => item.receipt_id).filter(Boolean)).size, [shoppingItems])
   const learningReady = foodReceiptCount >= 3
@@ -780,6 +784,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
       checked: Boolean(item.checked),
     }))
     preEditItemsRef.current = items
+    setSkippedFrequentProductKeys(new Set())
     setItems(restored)
     setEditingSnapshot(snapshot)
     setEditingSnapshotOriginal(JSON.stringify(restored))
@@ -792,6 +797,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
   function finishSnapshotEdit({ restoreDraft = true } = {}) {
     if (restoreDraft && preEditItemsRef.current) setItems(preEditItemsRef.current)
     preEditItemsRef.current = null
+    setSkippedFrequentProductKeys(new Set())
     setEditingSnapshot(null)
     setEditingSnapshotOriginal("")
     setConfirmSnapshotEdit(false)
@@ -1226,9 +1232,14 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
                 ? `Ou i asté souvan ${frequentSuggestion.label}. Ou vé azouté ?`
                 : `Tu achètes souvent ${frequentSuggestion.label}. Tu veux l'ajouter ?`}
             </div>
-            <button type="button" onClick={() => addItem(frequentSuggestion)} style={{ minHeight: 44, border: "1px solid #BCD1A9", borderRadius: 12, background: "#E0ECCD", color: "#405B2C", fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, cursor: "pointer", boxShadow: "none" }}>
-              <Plus size={18} aria-hidden="true" /> {locale === "cr" ? "Azouté dann la lis" : "Ajouter à ma liste"}
-            </button>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+              <button type="button" aria-label={locale === "cr" ? "Azouté dann la lis" : "Ajouter à ma liste"} onClick={() => addItem(frequentSuggestion)} style={{ minWidth: 0, minHeight: 44, border: "1px solid #BCD1A9", borderRadius: 12, background: "#E0ECCD", color: "#405B2C", fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 6px", cursor: "pointer", boxShadow: "none" }}>
+                <Plus size={18} aria-hidden="true" /> {locale === "cr" ? "Azouté" : "Ajouter"}
+              </button>
+              <button type="button" data-shopping-skip-suggestion onClick={() => setSkippedFrequentProductKeys(prev => new Set([...prev, frequentSuggestion.normalizedName]))} style={{ minWidth: 0, minHeight: 44, border: "1px solid #CBD8E1", borderRadius: 12, background: "#EEF4F8", color: "#375D77", fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 6px", cursor: "pointer", boxShadow: "none" }}>
+                {locale === "cr" ? "Suivan" : "Suivant"} <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}
       </div>
