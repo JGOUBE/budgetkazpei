@@ -3,6 +3,11 @@ import {
   ArrowRight,
   ArrowUpRight,
   HandHeart,
+  LockKeyhole,
+  ListChecks,
+  Share2,
+  ChartNoAxesCombined,
+  Check,
   MessageCircle,
   ShoppingBasket,
   Wallet,
@@ -53,34 +58,34 @@ function useLandingSeo(content, language) {
 const COPY = {
   fr: {
     heroEyebrow: "Une application pensée pour La Réunion",
-    heroTitleLead: "Plus qu’un budget.",
-    heroTitleFocus: "Des décisions éclairées.",
-    heroLead: "Courses intelligentes analyse vos tickets et vos habitudes d’achat. Mon Conseiller vous aide à comprendre vos dépenses et à préparer vos démarches.",
+    heroTitleLead: "Vos courses. Votre budget.",
+    heroTitleFocus: "Moins de surprises.",
+    heroLead: "Préparez vos courses en quelques clics, estimez votre panier avant de partir, trouvez des aides et des bons plans péi. Avec Premium, votre Conseiller IA vous accompagne au quotidien.",
     islandTitle: "An kréol osi.",
     islandText: "Nout Konseyé i réponn aou an kréol rényoné.",
     heroPrimary: "Commencer gratuitement",
-    heroSecondary: "Comment ça marche ?",
+    heroSecondary: "Découvrir les avantages",
     quick: [{ label: "Budget", href: "#fonctionnalites" }, { label: "Courses intelligentes", href: "#courses-intelligentes" }, { label: "Aides", href: "#fonctionnalites" }, { label: "Conseiller", href: "#conseiller" }, { label: "Bons plans", href: "#bons-plans" }],
-    featureEyebrow: "Notre différence",
-    featureTitle: "Mieux acheter. Mieux décider.",
-    featureLead: "Courses intelligentes et Mon Conseiller : deux outils pour comprendre et agir, avec le budget et les aides à portée de main.",
+    featureEyebrow: "Les outils du quotidien",
+    featureTitle: "Votre quotidien péi, au même endroit.",
+    featureLead: "Suivez votre budget, scannez vos tickets et découvrez les aides près de chez vous. Mon Conseiller est disponible avec Premium.",
     features: [
-      { title: "Courses intelligentes", lead: "Tickets analysés, habitudes d’achat et pistes d’économies selon les prix disponibles.", Icon: ShoppingBasket, tone: "blue", featured: true, anchor: "courses-intelligentes", link: "Découvrir mes courses" },
-      { title: "Mon Conseiller", lead: "Des conseils qui tiennent compte de votre budget, de vos courses et des aides possibles.", Icon: MessageCircle, tone: "sage", featured: true, anchor: "conseiller-apercu", link: "Voir un exemple" },
+      { title: "Courses intelligentes", lead: "Scannez vos tickets et retrouvez vos habitudes d’achat. Votre historique devient de plus en plus utile.", Icon: ShoppingBasket, tone: "blue", featured: true, anchor: "courses-intelligentes", link: "Découvrir mes courses" },
+      { title: "Mon Conseiller", lead: "Une IA qui connaît les informations de votre budget et vos achats enregistrés. Posez vos questions en français ou en créole.", Icon: MessageCircle, tone: "sage", featured: true, anchor: "conseiller-apercu", link: "Voir un exemple" },
       { title: "Mon budget", lead: "Revenus, dépenses et reste disponible.", Icon: Wallet, tone: "mint" },
-      { title: "Mes aides", lead: "Des aides à repérer et des démarches à préparer.", Icon: HandHeart, tone: "lavender" },
+      { title: "Mes aides", lead: "Repérez les aides qui pourraient vous concerner et les démarches à entreprendre à La Réunion.", Icon: HandHeart, tone: "lavender" },
     ],
     advisorEyebrow: "Mon Conseiller · Premium",
     advisorTitle: "Une IA connectée à votre budget.",
     advisorLead: "Vos tickets, vos dépenses et vos objectifs donnent du contexte à ses réponses. Il vous aide à comprendre ce qui change et à décider quoi faire, sans tout lui réexpliquer.",
     advisorExampleLabel: "Votre question",
-    advisorAnswerLabel: "Son raisonnement",
-    advisorNote: "Exemple illustratif, pas une analyse réelle. Résultats selon les données disponibles.",
+    advisorAnswerLabel: "Comment il vous aide",
+    advisorNote: "Exemple de réponse. Le Conseiller s’appuie sur les informations disponibles dans votre compte.",
     advisorQuestion: "Mes courses ont augmenté de 120 €. Quels produits expliquent cette hausse et comment retrouver mon budget habituel ?",
     advisorSteps: [{ label: "Je compare vos tickets", text: "Je distingue les hausses de prix unitaires, les quantités et les achats plus fréquents sur deux périodes comparables." }, { label: "Je cible vos achats récurrents", text: "Je repère les produits qui pèsent le plus et ceux à comparer en priorité, selon les prix disponibles." }, { label: "Je construis une stratégie", text: "Pour viser 50 € de moins par mois : je chiffre les réductions possibles et distingue les économies estimées des économies réellement constatées." }],
     dealsEyebrow: "Près de vous",
     dealsTitle: "La Réunion, aussi dans vos bons plans.",
-    dealsLead: "Restaurants, artisans, activités et services locaux.",
+    dealsLead: "Restaurants, artisans, services, idées de sorties et activités près de chez vous, pour toute la famille.",
     dealsLink: "Découvrir les bons plans",
     dealsLocation: "Recherche par commune ou sur toute l'île",
     proEyebrow: "Pour les professionnels",
@@ -92,28 +97,28 @@ const COPY = {
     proFields: ["Une photo", "Une présentation", "Un lien"],
     endEyebrow: "BudgetKazPeï",
     endTitle: "Essayez BudgetKazPeï.",
-    endText: "Suivez votre budget gratuitement. Avec Premium, transformez vos données en conseils personnalisés et en décisions concrètes.",
+    endText: "Budget, aides et bons plans pour commencer gratuitement. Avec Premium, profitez aussi de Mon Conseiller IA, Ma liste de courses et Mes économies.",
     endLink: "Découvrir les offres",
     navPro: "Je propose",
   },
   kr: {
     heroEyebrow: "In aplikasyon pansé pou La Rényon",
-    heroTitleLead: "Pa zis in bidjé.",
-    heroTitleFocus: "Bann désizion pli klèr.",
-    heroLead: "Courses intelligentes i analiz out tiké ek out labitid achat. Mon Konseyé i aide aou konpran out dépans ek prépar out démars.",
+    heroTitleLead: "Out courses. Out bidjé.",
+    heroTitleFocus: "Mwin de sirpriz.",
+    heroLead: "Prépar out courses vit, estim lo pri avan alé aste, trouv bann èd ek Bon Plan péi. Ek Premium, out Konseyé IA i akonpagn aou.",
     islandTitle: "An kréol osi.",
     islandText: "Nout Konseyé i réponn aou an kréol rényoné.",
     heroPrimary: "Koumans gratis",
     heroSecondary: "Koman sa i mars ?",
     quick: [{ label: "Bidjé", href: "#fonctionnalites" }, { label: "Courses intelligentes", href: "#courses-intelligentes" }, { label: "Bann èd", href: "#fonctionnalites" }, { label: "Konseyé", href: "#conseiller" }, { label: "Bon Plan", href: "#bons-plans" }],
     featureEyebrow: "Sak i fé la diferans",
-    featureTitle: "Mié achté. Mié désidé.",
-    featureLead: "Courses intelligentes ek Mon Konseyé pou konpran ek azir. Bidjé ek bann èd lé osi la.",
+    featureTitle: "Gagn lo tan. Kontrol out dépans.",
+    featureLead: "Swiv out bidjé, scan out tiké ek rode bann èd. Mon Konseyé lé dann Premium.",
     features: [
-      { title: "Courses intelligentes", lead: "Tiké analizé, labitid achat ek bann piste pou fé lékonomi selon bann pri disponib.", Icon: ShoppingBasket, tone: "blue", featured: true, anchor: "courses-intelligentes", link: "Dékouv mon courses" },
-      { title: "Mon Konseyé", lead: "Bann konsey selon out bidjé, out courses ek bann èd posib.", Icon: MessageCircle, tone: "sage", featured: true, anchor: "conseiller-apercu", link: "War in legzanp" },
+      { title: "Courses intelligentes", lead: "Scan out bann tiké ek retrouve out labitid d'achat.", Icon: ShoppingBasket, tone: "blue", featured: true, anchor: "courses-intelligentes", link: "Dékouv mon courses" },
+      { title: "Mon Konseyé", lead: "In IA i servi out bidjé ek out bann achats anrezistré. Poz out kestyon an fransé ou an kréol.", Icon: MessageCircle, tone: "sage", featured: true, anchor: "conseiller-apercu", link: "War in legzanp" },
       { title: "Mon bidjé", lead: "Larzan i rantre, dépans ek sak i reste.", Icon: Wallet, tone: "mint" },
-      { title: "Mon bann èd", lead: "Bann èd a repéré ek bann démars a prépar.", Icon: HandHeart, tone: "lavender" },
+      { title: "Mon bann èd", lead: "Repèr bann èd ki pé konsèrn aou ek bann démars La Rényon.", Icon: HandHeart, tone: "lavender" },
     ],
     advisorEyebrow: "Mon Konseyé · Premium",
     advisorTitle: "In IA konekté ek out bidjé.",
@@ -125,7 +130,7 @@ const COPY = {
     advisorSteps: [{ label: "Mi konpar", text: "Pri, kantité ek frékans bann achats." }, { label: "Mi repèr", text: "Bann produi ki explik plis l’écar." }, { label: "Mi propoz", text: "Bann piste si bann donné lé sifizan." }],
     dealsEyebrow: "Près koté ou",
     dealsTitle: "Bann Bon Plan dann La Rényon.",
-    dealsLead: "Restoran, artizan, aktivité ek servis lokal.",
+    dealsLead: "Restoran, artizan, servis, lidé sorti ek aktivité pou toute la famiy.",
     dealsLink: "Dékouv bann Bon Plan",
     dealsLocation: "Rode par kominn ou bien dann toute lil",
     proEyebrow: "Pou bann profésionèl",
@@ -137,7 +142,7 @@ const COPY = {
     proFields: ["In foto", "In présantasyon", "In lien"],
     endEyebrow: "BudgetKazPeï",
     endTitle: "Essay BudgetKazPeï.",
-    endText: "Swiv out bidjé gratis. Ek Premium, gagn bann konsey selon out dépans ek out bann objectif.",
+    endText: "Swiv out bidjé, bann èd ek Bon Plan gratis. Ek Premium, gagne Konseyé IA, list courses ek bann lékonomi.",
     endLink: "Dékouv bann lof",
     navPro: "Mi propoz",
   },
@@ -190,7 +195,7 @@ export default function PublicHomePage({ isAuthenticated = false }) {
                   {isAuthenticated ? content.hero.primaryAuthenticated : copy.heroPrimary}
                   <ArrowRight size={17} aria-hidden="true" />
                 </LandingLink>
-                <a className="landing-link-button landing-link-button--ghost" href="#fonctionnalites">{copy.heroSecondary}</a>
+                <a className="landing-link-button landing-link-button--ghost" href="#avantages-premium">{copy.heroSecondary}</a>
               </div>
             </div>
             <aside className="bk-island-signature" aria-label="BudgetKazPeï en créole réunionnais" lang="rcf">
@@ -208,6 +213,40 @@ export default function PublicHomePage({ isAuthenticated = false }) {
           ))}
         </div>
       </nav>
+
+      <section className="bk-section bk-premium-showcase" id="avantages-premium" aria-labelledby="bk-premium-title">
+        <div className="landing-shell">
+          <div className="bk-section-heading">
+            <p className="bk-eyebrow"><LockKeyhole size={17} aria-hidden="true" /> Premium</p>
+            <h2 id="bk-premium-title">{isKreol ? "Out courses, san sirpriz." : "Faites votre liste de courses en quelques clics."}</h2>
+            <p>{isKreol ? "Prépar out list avek bann produits ou aste souvan. Gad lo pri estimé avan alé magazin." : "Retrouvez vos produits habituels, ajoutez-les en un clic et découvrez le montant estimé de vos courses avant même de partir."}</p>
+          </div>
+          <div className="bk-premium-showcase__grid">
+            <div className="bk-list-demo" aria-label={isKreol ? "Legzanp list courses" : "Exemple de liste de courses"}>
+              <div className="bk-list-demo__top"><strong>{isKreol ? "Mon list courses" : "Ma liste de courses"}</strong><span>Premium</span></div>
+              <p className="bk-list-demo__hint">{isKreol ? "Legzanp • bann produits ou aste souvan" : "Exemple • selon vos habitudes d’achat"}</p>
+              {[["Riz 1 kg", "2,90 €"], ["Lait UHT 1 L", "1,45 €"], ["Gouda 300 g", "3,60 €"]].map(([name,price]) => <div className="bk-list-demo__row" key={name}><Check size={18} aria-hidden="true" /><span>{name}</span><strong>{price}</strong></div>)}
+              <div className="bk-list-demo__suggest"><span>{isKreol ? "Ou i aste souvan : yaourts" : "Vous achetez souvent : yaourts"}</span><div><span>+ {isKreol ? "Azouté" : "Ajouter"}</span><span>{isKreol ? "Suivan" : "Suivant"} →</span></div></div>
+              <div className="bk-list-demo__total"><span>{isKreol ? "Total estimé" : "Total estimé"}</span><strong>7,95 €</strong></div>
+              <div className="bk-list-demo__share"><Share2 size={18} aria-hidden="true" /> SMS · WhatsApp</div>
+              <small>{isKreol ? "Pri pou legzanp. Bann pri réèl i dépann bann donné disponib." : "Exemple illustratif. Les prix réels dépendent des données disponibles."}</small>
+            </div>
+            <div className="bk-premium-benefits">
+              {(isKreol ? [
+                [ListChecks, "Mon list courses", "Bann suggestions selon out labitid. Azout ou passe au suivan. Bann pri i ranpli selon out tiké ek bann pri disponib. Partaz par SMS, WhatsApp ek lezot aplikasyon."],
+                [MessageCircle, "Mon Konseyé IA", "Poz out kestyon : bidjé, courses, èd, démars. Li i servi bann ransèyman ou la anrezistré, san réesplik tout."],
+                [ChartNoAxesCombined, "Mon bann lékonomi", "Konpar bann pri disponib ek repèr koté ou pé fé lékonomi selon out bann achats."]
+              ] : [
+                [ListChecks, "Ma liste de courses intelligente", "Suggestions selon vos habitudes, prix renseignés dès qu’ils sont connus, budget estimé qui s’affine avec vos tickets. Envoyez votre liste par SMS ou WhatsApp à un proche qui fait les courses pour vous."],
+                [MessageCircle, "Mon Conseiller IA", "Des réponses personnalisées à vos questions sur vos dépenses, vos courses, vos aides et vos démarches. Il tient compte de vos informations déjà enregistrées, sans vous faire tout répéter."],
+                [ChartNoAxesCombined, "Mes économies", "Repérez les possibilités d’économiser sur vos achats habituels grâce aux comparaisons de prix disponibles. Gardez le choix, sans promesse de gain."]
+              ]).map(([Icon,title,description]) => <article key={title}><Icon size={25} aria-hidden="true" /><div><h3>{title} <LockKeyhole size={15} aria-label="Premium" /></h3><p>{description}</p></div></article>)}
+              <LandingLink href="/decouvrir" className="landing-link-button landing-link-button--primary">{isKreol ? "Dékouv Premium" : "Découvrir tous les avantages Premium"}<ArrowRight size={17} aria-hidden="true" /></LandingLink>
+              <small>{isKreol ? "4,99 € par mwa ou 49,90 € par ané" : "4,99 € par mois ou 49,90 € par an"}</small>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="bk-section bk-features" id="fonctionnalites" aria-labelledby="bk-features-title">
         <div className="landing-shell">
