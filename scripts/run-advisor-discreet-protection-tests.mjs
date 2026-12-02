@@ -18,9 +18,9 @@ for (const source of [plans, premium, landing]) {
   assert.doesNotMatch(source, /Conseiller BudgetKazPéi[^\n"]{0,95}(?:utilisation limitée|usage étendu|questions hors sujet limitées|illimitée)/i)
   assert.doesNotMatch(source, /Konseyé BudgetKazPéi[^\n"]{0,95}(?:itilizasion limité|itilizasion san limit)/i)
 }
-assert.match(plans, /Conseiller BudgetKazPéi — budget, aides et conseils/)
-assert.match(premium, /Conseiller BudgetKazPéi — budget, aides et conseils/)
-assert.match(landing, /Konseyé BudgetKazPéi — bidjé, èd ek konsey/)
+assert.match(plans, /Mon Conseiller IA : réponses personnalisées/)
+assert.match(premium, /Mon Conseiller IA — budget, aides et conseils/)
+assert.match(landing, /Mon Konseyé IA — bidjé, èd ek konsey/)
 
 const backend = await read("supabase/functions/assistant-aisupabase/index.ts")
 assert.match(backend, /rpc\("reserve_advisor_ai_request"/)
