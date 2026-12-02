@@ -109,7 +109,7 @@ export const PUBLIC_PLAN_CARDS = [
       { status: PLAN_FEATURE_STATUS.included, text: PLAN_SCAN_POLICY[PLAN_IDS.premium].publicScanLabel },
       { status: PLAN_FEATURE_STATUS.included, text: "Historique et statistiques avancées" },
       { status: PLAN_FEATURE_STATUS.included, text: "Alertes budget et export PDF" },
-      { status: PLAN_FEATURE_STATUS.included, text: "Mon Conseiller IA : comprendre votre budget, vos dépenses, vos courses et vos aides pour trouver des économies adaptées" },
+      { status: PLAN_FEATURE_STATUS.included, text: "Mon Conseiller IA : réponses personnalisées pour comprendre votre budget, vos dépenses, vos courses et vos aides, et trouver des économies adaptées" },
       { status: PLAN_FEATURE_STATUS.included, text: "Ma liste de courses : produits habituels, prix connus, estimation avant le magasin, partage SMS, WhatsApp et e-mail" },
       { status: PLAN_FEATURE_STATUS.included, text: "Mes économies : comparaisons de prix et conseils adaptés" },
       { status: PLAN_FEATURE_STATUS.included, text: "Le saviez-vous ? — plus de 1 000 conseils, idées reçues et astuces" },
