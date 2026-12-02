@@ -80,7 +80,7 @@ export default function HomePage({
       <nav className="bkp-home-action-grid" aria-label={isKreol ? "Bann aksyon rapides" : "Accès rapides"}>
         {ACTIONS.map(action => {
           const Icon = BkIcons[action.icon]
-          const locked = action.id === "conseiller" && !isPremium
+          const locked = ["conseiller", "shoppingList"].includes(action.id) && !isPremium
           const handleClick = action.id === "expense"
             ? onAddExpense
             : action.id === "shoppingList"
@@ -91,7 +91,7 @@ export default function HomePage({
               type="button"
               key={action.id}
               className="bkp-home-action bkp-home-matcha-action"
-              aria-label={locked ? (isKreol ? "Mon konseye : réservé Premium" : "Mon conseiller : réservé à Premium") : undefined}
+              aria-label={locked ? `${isKreol ? action.kr : action.fr} — Premium` : undefined}
               onClick={handleClick}
               style={{
                 "--bkp-home-card": action.pale,
@@ -175,6 +175,7 @@ export default function HomePage({
                   <strong>{isKreol ? item.kr : item.fr}</strong>
                   <span>{isKreol ? item.hintKr : item.hintFr}</span>
                 </span>
+                {item.tab === "savings" && !isPremium && <LockKeyhole size={16} strokeWidth={1.8} aria-label="Premium" />}
                 <ChevronRight className="bkp-home-course-arrow" size={20} strokeWidth={1.8} aria-hidden="true" />
               </button>
             )
