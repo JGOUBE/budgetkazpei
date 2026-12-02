@@ -73,7 +73,7 @@ console.log("OK: premium shopping gates, free shopping overview, bilingual publi
 const appOffer = read("src/components/premium/PremiumPage.jsx")
 assert.match(appOffer, /href: STRIPE_LINKS\.premiumMonthly/)
 assert.match(appOffer, /href: STRIPE_LINKS\.premiumAnnual/)
-assert.match(appOffer, /href=\{option\.href\}/)
+assert.match(appOffer, /href=\{buildPremiumPaymentUrl\(option\.href, email\)\}/)
 assert.match(appOffer, /!subscriptionLoading && !hasPremiumAccess && <PremiumCheckout/)
 assert.match(appOffer, /budgetkazpei-billing-portal/)
 assert.doesNotMatch(appOffer, /soonFeatures|soonTitle|window\.open\(/)
@@ -81,3 +81,17 @@ assert.doesNotMatch(publicOffer, /comingSoonTitle|premium-page__coming-soon/)
 assert.doesNotMatch(app, /onDiscover=\{\(\)\s*=>\s*navigate\(DISCOVER_ROUTE\)/)
 assert.match(profile, /requestAppSectionNavigation\("premium"\)/)
 console.log("OK: direct in-app monthly and annual checkout, existing subscriber management and unified Premium navigation.")
+
+assert.match(appOffer, /email=\{user\?\.email\}/)
+assert.match(publicOffer, /buildPremiumPaymentUrl\(annual \? STRIPE_LINKS\.premiumAnnual : STRIPE_LINKS\.premiumMonthly, email\)/)
+assert.match(app, /<PremiumLandingPage[^>]+email=\{auth\.user\?\.email\}/)
+const { buildPremiumPaymentUrl, STRIPE_LINKS } = await import("../src/config/plans.js")
+for (const link of Object.values(STRIPE_LINKS)) {
+  const email = "test+budget@example.com"
+  const url = new URL(buildPremiumPaymentUrl(link, email))
+  assert.equal(url.origin + url.pathname, link)
+  assert.equal(url.searchParams.get("locked_prefilled_email"), email)
+  assert.equal(buildPremiumPaymentUrl(link, ""), link)
+  assert.equal(buildPremiumPaymentUrl(link, "invalid"), link)
+}
+console.log("OK: both Stripe links use URL-encoded locked account email.")
