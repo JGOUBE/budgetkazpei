@@ -376,7 +376,7 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
       <section className="premium-page__hero" aria-labelledby="premium-title">
         <div className="landing-shell premium-page__hero-inner">
           <p className="bk-eyebrow">{content.hero.eyebrow}</p>
-          <h1 id="premium-title">{content.hero.title}</h1>
+          <h1 id="premium-title">{fr ? <>Des outils pour gagner du temps et <span className="bkp-offer-premium-text">maîtriser vos dépenses.</span></> : content.hero.title}</h1>
           <p className="premium-page__hero-text">{content.hero.text}</p>
 
           <div className="premium-page__trust" aria-label={content.hero.eyebrow}>
@@ -395,7 +395,7 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
         <div className="landing-shell">
           <div className="bk-section-heading">
             <p className="bk-eyebrow">{content.offers.eyebrow}</p>
-            <h2 id="premium-offers-title">{content.offers.title}</h2>
+            <h2 id="premium-offers-title"><span className="bkp-offer-free-text">{fr ? "Gratuit" : "Gratis"}</span>{" ou "}<span className="bkp-offer-premium-text">Premium,</span>{fr ? " tout simplement." : " tout senp."}</h2>
             <p>{content.offers.intro}</p>
           </div>
 
