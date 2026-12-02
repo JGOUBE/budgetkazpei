@@ -2,6 +2,7 @@ import { useState } from "react"
 import { supabase } from "../../services/supabase"
 import {
   BadgeCheck,
+  LockKeyhole,
   ChartNoAxesCombined,
   Crown,
   ScanLine,
@@ -18,21 +19,21 @@ const PREMIUM_URL = "/decouvrir"
 const PLAN_META = {
   [PLAN_IDS.free]: {
     icon: Star,
-    accent: COLORS.green,
-    border: "rgba(34,197,94,.28)",
-    background: "linear-gradient(#E1ECF8, #E1ECF8)",
+    accent: "#365E92",
+    border: "#B9CCE4",
+    background: "#E1ECF8",
   },
   [PLAN_IDS.premium]: {
     icon: BadgeCheck,
-    accent: COLORS.yellow,
-    border: "rgba(250,204,21,.30)",
-    background: "linear-gradient(#E1F1E7, #E1F1E7)",
+    accent: "#38684A",
+    border: "#B7D1BF",
+    background: "#E1F1E7",
   },
   [PLAN_IDS.premiumPlus]: {
     icon: Crown,
     accent: COLORS.purple,
     border: "rgba(167,139,250,.30)",
-    background: "linear-gradient(180deg, rgba(167,139,250,.12), rgba(255,255,255,0))",
+    background: "#EEE8F4",
   },
 }
 
@@ -43,7 +44,7 @@ export const PREMIUM_PAGE_COPY = {
     pageEyebrow: "Offres BudgetKazPéi",
     pageTitle: "Choisissez la formule adaptée à votre rythme.",
     pageText:
-      "Une seule offre Premium réunit les conseils budgétaires et l’accompagnement avancé des démarches.",
+      "Préparez vos courses plus rapidement, anticipez vos dépenses et profitez de conseils personnalisés pour votre budget et vos démarches.",
     currentTitle: "Votre formule actuelle",
     currentLoading: "Chargement de votre formule...",
     currentFree: "Mode découverte actif",
@@ -52,7 +53,7 @@ export const PREMIUM_PAGE_COPY = {
     compareTitle: "Comparer les formules",
     compareText: "Gratuit pour découvrir, ou Premium avec le même accompagnement en paiement mensuel ou annuel.",
     soonTitle: "Bientôt disponibles",
-    soonText: "Ces fonctions restent séparées des avantages déjà utilisables pour éviter toute confusion produit.",
+    soonText: "De nouvelles fonctionnalités viendront compléter BudgetKazPéi.",
     freeBadge: "Découverte",
     premiumBadge: "Populaire",
     premiumPlusBadge: "Premium",
@@ -78,7 +79,7 @@ export const PREMIUM_PAGE_COPY = {
       "Mon Conseiller IA — budget, aides et conseils personnalisés pour comprendre vos dépenses, vos courses et faire des économies",
       "Ma liste de courses : produits habituels, prix connus, estimation avant le magasin et partage SMS, WhatsApp, e-mail",
       "Mes économies : comparaisons de prix et conseils",
-      "Dossiers, courriers, emails, relances, rendez-vous et recours",
+      "Accompagnement pour les aides et démarches : dossiers, courriers, e-mails, relances, rendez-vous et recours",
     ],
     premiumPlusFeatures: [
       "Tout le Premium",
@@ -106,7 +107,7 @@ export const PREMIUM_PAGE_COPY = {
       [PLAN_IDS.premiumPlus]: "Accompagnement avancé des démarches.",
     },
     scanInfoTitle: "Contrat scanner",
-    scanInfoFree: "Gratuit affiche la vraie allocation gratuite.",
+    scanInfoFree: "Utilisez vos trois scans pour découvrir le scanner, sans engagement.",
     scanInfoPremium: "Scanner Premium avec protection contre les utilisations inhabituelles.",
     scanInfoPremiumPlus: "Profitez de vos scans inclus, avec une protection contre les utilisations inhabituelles.",
   },
@@ -123,7 +124,7 @@ export const PREMIUM_PAGE_COPY = {
     compareTitle: "Konpar bann offres",
     compareText: "Bann kart pli kout, ek an prémyé sak ou kapav servi tout suite.",
     soonTitle: "An préparasyon",
-    soonText: "Sa bann fonksyon-la lé séparé avèk bann avantaj déjà disponib pou pa mélanz sak ou kapav servi ek sak lé ankor an préparasyon.",
+    soonText: "Nouvelles fonksyon va konplète BudgetKazPéi.",
     freeBadge: "Pou dékouv",
     premiumBadge: "Nou konsey",
     premiumPlusBadge: "Lakonpagnman complet",
@@ -135,7 +136,7 @@ export const PREMIUM_PAGE_COPY = {
       "San piblisité",
       "Bidjé esansyèl",
       "Larzan i rantre, dépans ek istorik senp",
-      "Aksé pou dékouv scanner-la",
+      "3 scans offerts dann bann 30 promié zour",
       "Bann Bon Plan lokal",
       "🔒 Mon Konseyé IA",
       "🔒 Mon list courses",
@@ -149,6 +150,7 @@ export const PREMIUM_PAGE_COPY = {
       "Mon Konseyé IA : konprann out bidjé, dépans, courses ek èd pou fé lékonomi",
       "Mon list courses : produits habituels, pri koni, bidjé estimé avan magazin, partaz SMS, WhatsApp ek e-mail",
       "Mon bann lékonomi : konpar bann pri",
+      "Lakonpagnman pou bann èd ek demars : dosyé, kourrié, e-mail, relans, randévou ek rekour",
     ],
     premiumPlusFeatures: [
       "Tout sak lé dann Premium",
@@ -162,7 +164,7 @@ export const PREMIUM_PAGE_COPY = {
       "Veille pèsonalizé su bann èd ek drwa",
     ],
     scanCardTitles: {
-      [PLAN_IDS.free]: "Aksé pou dékouv scanner-la",
+      [PLAN_IDS.free]: "3 scans offerts dann bann 30 promié zour",
       [PLAN_IDS.premium]: "Scanner Premium",
       [PLAN_IDS.premiumPlus]: "Scanner Premium",
     },
@@ -177,7 +179,7 @@ export const PREMIUM_PAGE_COPY = {
       [PLAN_IDS.premiumPlus]: "Lakonpagnman avansé pou bann demars.",
     },
     scanInfoTitle: "Kontra scanner",
-    scanInfoFree: "Gratuit i afis vré kantite gratuit an kler.",
+    scanInfoFree: "Profit out 3 scans offerts dann bann 30 promié zour, san langazman.",
     scanInfoPremium: "Scanner Premium avèk proteksyon kont bann itilizasyon inhabituel.",
     scanInfoPremiumPlus: "Profit out scans, ek in protéksyon si lorizaz i devien pa normal.",
   },
@@ -198,13 +200,7 @@ function planSummary(planId, labels) {
 
 function planFeatures(planId, labels) {
   if (planId === PLAN_IDS.free) return labels.freeFeatures
-  if (planId === PLAN_IDS.premium) return [
-    ...labels.premiumFeatures.filter(item => !/10 scans|quota/i.test(String(item))),
-    "Scanner Premium avec protection de sécurité",
-    "Accompagnement avancé des aides et démarches",
-    "Dossiers, courriers, emails, relances et rendez-vous",
-    "Compréhension des refus et préparation des recours",
-  ]
+  if (planId === PLAN_IDS.premium) return labels.premiumFeatures
   return labels.premiumPlusFeatures
 }
 
@@ -219,12 +215,12 @@ function PlanCard({ planId, currentPlanId, labels }) {
         minHeight: "100%",
         borderRadius: 22,
         border: `1px solid ${meta.border}`,
-        background: `${meta.background}, ${COLORS.card}`,
+        background: meta.background,
         padding: 20,
         display: "grid",
         gap: 16,
         alignContent: "start",
-        boxShadow: "0 18px 36px rgba(15,23,42,.08)",
+        boxShadow: "none",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
@@ -245,7 +241,7 @@ function PlanCard({ planId, currentPlanId, labels }) {
             <Icon size={22} strokeWidth={2.2} />
           </span>
           <div>
-            <div style={{ color: COLORS.text, fontSize: 22, fontWeight: 900 }}>{PLAN_NAMES[planId]}</div>
+            <div style={{ color: meta.accent, fontSize: 22, fontWeight: 900 }}>{PLAN_NAMES[planId]}</div>
             <div style={{ color: COLORS.muted, fontSize: 13, lineHeight: 1.5, marginTop: 6 }}>
               {planSummary(planId, labels)}
             </div>
@@ -268,16 +264,16 @@ function PlanCard({ planId, currentPlanId, labels }) {
         </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
         <div style={{ color: COLORS.text, fontSize: 28, fontWeight: 950 }}>{PLAN_PRICES[planId]}</div>
-        {planId === PLAN_IDS.premium && <div style={{fontSize:14,color:COLORS.muted,marginTop:4}}>ou 49,90 €/an — mêmes fonctionnalités</div>}
+        {planId === PLAN_IDS.premium && <div style={{fontSize:14,color:COLORS.muted,marginTop:4}}>{labels === PREMIUM_PAGE_COPY.kr ? "ousa 49,90 €/an" : "ou 49,90 €/an · mêmes fonctionnalités"}</div>}
       </div>
 
       <div style={{ display: "grid", gap: 10 }}>
         {planFeatures(planId, labels).map(feature => (
           <div key={`${planId}-${feature}`} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-            <CheckIcon accent={meta.accent} />
-            <span style={{ color: COLORS.text, fontSize: 14, lineHeight: 1.45 }}>{feature}</span>
+            <CheckIcon accent={meta.accent} locked={feature.startsWith("🔒 ")} />
+            <span style={{ color: COLORS.text, fontSize: 14, lineHeight: 1.45 }}>{feature.replace(/^🔒 /, "")}</span>
           </div>
         ))}
       </div>
@@ -285,7 +281,7 @@ function PlanCard({ planId, currentPlanId, labels }) {
   )
 }
 
-function CheckIcon({ accent }) {
+function CheckIcon({ accent, locked = false }) {
   return (
     <span
       style={{
@@ -301,7 +297,7 @@ function CheckIcon({ accent }) {
         marginTop: 1,
       }}
     >
-      <ShieldCheck size={14} strokeWidth={2.3} />
+      {locked ? <LockKeyhole size={14} strokeWidth={2.3} aria-label="Premium" /> : <ShieldCheck size={14} strokeWidth={2.3} />}
     </span>
   )
 }
@@ -351,6 +347,7 @@ export default function PremiumPage({
 
   return (
     <div
+      className="bkp-offers-app"
       style={{
         width: "100%",
         maxWidth: 1120,
@@ -363,11 +360,11 @@ export default function PremiumPage({
         style={{
           borderRadius: 26,
           border: `1px solid ${COLORS.border}`,
-          background: `linear-gradient(135deg, ${COLORS.card}, rgba(35,211,214,.08), rgba(167,139,250,.10))`,
+          background: "#F4F7F9",
           padding: 24,
           display: "grid",
           gap: 18,
-          boxShadow: "0 20px 40px rgba(15,23,42,.10)",
+          boxShadow: "none",
         }}
       >
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 18 }}>
@@ -385,6 +382,7 @@ export default function PremiumPage({
 
           <button
             type="button"
+            className="bkp-offer-discover"
             onClick={openPremiumOptions}
             disabled={subscriptionLoading || billingLoading}
             style={{
@@ -417,7 +415,7 @@ export default function PremiumPage({
           style={{
             borderRadius: 22,
             border: `1px solid ${PLAN_META[resolvedPlanId].border}`,
-            background: `${PLAN_META[resolvedPlanId].background}, ${COLORS.cardLight}`,
+            background: PLAN_META[resolvedPlanId].background,
             padding: 18,
             display: "grid",
             gap: 14,
@@ -441,7 +439,7 @@ export default function PremiumPage({
               </span>
               <div>
                 <div style={{ color: COLORS.muted, fontSize: 12, fontWeight: 800 }}>{labels.currentTitle}</div>
-                <div style={{ color: COLORS.text, fontSize: 22, fontWeight: 950, marginTop: 2 }}>
+                <div style={{ color: PLAN_META[resolvedPlanId].accent, fontSize: 22, fontWeight: 950, marginTop: 2 }}>
                   {subscriptionLoading ? labels.currentLoading : PLAN_NAMES[resolvedPlanId]}
                 </div>
               </div>
