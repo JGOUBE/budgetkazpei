@@ -667,14 +667,9 @@
    Les couleurs fonctionnelles et les photographies restent indépendantes. */
 #root .bkp-app-2026,
 #root .bkp-app-2026.bkp-dashboard-shell {
-  --bkp-2026-bg:#F3F5F3;
-  --bkp-2026-ink:#263B36;
-  --bkp-2026-muted:#53665F;
-  --bkp-2026-border:#D1DCD6;
-  background:var(--bkp-2026-bg) !important;
-  color:var(--bkp-2026-ink) !important;
+  --bkp-2026-bg:#FFFFFF;
+  background:#FFFFFF !important;
 }
-#root .bkp-app-2026 :is(h1,h2,h3) { color:var(--bkp-2026-ink) !important; }
 #root .bkp-app-2026 .bkp-main-content { box-sizing:border-box; min-width:0; }
 #root .bkp-app-2026 .bkp-premium-zone { width:100%; max-width:1200px; margin-inline:auto; min-width:0; }
 #root .bkp-app-2026 .bkp-profile-page { width:100%; margin-inline:auto; box-sizing:border-box; }
@@ -703,22 +698,12 @@
   display:inline-flex; align-items:center; justify-content:center;
 }
 #root .bkp-app-2026 :is(.bkp-contact-page,.bkp-profile-page) :is(input,textarea,select) {
-  font-size:16px !important; min-width:0; max-width:100%; border-color:#C6D5CD !important;
+  font-size:16px !important; min-width:0; max-width:100%;
 }
 #root .bkp-app-2026 .bkp-contact-page > div > div,
 #root .bkp-app-2026 .bkp-profile-page > div {
-  min-width:0; background:#FFF !important; border:1px solid #D1DCD6 !important;
+  min-width:0;
   box-shadow:none !important;
-}
-#root .bkp-app-2026 .bkp-contact-page a[href^="mailto:"] {
-  background:#E4F0EC !important; border-color:#C0D8CD !important;
-}
-#root .bkp-app-2026 :is(.bkp-contact-send-button,.bkp-profile-save-button,.bkp-profile-send-button):not(:disabled) {
-  background:#DDEDE3 !important; border:1px solid #B6D1C0 !important;
-  color:#285640 !important; font-weight:750 !important;
-}
-#root .bkp-app-2026 .bkp-profile-legal-link:not([href="/suppression-compte"]) {
-  background:#EAF1F6 !important; color:#34566C !important; border-color:#C8D9E5 !important;
 }
 #root .bkp-app-2026 .bkp-stats-page { min-width:0; }
 #root .bkp-app-2026 .bkp-stats-page > div { min-width:0; }
@@ -728,7 +713,6 @@
 }
 #root .bkp-app-2026 :is(.bkp-shopping-save-button,.bkp-shopping-share-button) {
   white-space:normal !important; overflow-wrap:anywhere; padding:8px !important;
-  background:#E5EFF5 !important; border-color:#BFD4E2 !important; color:#345C75 !important;
 }
 #root .bkp-app-2026 .bkp-shopping-suggestion-list button { min-width:0; }
 #root .bkp-app-2026 :is(.bkp-shopping-save-button,.bkp-shopping-share-button) svg { flex-shrink:0; }
