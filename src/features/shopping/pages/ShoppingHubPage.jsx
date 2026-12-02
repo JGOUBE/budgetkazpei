@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
-import { BarChart3, Info, ListChecks, ShoppingBasket } from "lucide-react"
+import { BarChart3, Info, ListChecks, LockKeyhole, ShoppingBasket } from "lucide-react"
+import ShoppingPremiumGate from "../../../components/premium/ShoppingPremiumGate"
 import ShoppingListPage from "../../../pages/ShoppingListPage"
 import SavingsPage from "../../../pages/SavingsPage"
 import ShoppingInsightsPage from "./ShoppingInsightsPage"
@@ -40,6 +41,8 @@ export default function ShoppingHubPage({
   language = "fr",
   transactions = [],
   activeTab = "overview",
+  hasPremiumAccess = false,
+  subscriptionLoading = false,
   onTabChange,
   onOpenReceipts,
   onNavigate,
@@ -118,6 +121,7 @@ export default function ShoppingHubPage({
             >
               <Icon size={17} aria-hidden="true" />
               <span>{txt.tabs[tab]}</span>
+              {tab !== "overview" && !hasPremiumAccess && <LockKeyhole size={15} aria-label="Premium" />}
             </button>
           )
         })}
@@ -131,7 +135,8 @@ export default function ShoppingHubPage({
         className="bkp-shopping-panel"
       >
         {selectedTab === "overview" && <ShoppingInsightsPage user={user} t={t} isMobile={isMobile} />}
-        {selectedTab === "list" && (
+        {selectedTab !== "overview" && !hasPremiumAccess && <ShoppingPremiumGate language={language} loading={subscriptionLoading} feature={selectedTab} onDiscover={() => onNavigate?.("premium")} />}
+        {selectedTab === "list" && hasPremiumAccess && (
           <ShoppingListPage
             user={user}
             isMobile={isMobile}
@@ -140,7 +145,7 @@ export default function ShoppingHubPage({
             onNavigate={onNavigate}
           />
         )}
-        {selectedTab === "savings" && (
+        {selectedTab === "savings" && hasPremiumAccess && (
           <SavingsPage user={user} transactions={transactions} isMobile={isMobile} language={language} />
         )}
       </section>
