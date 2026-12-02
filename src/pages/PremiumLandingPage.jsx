@@ -31,7 +31,6 @@ const PREMIUM_CONTENT = {
     },
     navItems: [
       { label: "Offres", href: "#offres" },
-      { label: "Quelle formule choisir ?", href: "#comparatif" },
       { label: "FAQ", href: "#faq" },
     ],
     hero: {
@@ -61,24 +60,6 @@ const PREMIUM_CONTENT = {
       comingSoonTitle: "En préparation",
       comingSoonText:
         "La base des prix et les conseils continuent de s’enrichir.",
-    },
-    comparison: {
-      eyebrow: "Quelle formule choisir ?",
-      title: "Choisissez selon votre usage réel.",
-      intro:
-        "Vous pouvez commencer gratuitement et changer de formule lorsque vos besoins évoluent.",
-      choices: [
-        {
-          label: "Je veux découvrir l'application",
-          plan: "Gratuit",
-          text: "Pour gérer un budget simple et tester le scanner.",
-        },
-        {
-          label: "Je veux être conseillé au quotidien",
-          plan: "Premium",
-          text: "Le Conseiller vous aide à comprendre votre budget, vos dépenses, vos courses et les aides disponibles. Surtout, il repère avec vous des pistes concrètes pour économiser de l’argent au quotidien.",
-        },
-      ],
     },
     faq: {
       eyebrow: "FAQ",
@@ -123,7 +104,6 @@ const PREMIUM_CONTENT = {
     },
     navItems: [
       { label: "Bann offres", href: "#offres" },
-      { label: "Kèl offre swazi ?", href: "#comparatif" },
       { label: "FAQ", href: "#faq" },
     ],
     hero: {
@@ -153,24 +133,6 @@ const PREMIUM_CONTENT = {
       comingSoonTitle: "An préparasyon",
       comingSoonText:
         "Baz bann pri ek bann konsey i kontinyé grandi.",
-    },
-    comparison: {
-      eyebrow: "Kèl offre swazi ?",
-      title: "Swazi selon koman ou servi BudgetKazPéi.",
-      intro:
-        "Ou pé koumans gratis é shanz formule kan out bezoin i évolié.",
-      choices: [
-        {
-          label: "Mi vé dékouv laplikasyon",
-          plan: "Gratis",
-          text: "Pou gèr in bidjé senp ek teste scanner-la.",
-        },
-        {
-          label: "Mi vé gagn konsey dann mon kotidien",
-          plan: "Premium",
-          text: "Konseyé-la i aide aou konprann out bidjé, out dépans, out courses ek bann èd disponib. Sirtou, li aide aou trouv bann fason pou fé lékonomi chak zour.",
-        },
-      ],
     },
     faq: {
       eyebrow: "FAQ",
@@ -358,13 +320,6 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
       title: fr ? "Gratuit ou Premium, tout simplement." : "Gratis ou Premium, tout senp.",
       intro: fr ? "Une seule offre payante, sans niveaux supplémentaires." : "In sel lof payant, san lezot nivo.",
     },
-    comparison: {
-      ...rawContent.comparison,
-      intro: fr
-        ? "Choisissez l'essentiel gratuit ou l'accompagnement complet avec Premium."
-        : "Choisi Gratis pou l'esansyèl ou Premium pou lakonpagnman complet.",
-      choices: rawContent.comparison.choices,
-    },
     faq: {
       ...rawContent.faq,
       items: fr ? [
@@ -462,31 +417,6 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
             <strong>{content.offers.comingSoonTitle}</strong>
             <p>{content.offers.comingSoonText}</p>
           </aside>
-        </div>
-      </section>
-
-      <section
-        className="bk-section landing-section--soft"
-        id="comparatif"
-        aria-labelledby="premium-comparison-title"
-      >
-        <div className="landing-shell">
-          <div className="bk-section-heading">
-            <p className="bk-eyebrow">{content.comparison.eyebrow}</p>
-            <h2 id="premium-comparison-title">{content.comparison.title}</h2>
-            <p>{content.comparison.intro}</p>
-          </div>
-
-          <div className="premium-choice-grid">
-            {content.comparison.choices.map((choice, index) => (
-              <article key={choice.label}>
-                <span>{index + 1}</span>
-                <p>{choice.label}</p>
-                <h3>{choice.plan}</h3>
-                <strong>{choice.text}</strong>
-              </article>
-            ))}
-          </div>
         </div>
       </section>
 
