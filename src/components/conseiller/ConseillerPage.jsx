@@ -159,7 +159,7 @@ function LockedAdvisor({ isKreol, onDiscover }) {
       <p className="bkp-advisor-locked-lead">
         {isKreol
           ? "In konseye ki koné out situation pou aide aou konprann out bidzé, out droits, out aides ek out démarches."
-          : "Un conseiller qui connaît votre situation pour vous aider à comprendre votre budget, vos droits, vos aides et vos démarches."}
+          : "Posez vos questions sur votre budget, vos aides et vos démarches. Votre conseiller tient compte de votre situation."}
       </p>
       <div className="bkp-advisor-locked-examples" aria-label={isKreol ? "Bann lexanp kestyon" : "Exemples de questions"}>
         {examples.map(example => <div key={example}>“{example}”</div>)}
@@ -171,7 +171,7 @@ function LockedAdvisor({ isKreol, onDiscover }) {
       <p className="bkp-advisor-locked-note">
         {isKreol
           ? "Bann aides, recherche ek suivi manuel out démarches i reste disponib gratis."
-          : "Le catalogue des aides, la recherche et le suivi manuel de vos démarches restent disponibles gratuitement."}
+          : "Vous pouvez toujours consulter les aides et suivre vos démarches gratuitement."}
       </p>
     </section>
   )
@@ -206,8 +206,8 @@ export default function ConseillerPage({
         <div>
           <span className="bkp-advisor-planbar-icon" aria-hidden="true"><Bot size={18} /></span>
           <div>
-            <strong>{isKreol ? "In espace pou out kestyon" : "Un espace pour vos questions"}</strong>
-            <span>{isKreol ? "Le konseye i servi bann informations disponib pou aide aou." : "Le conseiller s’appuie sur les informations disponibles dans BudgetKazPéi."}</span>
+            <strong>{isKreol ? "In espace pou out kestyon" : "Mon conseiller"}</strong>
+            <span>{isKreol ? "Le konseye i servi bann informations disponib pou aide aou." : "Posez votre question, le conseiller tient compte de vos informations disponibles."}</span>
           </div>
         </div>
       </div>
