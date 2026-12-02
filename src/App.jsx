@@ -107,7 +107,7 @@ export default function App() {
   if (route.page === "suppression-compte") return <SuppressionComptePage />
   if (route.page === "reset-password") return <ResetPasswordPage />
   if (route.page === "premium") {
-    return <PremiumLandingPage isAuthenticated={Boolean(auth.user)} />
+    return <PremiumLandingPage isAuthenticated={Boolean(auth.user)} email={auth.user?.email} />
   }
 
   if (route.page === "login") {
