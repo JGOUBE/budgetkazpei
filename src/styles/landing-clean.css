@@ -901,3 +901,42 @@ html[data-theme="dark"]:has(.bk-landing) #root {
     font-size: clamp(1.55rem, 6.2vw, 1.95rem);
   }
 }
+
+/* Practical Premium showcase — illustrative content, never a phone mockup. */
+.bk-landing .bk-premium-showcase { background:#F0F5F1; border-block:1px solid #DCE7DF; }
+.bk-landing .bk-premium-showcase .bk-section-heading { max-width:790px; margin-bottom:28px; }
+.bk-landing .bk-premium-showcase__grid { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:clamp(22px,5vw,65px); align-items:start; }
+.bk-landing .bk-list-demo { background:#fff; border:1px solid #D4E1D8; border-radius:20px; padding:clamp(16px,3vw,30px); color:#263F36; min-width:0; }
+.bk-landing .bk-list-demo__top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:1.28rem; }
+.bk-landing .bk-list-demo__top span { color:#315B49; font-weight:750; font-size:.8rem; border:1px solid #BFD5C6; background:#E7F1E9; padding:5px 9px; border-radius:7px; }
+.bk-landing .bk-list-demo__hint { color:#546D62; font-size:.92rem; margin:9px 0 16px; }
+.bk-landing .bk-list-demo__row { display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:9px; padding:12px 0; border-top:1px solid #DFE8E1; font-size:1rem; }
+.bk-landing .bk-list-demo__row svg { color:#467F5A; }
+.bk-landing .bk-list-demo__suggest { margin-top:12px; padding:12px; border:1px solid #D5E4D1; border-radius:10px; background:#F1F6EC; font-size:.95rem; font-weight:650; }
+.bk-landing .bk-list-demo__suggest div { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px; }
+.bk-landing .bk-list-demo__suggest div span { text-align:center; border:1px solid #D4E1D8; border-radius:8px; background:#fff; padding:8px 3px; }
+.bk-landing .bk-list-demo__total { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:16px 0 12px; }
+.bk-landing .bk-list-demo__total strong { font-size:1.65rem; }
+.bk-landing .bk-list-demo__share { background:#E8F2F4; border:1px solid #CADFE4; border-radius:10px; padding:12px; display:flex; align-items:center; justify-content:center; gap:10px; color:#315E70; font-weight:750; }
+.bk-landing .bk-list-demo small,.bk-landing .bk-premium-benefits small { display:block; font-size:.82rem; line-height:1.5; color:#53695F; margin-top:10px; }
+.bk-landing .bk-premium-benefits { min-width:0; }
+.bk-landing .bk-premium-benefits article { display:grid; grid-template-columns:30px minmax(0,1fr); gap:13px; padding:17px 0; border-bottom:1px solid #D4E2D9; }
+.bk-landing .bk-premium-benefits article:first-child { padding-top:0; }
+.bk-landing .bk-premium-benefits article > svg { margin-top:4px; color:#42705D; }
+.bk-landing .bk-premium-benefits h3 { font-size:clamp(1.15rem,2.4vw,1.55rem); line-height:1.35; margin:0 0 6px; color:#263F36; }
+.bk-landing .bk-premium-benefits h3 svg { vertical-align:middle; color:#52715E; }
+.bk-landing .bk-premium-benefits p { margin:0; font-size:1rem; line-height:1.55; color:#405D51; }
+.bk-landing .bk-premium-benefits .landing-link-button { margin-top:18px; width:100%; }
+.bk-landing .landing-faq { display:grid; gap:10px; margin-top:24px; }
+.bk-landing .landing-faq__item { border:1px solid #D8E3DE; border-radius:12px; background:#fff; overflow:hidden; }
+.bk-landing .landing-faq__item button { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:54px; text-align:left; gap:14px; padding:14px 16px; background:#fff; border:0; color:#263F36; font:inherit; font-weight:700; cursor:pointer; }
+.bk-landing .landing-faq__item button[aria-expanded="true"] { background:#EDF4EF; }
+.bk-landing .landing-faq__item button svg { flex-shrink:0; color:#436956; }
+.bk-landing .landing-faq__item [role="region"] p { padding:0 16px 16px; margin:14px 0 0; color:#405D51; line-height:1.65; }
+@media (max-width: 760px) {
+  .bk-landing .bk-premium-showcase__grid { grid-template-columns:minmax(0,1fr); gap:24px; }
+  .bk-landing:not(.bk-offers-page) .bk-section { padding-block:36px; }
+  .bk-landing:not(.bk-offers-page) .bk-hero { padding-block:34px; }
+  .bk-landing:not(.bk-offers-page) .bk-hero h1 { font-size:clamp(2.3rem,9vw,3.8rem); margin-bottom:16px; }
+  .bk-landing:not(.bk-offers-page) .bk-section-heading h2 { font-size:clamp(1.85rem,7.3vw,2.85rem); }
+}
