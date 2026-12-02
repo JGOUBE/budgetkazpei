@@ -81,7 +81,7 @@ export function buildNetSavingsAnswer({question="",language="fr"}={}){
  if(saving<=0||cost<0)return null
  const kr=["kr","kreol","cr"].includes(language)
  const answer=net>0?(kr?"Oui, si nana poin lezot frais, ou gagne vraiment "+money(net/100)+". Ou économise "+money(saving/100)+", mé ou dépans "+money(cost/100)+" pou sa. Si i fo fé in détour, regarde si sa vaut out tan osi.":"Il vous reste "+money(net/100)+" d’économie : "+money(saving/100)+" gagnés, moins "+money(cost/100)+" de frais. Si vous devez faire un détour, voyez aussi si cela vaut votre temps. Et s’il y a d’autres frais, pensez à les déduire."):net===0?(kr?"Finalement, ou gagne rien : bann frais i prend tout sak ou té économise.":"Au final, vous n'économisez rien : les frais absorbent toute la remise."):(kr?"Finalement, ou dépans "+money(-net/100)+" de plis. Si ou fé sa zis pou économise, lé pa intéressant.":"Au final, vous dépensez "+money(-net/100)+" de plus. Si votre seul objectif est de faire des économies, cela ne vaut pas le coup.")
- return {answer,source:"local_net_savings",mode:"budget_depenses",language:kr?"kreol":"fr"}
+ return {answer,source:"local_net_savings",mode:"budget_depenses",language:kr?"kreol":"fr",initiativeContext:{kind:"net",saving,cost}}
 }
 
 export function buildSavingsGoalInitiative({question="",answer="",language="fr"}={}){
@@ -94,8 +94,40 @@ export function buildSavingsGoalInitiative({question="",answer="",language="fr"}
  const months=Math.ceil(goal/monthly)
  if(months>600)return null
  const kr=["kr","kreol","cr"].includes(language)
- return {answer:kr?"Si ou met "+money(monthly/100)+" de koté chaque mwa, ou pé arrive à "+money(goal/100)+" dann "+months+" mwa, en partant de zéro, san intérêts ni frais. Ou pé gard in réserve séparée pou bann imprévus, ek ajuste montant si out dépans indispensables i monte.":"En mettant "+money(monthly/100)+" de côté chaque mois, vous atteindriez "+money(goal/100)+" en "+months+" mois, en partant de zéro, sans intérêts ni frais. Vous pouvez garder une réserve distincte pour les imprévus et ajuster le montant si vos dépenses indispensables augmentent.",source:"local_savings_goal",mode:"budget_depenses",language:kr?"kreol":"fr"}
+ return {answer:kr?"Si ou met "+money(monthly/100)+" de koté chaque mwa, ou pé arrive à "+money(goal/100)+" dann "+months+" mwa, en partant de zéro, san intérêts ni frais. Ou pé gard in réserve séparée pou bann imprévus, ek ajuste montant si out dépans indispensables i monte.":"En mettant "+money(monthly/100)+" de côté chaque mois, vous atteindriez "+money(goal/100)+" en "+months+" mois, en partant de zéro, sans intérêts ni frais. Vous pouvez garder une réserve distincte pour les imprévus et ajuster le montant si vos dépenses indispensables augmentent.",source:"local_savings_goal",mode:"budget_depenses",language:kr?"kreol":"fr",initiativeContext:{kind:"goal",monthly,goal}}
 }
+// Narrow follow-ups, only against the immediately preceding explicit calculation.
+export function buildInitiativeFollowUp({question="",history=[],language="fr"}={}){
+ const previous=Array.isArray(history)?history[0]:null,c=previous?.initiativeContext
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/(?<=[a-z])-(?=[a-z])/g," ").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"")
+ if(!c||q.length>140||(String(question).match(/\?/g)||[]).length>1)return null
+ const moneyPattern="(\\d{1,7}(?:[,.]\\d{1,2})?)\\s*(?:€|euros?)"
+ const cents=v=>Math.round(Number(v.replace(",","."))*100)
+ const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<=999999999
+ const kr=["kr","kreol","cr"].includes(language)
+ if(c.kind==="net"&&previous.source==="local_net_savings"&&valid(c.saving)&&valid(c.cost)&&c.saving>0){
+  let saving=c.saving,cost=c.cost
+  const costMatch=q.match(new RegExp("^(?:(?:et si|finalement|en fait|non|mais) )?(?:(?:le trajet|le detour|la livraison) (?:me )?coute|(?:trajet|livraison) i kout|je depense|je paie|mi depans|mi paye) "+moneyPattern+"(?: (?:en essence|en carburant|en livraison|pour le trajet|de frais|pou trajet))?$"))
+  const savingMatch=q.match(new RegExp("^(?:(?:et si|finalement|en fait|non|mais) )?(?:j economise|je gagne|mi ekonomiz|mi gagne) "+moneyPattern+"$"))
+  if(costMatch)cost=cents(costMatch[1]);else if(savingMatch)saving=cents(savingMatch[1]);else return null
+  if(!valid(cost)||!valid(saving)||saving<=0)return null
+  const net=saving-cost
+  const result=net>0?(kr?"I reste aou "+money(net/100)+" lékonomi.":"Il vous reste "+money(net/100)+" d’économie."):net===0?(kr?"Ou gagne rien, bann frais i prend tout.":"Au final, vous n’économisez rien."):(kr?"Ou dépans "+money(-net/100)+" de plis.":"Au final, vous dépensez "+money(-net/100)+" de plus.")
+  return {answer:(kr?money(saving/100)+" lékonomi moins "+money(cost/100)+" de frais. ":money(saving/100)+" de remise, moins "+money(cost/100)+" de frais. ")+result+(kr?" Si nana lezot frais, fo déduire azot osi.":" S’il y a d’autres frais, il faudra aussi les déduire."),source:"local_net_savings",mode:"budget_depenses",language:kr?"kreol":"fr",initiativeContext:{kind:"net",saving,cost}}
+ }
+ if(c.kind==="goal"&&previous.source==="local_savings_goal"&&valid(c.monthly)&&valid(c.goal)&&c.monthly>0&&c.goal>0){
+  let monthly=c.monthly,goal=c.goal
+  const monthlyMatch=q.match(new RegExp("^(?:(?:et si|finalement|en fait|et avec|avec|mais) )?(?:(?:je (?:peux )?(?:mets|mettre|economise|economiser)|mi (?:pe )?(?:met|mette|ekonomiz)) (?:de cote )?)?"+moneyPattern+" (?:par mois|par mwa|chaque mois|chaque mwa)(?: de cote)?$"))
+  const goalMatch=q.match(new RegExp("^(?:(?:et si|finalement|en fait|mais) )?(?:mon objectif (?:est|passe a)|je veux atteindre|mi ve arrive a|mi ve nana) "+moneyPattern+"$"))
+  if(monthlyMatch)monthly=cents(monthlyMatch[1]);else if(goalMatch)goal=cents(goalMatch[1]);else return null
+  if(!valid(monthly)||!valid(goal)||monthly<=0||goal<=0)return null
+  const months=Math.ceil(goal/monthly)
+  if(months>600)return null
+  return {answer:kr?"Avèk "+money(monthly/100)+" par mwa, ou pé arrive à "+money(goal/100)+" dann "+months+" mwa, en partant de zéro, san intérêts ni frais.":"Avec "+money(monthly/100)+" par mois, comptez "+months+" mois pour atteindre "+money(goal/100)+", en partant de zéro, sans intérêts ni frais.",source:"local_savings_goal",mode:"budget_depenses",language:kr?"kreol":"fr",initiativeContext:{kind:"goal",monthly,goal}}
+ }
+ return null
+}
+
 export function selectAdvisorInitiative({question="",answer="",insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
  const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
  if(unavailable||!["general","budget_depenses"].includes(mode)||(!scope.test(q)&&!chargeScope.test(q))||(!intent.test(q)&&!stockScope.test(q))||excluded.test(q)||!a||/\b(?:aucune donnee|aucun ticket|pas assez|ne peux pas|indisponible|mi pe pa|mi nana pa)\b/.test(a)||(String(question).match(/\?/g)||[]).length>1)return null
