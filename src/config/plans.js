@@ -70,6 +70,18 @@ export const STRIPE_LINKS = Object.freeze({
   premiumAnnual: "https://buy.stripe.com/5kQ7sKgMVfwGe94b5kgMw04",
 })
 
+// Stripe uses the verified account email for linking a paid subscription.
+// This URL parameter helps prevent typos; it is not proof of payment or identity.
+export function buildPremiumPaymentUrl(paymentLink, email) {
+  const url = new URL(paymentLink)
+  const accountEmail = String(email || "").trim()
+  if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(accountEmail)) {
+    url.searchParams.set("locked_prefilled_email", accountEmail)
+  }
+  return url.toString()
+}
+
+
 export const PLAN_NAMES = {
   [PLAN_IDS.free]: "Gratuit",
   [PLAN_IDS.premium]: "Premium",
