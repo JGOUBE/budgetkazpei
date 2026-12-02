@@ -46,7 +46,7 @@ const PREMIUM_CONTENT = {
     },
     offers: {
       eyebrow: "Les offres",
-      title: "Gratuit et Premium : deux possibilités.",
+      title: "Gratuit et Premium : deux possibilités.",
       intro:
         "Commencez gratuitement ou choisissez Premium, en paiement mensuel ou annuel.",
       recommended: "Recommandé",
@@ -66,23 +66,23 @@ const PREMIUM_CONTENT = {
       title: "Questions fréquentes",
       items: [
         [
-          "Que comprend Premium ?",
+          "Que comprend Premium ?",
           "Le Conseiller complet, le scanner et les analyses avancées sont inclus en formule mensuelle ou annuelle.",
         ],
         [
-          "Que se passe-t-il lorsque j'atteins ma limite de scans ?",
+          "Que se passe-t-il lorsque j'atteins ma limite de scans ?",
           "Si votre utilisation nécessite une vérification, contactez notre équipe. Vous pouvez toujours enregistrer une dépense manuellement.",
         ],
         [
-          "Le scanner de tickets est-il obligatoire ?",
+          "Le scanner de tickets est-il obligatoire ?",
           "Non. BudgetKazPéi reste utilisable sans scanner. Vous pouvez saisir vos revenus, dépenses et courses manuellement.",
         ],
         [
-          "Comment sont protégées les photos de mes tickets ?",
+          "Comment sont protégées les photos de mes tickets ?",
           "Les photos servent temporairement au traitement du ticket. Lorsqu'elles sont enregistrées, elles deviennent inaccessibles au plus tard après 7 jours puis sont supprimées automatiquement, tandis que les données structurées utiles à votre budget restent conservées.",
         ],
         [
-          "Puis-je arrêter mon abonnement ?",
+          "Puis-je arrêter mon abonnement ?",
           "Oui. Les formules Premium sont sans engagement et peuvent être arrêtées lorsque vous le souhaitez.",
         ],
       ],
@@ -119,7 +119,7 @@ const PREMIUM_CONTENT = {
     },
     offers: {
       eyebrow: "Bann offres",
-      title: "Gratis ek Premium : dé posibilités.",
+      title: "Gratis ek Premium : dé posibilités.",
       intro:
         "Koumans gratis ou swazi Premium chak mwa ou chak ané.",
       recommended: "Nou konsey",
@@ -139,23 +139,23 @@ const PREMIUM_CONTENT = {
       title: "Kestion souvan pozé",
       items: [
         [
-          "Kosa lé dann Premium ?",
+          "Kosa lé dann Premium ?",
           "Konseyé complet, scanner ek bann analiz avansé lé dann Premium chak mwa ou chak ané.",
         ],
         [
-          "Kosa i ariv kan mi ariv mon limit scans ?",
+          "Kosa i ariv kan mi ariv mon limit scans ?",
           "Si out utilisation i demande in vérification, kontakte nout lekip. Ou pé touzour rant bann dépans amain.",
         ],
         [
-          "Scanner tiké-la lé obligatoire ?",
+          "Scanner tiké-la lé obligatoire ?",
           "Non. BudgetKazPéi i marche san scanner osi. Ou pé rant out larzan, out dépans ek out courses amain.",
         ],
         [
-          "Koman bann foto mon tiké lé protézé ?",
+          "Koman bann foto mon tiké lé protézé ?",
           "Bann foto i servi tanporèrman pou traite tiké-la. Kan zot lé anrezistré, ou pé pi war azot apré 7 zour o pli tar, épi zot lé suprimé otomatikman. Bann données itil pou out bidjé i reste sovgardé.",
         ],
         [
-          "Mi pé arèt mon abonman ?",
+          "Mi pé arèt mon abonman ?",
           "Wi. Bann formules Premium lé san langazman é ou pé arèt kan ou vé.",
         ],
       ],
@@ -255,7 +255,7 @@ function PlanCard({ plan, content, isAuthenticated, billingPeriod, onBillingPeri
         </div>
         {!isFree && <p className="premium-plan__billing">{annual
           ? (isFrench ? "Économisez 9,98 € par an, mêmes fonctionnalités." : "Ekonomiz 9,98 € par ané, minm fonksyon.")
-          : (isFrench ? "Résiliable à tout moment ; tarif mensuel." : "Ou pé aret kan ou vé ; pri chak mwa.")}</p>}
+          : (isFrench ? "Résiliable à tout moment ; tarif mensuel." : "Ou pé aret kan ou vé ; pri chak mwa.")}</p>}
         <p className="premium-plan__intro">{plan.intro}</p>
       </div>
 
@@ -323,17 +323,17 @@ export default function PremiumLandingPage({ isAuthenticated = false }) {
     faq: {
       ...rawContent.faq,
       items: fr ? [
-        ["Quelle est la différence entre Gratuit et Premium ?", "Gratuit vous permet de suivre votre budget, vos revenus et vos dépenses, de consulter les aides et les bons plans locaux. Premium va plus loin : son objectif est de vous aider à dépenser moins et à gagner du temps. Le Conseiller analyse votre situation, vos achats et vos dépenses pour vous proposer des économies adaptées. La liste de courses vous aide à maîtriser votre budget avant même d’aller au magasin, et Mes économies vous aide à repérer les meilleures opportunités."],
-        ["Comment fonctionne la liste de courses Premium ?", "Gagnez du temps : retrouvez vos produits habituels et ajoutez-les rapidement grâce aux suggestions. Les prix disponibles sont déjà renseignés et le total estimé vous donne une idée de votre budget avant même de partir faire vos courses. Vous manquez de temps ? Envoyez votre liste à un proche par SMS, WhatsApp, e-mail ou via les options de partage de votre appareil. Les prix peuvent varier en magasin."],
-        ["Comment fonctionnent les scans gratuits ?", "Trois scans sont offerts au total durant les 30 premiers jours suivant l'inscription. Après cette période, le scanner reste accessible avec Premium."],
-        ["Que se passe-t-il en cas d'utilisation inhabituelle ?", "Une protection interne peut temporairement interrompre les nouveaux scans ou analyses IA et vous inviter à contacter l'équipe. Vos données restent accessibles."],
-        ["Puis-je résilier mon abonnement ?", "Oui, vous pouvez arrêter le renouvellement de Premium. L'abonnement annuel reste accessible jusqu'à la fin de sa période payée."],
+        ["Quelle est la différence entre Gratuit et Premium ?", "Gratuit vous permet de suivre votre budget, vos revenus et vos dépenses, de consulter les aides et les bons plans locaux. Premium va plus loin : son objectif est de vous aider à dépenser moins et à gagner du temps. Le Conseiller analyse votre situation, vos achats et vos dépenses pour vous proposer des économies adaptées. La liste de courses vous aide à maîtriser votre budget avant même d’aller au magasin, et Mes économies vous aide à repérer les meilleures opportunités."],
+        ["Comment fonctionne la liste de courses Premium ?", "Gagnez du temps : retrouvez vos produits habituels et ajoutez-les rapidement grâce aux suggestions. Les prix disponibles sont déjà renseignés et le total estimé vous donne une idée de votre budget avant même de partir faire vos courses. Vous manquez de temps ? Envoyez votre liste à un proche par SMS, WhatsApp, e-mail ou via les options de partage de votre appareil. Les prix peuvent varier en magasin."],
+        ["Comment fonctionnent les scans gratuits ?", "Trois scans sont offerts au total durant les 30 premiers jours suivant l'inscription. Après cette période, le scanner reste accessible avec Premium."],
+        ["Que se passe-t-il en cas d'utilisation inhabituelle ?", "Une protection interne peut temporairement interrompre les nouveaux scans ou analyses IA et vous inviter à contacter l'équipe. Vos données restent accessibles."],
+        ["Puis-je résilier mon abonnement ?", "Oui, vous pouvez arrêter le renouvellement de Premium. L'abonnement annuel reste accessible jusqu'à la fin de sa période payée."],
       ] : [
-        ["Kosa lé diferans ant Gratis ek Premium ?", "Gratis i permet aou swiv out bidjé, out larzan ek out dépans, war bann èd ek bon plan lokal. Premium i aide aou fé lékonomi ek gagne du tan : Konseyé-la i gad out situasion, out achats ek out dépans pou propose bann fason pou dépansé mwin. Ek out list courses, ou pé prépar out bidjé avan alé magazin."],
-        ["Koman mon list courses Premium i mars ?", "Gagne du tan : retrouv bann produits ou achète souvan ek azout azot vit. Bann pri koni lé déza ranpli. Ou néna in lidé lo total avan alé fé out courses. Ou néna pa lo tan ? Anvoy out list in proche par SMS, WhatsApp, e-mail ou lezot fason partaz out téléfon. Bann pri pé sanze an magazin."],
-        ["Koman bann scans gratis i mars ?", "Troi scans ofèr dann bann 30 prémyé zour apré l'inskripsyon. Apré, scanner lé dann Premium."],
-        ["Kosa i ariv si i néna in utilisation inhabituel ?", "In protéksyon an aryer-plan pé aret bann nouvo scans ou analyses IA ek demand aou kontakte l'équipe. Out données i reste disponib."],
-        ["Mi pé aret mon abonnement ?", "Wi, ou pé aret renouvèlman Premium. L'abonnement ané i reste disponib ziska fin période peyé."],
+        ["Kosa lé diferans ant Gratis ek Premium ?", "Gratis i permet aou swiv out bidjé, out larzan ek out dépans, war bann èd ek bon plan lokal. Premium i aide aou fé lékonomi ek gagne du tan : Konseyé-la i gad out situasion, out achats ek out dépans pou propose bann fason pou dépansé mwin. Ek out list courses, ou pé prépar out bidjé avan alé magazin."],
+        ["Koman mon list courses Premium i mars ?", "Gagne du tan : retrouv bann produits ou achète souvan ek azout azot vit. Bann pri koni lé déza ranpli. Ou néna in lidé lo total avan alé fé out courses. Ou néna pa lo tan ? Anvoy out list in proche par SMS, WhatsApp, e-mail ou lezot fason partaz out téléfon. Bann pri pé sanze an magazin."],
+        ["Koman bann scans gratis i mars ?", "Troi scans ofèr dann bann 30 prémyé zour apré l'inskripsyon. Apré, scanner lé dann Premium."],
+        ["Kosa i ariv si i néna in utilisation inhabituel ?", "In protéksyon an aryer-plan pé aret bann nouvo scans ou analyses IA ek demand aou kontakte l'équipe. Out données i reste disponib."],
+        ["Mi pé aret mon abonnement ?", "Wi, ou pé aret renouvèlman Premium. L'abonnement ané i reste disponib ziska fin période peyé."],
       ],
     },
   }
