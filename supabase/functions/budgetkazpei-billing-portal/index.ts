@@ -71,7 +71,15 @@ Deno.serve(async (request) => {
       body: requestBody,
     })
     if (!response.ok) {
-      console.error("BKP_BILLING_PORTAL_STRIPE_ERROR", response.status)
+      const stripeError = await response.json().catch(() => null)
+      const errorCode = String(stripeError?.error?.code || "")
+      // A legacy customer from a different Stripe account cannot open this portal.
+      // Do not create another customer or start a new subscription automatically.
+      if (response.status === 400 && errorCode === "resource_missing" &&
+          stripeError?.error?.param === "customer") {
+        return json({ success: false, code: "stripe_customer_not_found" }, 404)
+      }
+      console.error("BKP_BILLING_PORTAL_STRIPE_ERROR", response.status, errorCode)
       return json({ success: false, code: "service_unavailable" }, 503)
     }
     const result = await response.json()
