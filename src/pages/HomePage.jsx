@@ -60,11 +60,7 @@ export default function HomePage({
   return (
     <main className="bkp-home-2026 bkp-home-matcha" style={{ width: "100%", maxWidth: 1020, margin: "0 auto", padding: isMobile ? "22px 16px 40px" : "30px 20px 50px" }}>
       <header className="bkp-home-intro">
-        <div className="bkp-home-overline">
-          <span>{isKreol ? "OUT LESPAS" : "VOTRE ESPACE"}</span>
-          <span className="bkp-home-rule" aria-hidden="true" />
-        </div>
-        <h1>{isKreol ? "Byenvini" : "Bonjour"}{name ? " " + name : ""}.</h1>
+        <h1>{isKreol ? "Byenvini" : "Bonjour"}{name ? " " + name : ""}</h1>
         {discovery && <button type="button" className="bkp-home-discovery" onClick={()=>onNavigate({section:"discoveries",context:{discoveryId:discovery.id}})} aria-label={isKreol?"Ou té koné ? Dékouv la suite":"Le saviez-vous ? Découvrir la rubrique"}>
           <Lightbulb size={22} strokeWidth={1.8} aria-hidden="true"/>
           <span className="bkp-home-discovery-copy">
