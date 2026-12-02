@@ -1,6 +1,6 @@
 import LegalPageLayout, { LegalCallout, LegalSection } from "../components/legal/LegalPageLayout"
 
-const CONTACT_EMAIL = "contact.budgetkazpei@gmail.com"
+const CONTACT_EMAIL = "bonjour@budgetkazpei.re"
 
 // TODO(juridique): compléter uniquement après vérification l’identité ou la
 // raison sociale de l’éditeur, son adresse administrative, son éventuel numéro
