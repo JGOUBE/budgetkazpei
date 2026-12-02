@@ -723,3 +723,10 @@
   #root .bkp-app-2026 .bkp-contact-page > div { gap:12px !important; }
   #root .bkp-app-2026 .bkp-contact-page h1 { font-size:clamp(24px,6.8vw,30px) !important; }
 }
+
+/* Liens légaux : teintes distinctes, lisibles et sans relief. */
+#root .bkp-app-2026 .bkp-profile-page .bkp-profile-legal-link[href="/privacy"] { background:#C9D9F0 !important; color:#395A87 !important; border-color:#9EB8DC !important; }
+#root .bkp-app-2026 .bkp-profile-page .bkp-profile-legal-link[href="/mentions-legales"] { background:#CCE8E0 !important; color:#286558 !important; border-color:#9DCFC0 !important; }
+#root .bkp-app-2026 .bkp-profile-page .bkp-profile-legal-link[href="/terms"] { background:#DED4EF !important; color:#594779 !important; border-color:#B8A7D3 !important; }
+#root .bkp-app-2026 .bkp-profile-page .bkp-profile-legal-link[href="/suppression-compte"] { background:#F3E2DF !important; color:#894B4C !important; border-color:#DDBDB9 !important; }
+#root .bkp-app-2026 .bkp-profile-page .bkp-profile-legal-link > span:last-child { color:inherit !important; }
