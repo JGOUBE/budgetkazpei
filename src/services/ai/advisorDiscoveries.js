@@ -1050,14 +1050,31 @@ export function selectDiscovery({question="",seen=[],day="",preferred=[]}={}){
  return candidates[hash%candidates.length].t
 }
 
-// Two stable slots per Reunion calendar day. A full catalogue cycle never repeats an ID.
+// Four stable slots per Reunion day, starting at 06:00, 11:00, 16:00 and 20:00.
+// Before 06:00 the previous evening's discovery remains visible.
 export function getDiscoverySlot(now=new Date()){
  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Indian/Reunion",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(now).map(p=>[p.type,p.value]))
- return Math.floor(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))/86400000)*2+(Number(parts.hour)>=12?1:0)
+ const day=Math.floor(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))/86400000)
+ const h=Number(parts.hour)
+ return day*4+(h>=20?3:h>=16?2:h>=11?1:h>=6?0:-1)
 }
+// A deterministic, shuffled cycle: every ID appears once before any repeats.
+// Interleave categories so consecutive advice is varied as far as possible.
+function discoveryOrder(catalogue){
+ const groups=new Map()
+ for(const t of catalogue){if(!groups.has(t.category))groups.set(t.category,[]);groups.get(t.category).push(t)}
+ let seed=20261202
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+ const lists=shuffle([...groups.values()]).map(shuffle),out=[]
+ while(lists.some(a=>a.length)){for(const a of lists){if(a.length)out.push(a.pop())}}
+ return out
+}
+const scheduledOrder=discoveryOrder(ADVISOR_DISCOVERIES)
 export function getScheduledDiscovery(now=new Date(),catalogue=ADVISOR_DISCOVERIES){
  if(!catalogue.length)return null
+ const order=catalogue===ADVISOR_DISCOVERIES?scheduledOrder:discoveryOrder(catalogue)
  const slot=getDiscoverySlot(now)
- const index=((slot%catalogue.length)+catalogue.length)%catalogue.length
- return catalogue[index]
+ const index=((slot%order.length)+order.length)%order.length
+ return order[index]
 }
