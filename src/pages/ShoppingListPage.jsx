@@ -13,7 +13,7 @@ import {
   buildShoppingListShareText,
   estimateShoppingList,
   getShoppingAutocompleteSuggestions,
-  getPairingSuggestion,
+  getFrequentShoppingSuggestion,
   getSmartPromotionPriceReference,
   isRetailPromotionUsableForSmartShopping,
 } from "../services/shoppingList/shoppingListEngine"
@@ -654,7 +654,10 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     () => rankShoppingSuggestionGroups(uniqueSuggestions, query, { showAll: showAllSuggestions, limit: 4 }),
     [uniqueSuggestions, query, showAllSuggestions],
   )
-  const pairing = useMemo(() => getPairingSuggestion(items, shoppingItems), [items, shoppingItems])
+  const frequentSuggestion = useMemo(
+    () => getFrequentShoppingSuggestion(items, shoppingItems, smartRetailPromotions, resolveActiveRetailPromotionIdentity),
+    [items, shoppingItems, smartRetailPromotions],
+  )
   const foodReceiptCount = useMemo(() => new Set((shoppingItems || []).map(item => item.receipt_id).filter(Boolean)).size, [shoppingItems])
   const learningReady = foodReceiptCount >= 3
   const multiRetailOptimization = useMemo(
@@ -1216,7 +1219,18 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
           </div>
         </div>
         {hasQueryWithoutResult && <div style={{ color: COLORS.muted, marginTop: 10 }}>{txt.noProduct}</div>}
-        {pairing && <div style={{ color: COLORS.yellow, marginTop: 12, fontWeight: 900 }}>{pairing}</div>}
+        {!query.trim() && frequentSuggestion && (
+          <div data-shopping-frequent-suggestion aria-live="polite" style={{ marginTop: 14, padding: 12, border: "1px solid #BCD1A9", borderRadius: 14, background: "#F1F6EC", display: "grid", gap: 8 }}>
+            <div style={{ color: "#405B2C", fontWeight: 800, lineHeight: 1.4 }}>
+              {locale === "cr"
+                ? `Ou i asté souvan ${frequentSuggestion.label}. Ou vé azouté ?`
+                : `Tu achètes souvent ${frequentSuggestion.label}. Tu veux l'ajouter ?`}
+            </div>
+            <button type="button" onClick={() => addItem(frequentSuggestion)} style={{ minHeight: 44, border: "1px solid #BCD1A9", borderRadius: 12, background: "#E0ECCD", color: "#405B2C", fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, cursor: "pointer", boxShadow: "none" }}>
+              <Plus size={18} aria-hidden="true" /> {locale === "cr" ? "Azouté dann la lis" : "Ajouter à ma liste"}
+            </button>
+          </div>
+        )}
       </div>
 
       <div style={card({ order: 2, display: standalone && estimate.items.length === 0 ? "none" : undefined })}>
