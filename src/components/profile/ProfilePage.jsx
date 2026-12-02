@@ -3,6 +3,7 @@ import { useProfile } from "../../hooks/useProfile"
 import { supabase } from "../../services/supabase"
 import { syncProfileIncomeForCurrentMonth } from "../../services/income/profileIncomeService"
 import { createColorAliases } from "../../styles/designSystem"
+import { requestAppSectionNavigation } from "../../services/appSectionNavigation"
 
 const COLORS = createColorAliases()
 
@@ -319,7 +320,7 @@ export default function ProfilePage({ user, t }) {
   const accountColor = isPremiumPlus ? COLORS.purple : hasPremiumAccess ? COLORS.yellow : COLORS.muted
 
   function openPremiumOptions() {
-    window.open("/premium", "_blank", "noopener,noreferrer")
+    requestAppSectionNavigation("premium")
   }
 
   async function handleSupportSubmit(e) {
@@ -876,7 +877,7 @@ export default function ProfilePage({ user, t }) {
               {tr(isKreol, "Découvrir Premium", "Découvre Premium")}
             </div>
             <div style={{ fontSize: 13, color: COLORS.muted, lineHeight: 1.6 }}>
-              {tr(isKreol, "Découvrez l’offre Premium sur le site BudgetKazPéi.", "Dékouv lof Premium su site BudgetKazPéi.")}
+              {tr(isKreol, "Choisissez votre abonnement Premium directement depuis BudgetKazPéi.", "Swazi out abonnman Premium dann BudgetKazPéi.")}
             </div>
           </div>
 
