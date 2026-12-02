@@ -956,6 +956,7 @@ export function getFrequentShoppingSuggestion(
   shoppingItems: any[] = [],
   promotions: any[] = [],
   resolveIdentity: (item: any, promotions: any[]) => any = item => item,
+  skippedProductKeys: ReadonlySet<string> = new Set<string>(),
 ) {
   const nameKey = (name: string) => shoppingProductGroupingKey({ product_name: name })
   const existingNames = new Set(items.map(item => nameKey(item.name)).filter(Boolean))
@@ -964,7 +965,8 @@ export function getFrequentShoppingSuggestion(
       ...product,
       receiptCount: new Set(product.history.map((row: any) => row.receipt_id).filter(Boolean)).size,
     }))
-    .filter(product => product.receiptCount >= 3 && product.smartSuggestionEligible && product.label)
+    .filter(product => product.receiptCount >= 3 && product.smartSuggestionEligible && product.label &&
+      !skippedProductKeys.has(product.normalizedName))
     .sort((a, b) => b.receiptCount - a.receiptCount || latestTimestamp(b) - latestTimestamp(a) ||
       String(a.label).localeCompare(String(b.label), "fr"))
 
