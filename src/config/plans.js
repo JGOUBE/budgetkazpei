@@ -64,6 +64,12 @@ export const PLAN_PRICES = {
 
 export const PREMIUM_ANNUAL_PRICE = "49,90 €/an"
 
+// Both app and public site use the same verified Stripe payment links.
+export const STRIPE_LINKS = Object.freeze({
+  premiumMonthly: "https://buy.stripe.com/7sY28qdAJ1FQ6GCddsgMw03",
+  premiumAnnual: "https://buy.stripe.com/5kQ7sKgMVfwGe94b5kgMw04",
+})
+
 export const PLAN_NAMES = {
   [PLAN_IDS.free]: "Gratuit",
   [PLAN_IDS.premium]: "Premium",
