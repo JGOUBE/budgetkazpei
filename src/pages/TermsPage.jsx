@@ -1,6 +1,6 @@
 import LegalPageLayout, { LegalCallout, LegalSection } from "../components/legal/LegalPageLayout"
 
-const CONTACT_EMAIL = "contact.budgetkazpei@gmail.com"
+const CONTACT_EMAIL = "bonjour@budgetkazpei.re"
 
 export default function TermsPage() {
   return (
