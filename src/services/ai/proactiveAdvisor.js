@@ -36,9 +36,9 @@ export function buildProactiveAdvisorNotices(summary,language="fr",now=new Date(
     if(!["alcohol","cakes","chocolate","sweet_drinks","prepared_meals","salty_snacks"].includes(f.key)||f.recent30PurchaseDays<3||!finite(f.recent30Spend)||f.recent30Spend<20||!f.label)continue
     // Quantize the amount so a trivial change doesn't create a duplicate notice.
     add({kind:"opportunity",key:"opportunity:"+f.key+":"+Math.floor(f.recent30Spend/10),score:Math.min(90,55+f.recent30Spend/5),
-      text:kr?"Mi la vu in dépans i revient souvan. Nou pé rode comment fé bann lékonomi.":"Un poste d’achat régulier pourrait offrir des pistes d’économies.",
+      text:kr?"Mi la vu in dépans i revient souvan. Nou pé rode comment fé bann lékonomi.":"J’ai remarqué une dépense qui revient souvent. On peut regarder ensemble comment faire quelques économies.",
       detail:f.label+" : "+money(f.recent30Spend)+(kr?" su 30 derniers jours complets.":" sur les 30 derniers jours complets, sur "+f.recent30PurchaseDays+" jours d’achat."),
-      action:kr?"Si ou baisse sa dépans-la de 25 %, sa fé "+money(f.recent30Spend*.25)+" avan pri remplacement.":"Une réduction hypothétique de 25 % représenterait "+money(f.recent30Spend*.25)+" avant le coût des éventuels remplacements.",
+      action:kr?"Si ou baisse sa dépans-la de 25 %, sa fé "+money(f.recent30Spend*.25)+" avan pri remplacement.":"Si vous réduisiez cette dépense de 25 %, cela représenterait "+money(f.recent30Spend*.25)+" avant de compter ce que vous achèteriez à la place.",
       prompt:kr?"Kels lékonomi possibles su mon bann achats ?":"Quelles économies possibles sur mes achats ?"})
   }
   const c=summary.trends?.comparison
@@ -59,11 +59,11 @@ export function buildProactiveAdvisorNotices(summary,language="fr",now=new Date(
   const priority=(summary.priorityProducts||[]).filter(p=>p.label&&p.recent30PurchaseDays>=2&&finite(p.recent30Spend)&&p.recent30Spend>=10).slice(0,3)
   if(priority.length>=2&&priority.reduce((s,p)=>s+p.recent30Spend,0)>=35)add({
     kind:"priority",key:"priority:"+priority.map(p=>p.label).sort().join("|"),score:48,
-    text:kr?"Mi la vu bann produits ou aste souvan i pèse dann out bidzé.":"Comparez en priorité ces produits qui pèsent sur votre budget.",
+    text:kr?"Mi la vu bann produits ou aste souvan i pèse dann out bidzé.":"Ces produits reviennent souvent dans vos achats. Ça vaut le coup de regarder leurs prix.",
     detail:priority.map(p=>p.label+" : "+money(p.recent30Spend)).join(" · "),
     rows:priority.map(p=>({label:p.label,meta:money(p.recent30Spend)})),
     period:kr?"Bann dépans anrezistré su 30 derniers jours complets.":"Dépenses enregistrées sur les 30 derniers jours complets.",
-    action:kr?"Pa besoin sanz out labitid : compare pri minm produit ek minm format.":"Commencez par comparer le même produit et le même format, sans changer vos habitudes. Aucun gain n’est garanti.",
+    action:kr?"Pa besoin sanz out labitid : compare pri minm produit ek minm format.":"Vous pouvez commencer par comparer le prix du même produit, dans le même format, sans changer vos habitudes.",
     destination:"shoppingSavingsOnly"})
   // A meaningful lower-priority insight when prices are stable or no large
   // discretionary expense is detected. Use actual recurring products, not
@@ -75,7 +75,7 @@ export function buildProactiveAdvisorNotices(summary,language="fr",now=new Date(
     detail:recurring.map(p=>p.label+" — "+p.purchaseDays+" jours d’achat").join(" · ")+". "+(kr?"Su bann tiké anrezistré, 90 derniers jours.":"D’après les tickets enregistrés sur les 90 derniers jours."),
     rows:recurring.map(p=>({label:p.label,meta:p.purchaseDays+(kr?" jours d’achat":" jours d’achat")})),
     period:kr?"Su bann tiké anrezistré, 90 derniers jours.":"D’après les tickets enregistrés sur les 90 derniers jours.",
-    action:kr?"Compare en priorité bann produits ou achète souvent. Bann lékonomi i dépend bann pri disponibles.":"Comparez en priorité ces produits récurrents dans Mes économies. Le gain éventuel dépend des prix disponibles pour le même produit et le même format.",
+    action:kr?"Dann Mon bann lékonomi, ou pé gad si bann produits ou aste souvent lé moins chers ailleurs, ek minm format.":"Dans Mes économies, vous pouvez regarder si ces produits que vous achetez souvent sont moins chers ailleurs, à format identique.",
     destination:"shoppingSavingsOnly"})
   return list.sort((a,b)=>b.score-a.score||a.key.localeCompare(b.key))
 }
