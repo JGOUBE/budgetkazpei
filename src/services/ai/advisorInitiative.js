@@ -128,6 +128,23 @@ export function buildInitiativeFollowUp({question="",history=[],language="fr"}={
  return null
 }
 
+// Compare a small repeated expense using only a frequency stated by the user.
+export function buildSmallExpenseAnswer({question="",language="fr"}={}){
+ const q=String(question).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/(?<=[a-z])-(?=[a-z])/g," ").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"").trim()
+ if(q.length>180)return null
+ const amount="(\\d{1,5}(?:[,.]\\d{1,2})?)\\s*(?:€|euros?)"
+ const m=q.match(new RegExp("^(?:si )?(?:je depense|je paie|je paye|mi depans|mi paye) "+amount+" (par jour|par semaine|par mois|chaque jour|chaque semaine|chaque mois|par zour|par semenn|par mwa|chaque zour|chaque semenn|chaque mwa)(?: (?:pour (?:mon cafe|mes cafes|mes snacks|mes loisirs)|en cafe|en cafes|en snacks))?(?:[,;]? (?:combien (?:ca fait|cela fait|ca coute|mi depans) (?:par an|par mois|sur un an|sur une annee|par mwa|par annee)|ca fait combien (?:par an|par mois|sur un an|par mwa)))?$"))
+ if(!m)return null
+ // Without a question, do not turn an ordinary declaration into unsolicited advice.
+ if(!/\b(?:combien)\b/.test(q))return null
+ const cents=Math.round(Number(m[1].replace(",","."))*100),frequency=m[2]
+ if(!Number.isSafeInteger(cents)||cents<=0)return null
+ const factor=/jour|zour/.test(frequency)?365:/semaine|semenn/.test(frequency)?52:12
+ const year=cents*factor/100,month=year/12
+ const kr=["kr","kreol","cr"].includes(language)
+ return {answer:kr?"Si ou garde minm rythme, sa i fé environ "+money(month)+" par mwa, soit "+money(year)+" su in an. Sa ve pa dire ou doit arrête : si sa i fé aou plaisir, ou pé garde sa dann out bidzé.":"Si vous gardez ce rythme, cela représente environ "+money(month)+" par mois, soit "+money(year)+" sur un an. Ce n’est pas forcément une dépense à supprimer : si vous y tenez, vous pouvez simplement prévoir cette somme dans votre budget.",source:"local_small_expense",mode:"budget_depenses",language:kr?"kreol":"fr"}
+}
+
 export function selectAdvisorInitiative({question="",answer="",insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
  const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
  if(unavailable||!["general","budget_depenses"].includes(mode)||(!scope.test(q)&&!chargeScope.test(q))||(!intent.test(q)&&!stockScope.test(q))||excluded.test(q)||!a||/\b(?:aucune donnee|aucun ticket|pas assez|ne peux pas|indisponible|mi pe pa|mi nana pa)\b/.test(a)||(String(question).match(/\?/g)||[]).length>1)return null
