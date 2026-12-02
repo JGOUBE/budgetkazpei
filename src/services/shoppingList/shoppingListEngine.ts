@@ -1,4 +1,4 @@
-import { buildTopProducts } from "../../features/shopping/services/priceHistory.ts"
+import { buildTopProducts, shoppingProductGroupingKey } from "../../features/shopping/services/priceHistory.ts"
 import { normalizeProductName } from "../../features/shopping/services/normalizer.ts"
 import {
   evaluatePromotionPackageCompatibility,
@@ -9,7 +9,7 @@ import {
   isShoppingSearchCandidateCompatible,
   normalizeShoppingProductText,
 } from "./shoppingProductCompatibility.js"
-import { getShoppingListQuantity } from "./shoppingListItemModel.js"
+import { findExactShoppingListDuplicate, getShoppingListQuantity } from "./shoppingListItemModel.js"
 import { normalizeShoppingSearchText } from "./shoppingQueryRelevance.js"
 
 const UNIT_WORDS = new Set(["g", "gr", "kg", "kgs", "ml", "cl", "l", "litre", "litres", "x", "xkg"])
@@ -949,19 +949,37 @@ export function buildShoppingListShareText({ title = "Liste de courses BudgetKaz
   ].join("\n")
 }
 
-export function getPairingSuggestion(items: any[] = [], shoppingItems: any[] = []) {
-  const names = items.map(item => normalizeProductName(item.name))
-  const hasChicken = names.some(name => name.includes("poulet"))
-  const hasRice = names.some(name => name.includes("riz"))
+// A habit means purchases on at least three distinct receipts, not three
+// units (or duplicate rows) on the same receipt. Never infer a pairing.
+export function getFrequentShoppingSuggestion(
+  items: any[] = [],
+  shoppingItems: any[] = [],
+  promotions: any[] = [],
+  resolveIdentity: (item: any, promotions: any[]) => any = item => item,
+) {
+  const nameKey = (name: string) => shoppingProductGroupingKey({ product_name: name })
+  const existingNames = new Set(items.map(item => nameKey(item.name)).filter(Boolean))
+  const candidates = buildSmartShoppingProducts(shoppingItems)
+    .map(product => ({
+      ...product,
+      receiptCount: new Set(product.history.map((row: any) => row.receipt_id).filter(Boolean)).size,
+    }))
+    .filter(product => product.receiptCount >= 3 && product.smartSuggestionEligible && product.label)
+    .sort((a, b) => b.receiptCount - a.receiptCount || latestTimestamp(b) - latestTimestamp(a) ||
+      String(a.label).localeCompare(String(b.label), "fr"))
 
-  if (hasChicken && !hasRice) {
-    return "Tu achètes souvent du riz avec le poulet. L'ajouter ?"
-  }
-
-  const frequent = buildTopProducts(shoppingItems, 1)[0]
-  if (frequent && !names.includes(frequent.normalizedName)) {
-    return `Tu achètes souvent ${frequent.label}. L'ajouter ?`
-  }
-
-  return ""
+  return candidates.find(product => {
+    const candidate = resolveIdentity(buildShoppingListItemFromSuggestion(product), promotions)
+    if (!candidate.name || existingNames.has(nameKey(candidate.name))) return false
+    if (findExactShoppingListDuplicate(items, candidate)) return false
+    // A verified identity may have different OCR labels on different receipts.
+    if (items.some(item => hasStructuredShoppingIdentity(item) &&
+      product.history.some((row: any) => historyRowMatchesStructuredIdentity(item, row) &&
+        areShoppingProductSemanticsCompatible(item, row) &&
+        (() => {
+          const check = evaluatePromotionPackageCompatibility(item, row)
+          return check.compatible || check.reason === "package_identity_missing"
+        })()))) return false
+    return true
+  }) || null
 }
