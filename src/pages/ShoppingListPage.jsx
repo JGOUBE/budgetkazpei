@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ChevronRight, Copy, ExternalLink, Eye, Mail, MessageCircle, Minus, Pencil, Plus, Save, Send, Share2, Tag, Trash2 } from "lucide-react"
+import { ChevronRight, Copy, ExternalLink, Mail, MessageCircle, Minus, Pencil, Plus, Save, Send, Share2, ShoppingCart, Tag, Trash2 } from "lucide-react"
 import { listShoppingItems } from "../features/shopping/services/shoppingEngine"
 import { supabase } from "../services/supabase"
 import { createAppSectionTarget } from "../services/appSectionNavigation"
@@ -1057,6 +1057,15 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     ),
   }
 
+  if (previewSnapshot) return (
+    <InStoreShopping key={`${user?.id}:${previewSnapshot.id}`} previewSnapshot={previewSnapshot} userId={user?.id}
+      locale={locale} txt={txt} sharedCatalog={sharedCatalog} sharedUnitPrices={sharedUnitPrices}
+      onClose={() => {
+        setPreviewSnapshot(null)
+        window.requestAnimationFrame(() => savedListsRef.current?.scrollIntoView({ block: "start" }))
+      }} />
+  )
+
   return (
     <div className={standalone ? "bkp-shopping-list-standalone" : undefined} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {standalone && (
@@ -1356,7 +1365,10 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
               </div>
               <div className="bkp-snapshot-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <SmallButton onClick={() => editSavedSnapshot(snapshot)} icon={<Pencil size={16} />} label={locale === "cr" ? "Modifié" : "Modifier"} />
-                <SmallButton onClick={() => setPreviewSnapshot(snapshot)} icon={<Eye size={16} />} label={txt.view} />
+                <button type="button" onClick={() => { setPreviewSnapshot(snapshot); window.scrollTo({ top: 0 }) }}
+                  style={{ minHeight: 44, flexBasis: "100%", borderRadius: 12, border: `1px solid ${COLORS.border}`, background: "#E7EFDF", color: "#426238", fontWeight: 850, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "8px 10px" }}>
+                  <ShoppingCart size={18} /> {readShoppingRun(user?.id, snapshot) ? (locale === "cr" ? "Repran mon courses" : "Reprendre mes courses") : (locale === "cr" ? "Komanse mon courses" : "Commencer mes courses")}
+                </button>
                 <SmallButton onClick={() => shareSavedSnapshot(snapshot)} icon={<Send size={16} />} label={txt.share} />
                 <SmallButton onClick={() => deleteSnapshot(snapshot.id)} icon={<Trash2 size={16} />} label={isDeleting ? txt.deleting : txt.delete} disabled={isDeleting} danger />
               </div>
@@ -1400,35 +1412,176 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
         </Modal>
       )}
 
-      {previewSnapshot && (
-        <Modal title={previewSnapshot.title} closeLabel={txt.close} onClose={() => setPreviewSnapshot(null)}>
-          <div style={{ display: "grid", gap: 8 }}>
-            {previewSnapshot.items.map((item, index) => (
-              <div key={`${item.name}-${index}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, color: COLORS.text }}>
-                <span style={{ textDecoration: item.checked ? "line-through" : "none", minWidth: 0 }}>
-                  {item.name}{getShoppingListQuantity(item) > 1 ? ` · ${txt.quantity(getShoppingListQuantity(item))}` : ""}
-                  {item.promotionSnapshot && (
-                    <span style={{ display: "block", color: item.promotionMatchStatus === "suggested" ? COLORS.yellow : COLORS.green, fontSize: 12, marginTop: 3 }}>
-                      {item.promotionMatchStatus === "suggested" ? txt.nearbyOffer : txt.currentPromotion} : {formatSmartPrice(item.promotionSnapshot.smartPriceValue ?? item.promotionSnapshot.promoPrice, item.promotionSnapshot.smartPriceUnitLabel)}
-                      {item.promotionSnapshot.retailerName ? ` chez ${item.promotionSnapshot.retailerName}` : ""}
-                    </span>
-                  )}
-                </span>
-                <strong style={{ color: item.estimatedPrice ? COLORS.green : COLORS.muted }}>
-                  {item.estimatedPrice ? formatMontant(item.estimatedPrice) : txt.priceMissing}
-                </strong>
-              </div>
-            ))}
-            {previewSnapshot.totalEstimated > 0 && (
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderTop: `1px solid ${COLORS.border}`, color: COLORS.text, paddingTop: 10, marginTop: 4 }}>
-                <strong>{previewSnapshot.missingPriceCount > 0 ? txt.knownSubtotal : txt.estimate}</strong>
-                <strong style={{ color: COLORS.green }}>{formatMontant(previewSnapshot.totalEstimated)}</strong>
-              </div>
-            )}
-          </div>
-        </Modal>
-      )}
+
     </div>
+  )
+}
+
+
+function shoppingRunKey(userId, snapshotId) {
+  return `budgetkazpei:shopping-run:${userId}:${snapshotId}`
+}
+
+function shoppingRunIdentity(snapshot) {
+  return JSON.stringify(snapshot.items.map(item => [item.id || "", item.name, getShoppingListQuantity(item)]))
+}
+
+function readShoppingRun(userId, snapshot) {
+  if (!userId || !snapshot?.id) return null
+  try {
+    const key = shoppingRunKey(userId, snapshot.id)
+    const raw = JSON.parse(window.localStorage.getItem(key) || "null")
+    if (!raw) return null
+    if (new Date(snapshot.expiresAt).getTime() <= Date.now() ||
+        new Date(raw.expiresAt).getTime() <= Date.now() ||
+        raw.identity !== shoppingRunIdentity(snapshot) ||
+        !Array.isArray(raw.checked) || raw.checked.length !== snapshot.items.length) {
+      return null
+    }
+    return raw.checked.map(Boolean)
+  } catch { return null }
+}
+
+function persistShoppingRun(userId, snapshot, checked) {
+  if (!userId || !snapshot?.id) return false
+  try {
+    const prefix = `budgetkazpei:shopping-run:${userId}:`
+    for (let i = window.localStorage.length - 1; i >= 0; i--) {
+      const key = window.localStorage.key(i)
+      if (!key?.startsWith(prefix)) continue
+      try {
+        const entry = JSON.parse(window.localStorage.getItem(key) || "null")
+        if (!entry || new Date(entry.expiresAt).getTime() <= Date.now()) window.localStorage.removeItem(key)
+      } catch { window.localStorage.removeItem(key) }
+    }
+    window.localStorage.setItem(shoppingRunKey(userId, snapshot.id), JSON.stringify({
+      identity: shoppingRunIdentity(snapshot), expiresAt: snapshot.expiresAt, checked,
+    }))
+    return true
+  } catch { return false }
+}
+
+function shoppingRunReference(item, sharedCatalog, sharedUnitPrices) {
+  const quantity = getShoppingListQuantity(item)
+  const dated = getDatedShoppingListPrice({ item, products: sharedCatalog, observations: sharedUnitPrices })
+  const estimate = Number(item.estimatedLineCost ?? item.estimatedPrice) || 0
+  const source = item.estimatedPriceSource || item.priceSource
+  // A ticket's last price is not the same as the average used in the budget.
+  if (Number(item.lastKnownPrice) > 0 && (source === "known" || Number(item.historicalPrice) > 0)) {
+    return { price: Number(item.lastKnownPrice), unit: item.priceUnitLabel || "", store: item.knownStore || "", kind: "history" }
+  }
+  if (source === "retail_observed" && Number(item.retailObservedUnitPrice || item.estimatedUnitPrice) > 0) {
+    return { price: Number(item.retailObservedUnitPrice || item.estimatedUnitPrice), unit: item.priceUnitLabel || "",
+      store: item.retailObservedRetailerName || item.retailObservedStoreName || "", date: item.retailObservedAt, kind: "observed" }
+  }
+  if (dated || Number(item.datedReferencePrice) > 0) {
+    return { price: Number(dated?.price || item.datedReferencePrice) / quantity, unit: "",
+      store: dated?.retailer || item.datedReferenceRetailer, date: dated?.observedAt || item.datedReferenceAt, kind: "observed" }
+  }
+  if (estimate > 0) return { price: estimate / quantity, unit: item.priceUnitLabel || "", kind: "estimate" }
+  return null
+}
+
+function InStoreShopping({ previewSnapshot, userId, locale, txt, sharedCatalog, sharedUnitPrices, onClose }) {
+  const cr = locale === "cr"
+  const [checked, setChecked] = useState(() => readShoppingRun(userId, previewSnapshot) || previewSnapshot.items.map(item => Boolean(item.checked)))
+  const [storageFailed, setStorageFailed] = useState(false)
+  const [keepAwake, setKeepAwake] = useState(false)
+  const [awakeFailed, setAwakeFailed] = useState(false)
+  const count = checked.filter(Boolean).length
+  const total = previewSnapshot.items.length
+  const pickedTotal = previewSnapshot.items.reduce((sum, item, i) => sum + (checked[i] ? Number(item.estimatedLineCost ?? item.estimatedPrice) || 0 : 0), 0)
+  const pickedMissing = previewSnapshot.items.filter((item, i) => checked[i] && !(Number(item.estimatedLineCost ?? item.estimatedPrice) > 0)).length
+
+  useEffect(() => {
+    if (!readShoppingRun(userId, previewSnapshot) && !persistShoppingRun(userId, previewSnapshot, checked)) setStorageFailed(true)
+    // The initial check is scoped by the component key (account and snapshot).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, previewSnapshot])
+
+  useEffect(() => {
+    if (!keepAwake) return
+    let disposed = false
+    let lock
+    let pending = false
+    async function acquire() {
+      if (disposed || pending || (lock && !lock.released) || document.visibilityState !== "visible") return
+      pending = true
+      try {
+        const next = await navigator.wakeLock.request("screen")
+        if (disposed) await next.release()
+        else lock = next
+      } catch { if (!disposed) setAwakeFailed(true) }
+      finally { pending = false }
+    }
+    acquire()
+    document.addEventListener("visibilitychange", acquire)
+    return () => {
+      disposed = true
+      document.removeEventListener("visibilitychange", acquire)
+      if (lock && !lock.released) lock.release().catch(() => {})
+    }
+  }, [keepAwake])
+
+  function changeChecked(index, value) {
+    const next = checked.map((old, i) => i === index ? value : old)
+    setChecked(next)
+    setStorageFailed(!persistShoppingRun(userId, previewSnapshot, next))
+  }
+
+  return (
+    <section aria-label={cr ? "Mon courses" : "Mes courses en cours"} style={{ display: "grid", gap: 12, minWidth: 0 }}>
+      <div style={card({ padding: 14 })}>
+        <button type="button" onClick={onClose} style={{ minHeight: 44, border: `1px solid ${COLORS.border}`, background: COLORS.card, color: COLORS.text, borderRadius: 12, padding: "8px 12px", fontWeight: 800 }}>
+          {cr ? "Rétour bann lis" : "Retour à mes listes"}
+        </button>
+        <h1 style={{ fontSize: 24, margin: "14px 0 4px", color: COLORS.text }}>{cr ? "Mon courses en cours" : "Mes courses en cours"}</h1>
+        <div style={{ color: COLORS.muted, overflowWrap: "anywhere" }}>{previewSnapshot.title}</div>
+        <div aria-live="polite" style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 16, flexWrap: "wrap", alignItems: "baseline" }}>
+          <strong style={{ color: COLORS.green, fontSize: 22 }}>{count}/{total} {cr ? "produits pris" : "articles récupérés"}</strong>
+          <span style={{ color: COLORS.muted }}>{total - count} {cr ? "i reste" : "restants"}</span>
+        </div>
+        <progress value={count} max={Math.max(total, 1)} aria-label={cr ? "Progression" : "Progression des courses"} style={{ width: "100%", height: 12, accentColor: "#648B50", margin: "8px 0 12px" }} />
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8 }}>
+          <SummaryAmount label={previewSnapshot.missingPriceCount ? txt.knownSubtotal : txt.estimate} value={formatMontant(previewSnapshot.totalEstimated)} color={COLORS.green} />
+          <SummaryAmount label={cr ? "Estimasion produits pris" : "Estimation des articles pris"} value={formatMontant(pickedTotal)} color={COLORS.green} />
+        </div>
+        {(previewSnapshot.missingPriceCount > 0 || pickedMissing > 0) && <p style={{ color: COLORS.muted, fontSize: 12 }}>{txt.missingPrices(previewSnapshot.missingPriceCount)}{pickedMissing > 0 ? ` · ${pickedMissing} ${cr ? "produits pris san pri" : "articles pris sans estimation"}` : ""}</p>}
+        {typeof navigator !== "undefined" && navigator.wakeLock && (
+          <label style={{ minHeight: 44, display: "flex", gap: 8, alignItems: "center", color: COLORS.text, fontSize: 13 }}>
+            <input type="checkbox" checked={keepAwake} onChange={event => { setAwakeFailed(false); setKeepAwake(event.target.checked) }} />
+            {cr ? "Gard l’écran alumé" : "Garder l’écran allumé"}
+          </label>
+        )}
+        {awakeFailed && <p role="status" style={{ color: COLORS.muted, fontSize: 12 }}>{cr ? "L’écran i pé éteinn." : "Le téléphone peut mettre l’écran en veille."}</p>}
+        {storageFailed && <p role="alert" style={{ color: COLORS.danger }}>{cr ? "Progression pa anrezistré." : "La progression ne peut pas être enregistrée sur cet appareil."}</p>}
+      </div>
+      <div style={card({ padding: 12 })}>
+        <p style={{ color: COLORS.muted, fontSize: 13, margin: "2px 0 8px" }}>{cr ? "Konpar bann pri dann rayon. Bann pri i pé sanjé." : "Comparez avec les prix en rayon. Les prix de référence sont indicatifs."}</p>
+        {previewSnapshot.items.map((item, index) => {
+          const ref = shoppingRunReference(item, sharedCatalog, sharedUnitPrices)
+          const quantity = getShoppingListQuantity(item)
+          const date = ref?.date && Number.isFinite(new Date(ref.date).getTime()) ? new Date(ref.date).toLocaleDateString("fr-FR") : ""
+          const sourceLabel = ref?.kind === "history" ? (cr ? "Dernié pri koni" : "Dernier prix connu") : ref?.kind === "observed" ? (cr ? "Pri relevé" : "Prix relevé") : (cr ? "Pri estimé" : "Prix estimé")
+          return (
+            <label key={item.id || index} style={{ display: "grid", gridTemplateColumns: "28px minmax(0, 1fr) auto", gap: 10, alignItems: "center", minHeight: 68, padding: "12px 6px", borderBottom: `1px solid ${COLORS.borderSubtle}`, background: checked[index] ? COLORS.row : COLORS.card, color: COLORS.text, cursor: "pointer" }}>
+              <input type="checkbox" checked={checked[index]} onChange={event => changeChecked(index, event.target.checked)} style={{ width: 23, height: 23, accentColor: "#648B50" }} />
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                <strong style={{ textDecoration: checked[index] ? "line-through" : "none", color: checked[index] ? COLORS.muted : COLORS.text }}>{item.name}</strong>
+                <span style={{ display: "block", fontSize: 12, color: COLORS.muted, marginTop: 3 }}>{txt.quantity(quantity)}{item.package_format && !String(item.name).includes(item.package_format) ? ` · ${item.package_format}` : ""}</span>
+                {ref && <span style={{ display: "block", fontSize: 12, color: COLORS.muted, marginTop: 3 }}>{[sourceLabel, ref.store, date].filter(Boolean).join(" · ")}</span>}
+                {Number(item.comparisonUnitPrice) > 0 && item.comparisonUnitLabel && <span style={{ display: "block", fontSize: 12, color: COLORS.muted }}>{formatSmartPrice(item.comparisonUnitPrice, item.comparisonUnitLabel)}</span>}
+              </span>
+              <span style={{ textAlign: "right", maxWidth: 100, overflowWrap: "anywhere" }}>
+                <strong style={{ fontSize: ref ? 18 : 12, color: ref ? COLORS.green : COLORS.muted }}>{ref ? formatSmartPrice(ref.price, ref.unit) : txt.priceMissing}</strong>
+                {ref && !ref.unit && quantity > 1 && <span style={{ display: "block", fontSize: 11, color: COLORS.muted }}>{cr ? "par produit" : "par article"}</span>}
+              </span>
+            </label>
+          )
+        })}
+        {total > 0 && count === total && <p role="status" style={{ color: COLORS.green, fontWeight: 850, textAlign: "center" }}>{cr ? "Out courses lé fini !" : "Vos courses sont terminées !"}</p>}
+      </div>
+    </section>
   )
 }
 
