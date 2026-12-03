@@ -1543,8 +1543,8 @@ function InStoreShopping({ previewSnapshot, userId, locale, txt, sharedCatalog, 
         </div>
         <progress value={count} max={Math.max(total, 1)} aria-label={cr ? "Progression" : "Progression des courses"} style={{ width: "100%", height: 12, accentColor: "#648B50", margin: "8px 0 12px" }} />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8 }}>
-          <SummaryAmount label={previewSnapshot.missingPriceCount ? txt.knownSubtotal : txt.estimate} value={formatMontant(previewSnapshot.totalEstimated)} color={COLORS.green} />
-          <SummaryAmount label={cr ? "Estimasion produits pris" : "Estimation des articles pris"} value={formatMontant(pickedTotal)} color={COLORS.green} />
+          <SummaryAmount label={previewSnapshot.missingPriceCount ? txt.knownSubtotal : txt.estimate} value={previewSnapshot.totalEstimated} color={COLORS.green} />
+          <SummaryAmount label={cr ? "Estimasion produits pris" : "Estimation des articles pris"} value={pickedTotal} color={COLORS.green} />
         </div>
         {(previewSnapshot.missingPriceCount > 0 || pickedMissing > 0) && <p style={{ color: COLORS.muted, fontSize: 12 }}>{txt.missingPrices(previewSnapshot.missingPriceCount)}{pickedMissing > 0 ? ` · ${pickedMissing} ${cr ? "produits pris san pri" : "articles pris sans estimation"}` : ""}</p>}
         {typeof navigator !== "undefined" && navigator.wakeLock && (
