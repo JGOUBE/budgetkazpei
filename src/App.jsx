@@ -110,21 +110,24 @@ export default function App() {
     return <PremiumLandingPage isAuthenticated={Boolean(auth.user)} email={auth.user?.email} />
   }
 
+  // Remount the authenticated shell when leaving auth or changing account.
+  // In-app navigation must not survive a logout, but token refreshes keep it intact.
   if (route.page === "login") {
-    return <BudgetKazPeiApp auth={auth} initialAuthPage="login" next={route.next} />
+    return <BudgetKazPeiApp key="auth-form" auth={auth} initialAuthPage="login" next={route.next} />
   }
 
   if (route.page === "register") {
-    return <BudgetKazPeiApp auth={auth} initialAuthPage="register" next={route.next} />
+    return <BudgetKazPeiApp key="auth-form" auth={auth} initialAuthPage="register" next={route.next} />
   }
 
   if (route.page === "app") {
-    return <BudgetKazPeiApp auth={auth} initialAuthPage="login" next={APP_ROUTE} initialPathname={location.pathname} />
+    return <BudgetKazPeiApp key={auth.user?.id || "signed-out"} auth={auth} initialAuthPage="login" next={APP_ROUTE} initialPathname={location.pathname} />
   }
 
   if (route.page === "admin-good-deals-review") {
     return (
       <BudgetKazPeiApp
+        key={auth.user?.id || "signed-out"}
         auth={auth}
         initialAuthPage="login"
         next={GOOD_DEALS_REVIEW_ADMIN_ROUTE}
@@ -137,6 +140,7 @@ export default function App() {
   if (route.page === "admin-retail-price-review") {
     return (
       <BudgetKazPeiApp
+        key={auth.user?.id || "signed-out"}
         auth={auth}
         initialAuthPage="login"
         next={RETAIL_PRICE_VALIDATION_ADMIN_ROUTE}
