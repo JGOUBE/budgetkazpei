@@ -130,7 +130,7 @@ export const PUBLIC_PLAN_CARDS = [
       { status: PLAN_FEATURE_STATUS.included, text: "Mon Conseiller IA : réponses personnalisées pour comprendre votre budget, vos dépenses, vos courses et vos aides, et trouver des économies adaptées" },
       { status: PLAN_FEATURE_STATUS.included, text: "Ma liste de courses : produits habituels, prix connus, estimation avant le magasin, partage SMS, WhatsApp et e-mail" },
       { status: PLAN_FEATURE_STATUS.included, text: "Mes économies : comparaisons de prix et conseils adaptés" },
-      { status: PLAN_FEATURE_STATUS.included, text: "Le saviez-vous ? — plus de 1 000 conseils, idées reçues et astuces" },
+      { status: PLAN_FEATURE_STATUS.included, text: "Le saviez-vous ? — des découvertes utiles pour mieux consommer et économiser" },
       { status: PLAN_FEATURE_STATUS.included, text: "Dossiers, courriers, emails, relances, rendez-vous et recours" },
     ],
   },
