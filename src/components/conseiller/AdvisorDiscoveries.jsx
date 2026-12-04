@@ -12,7 +12,7 @@ export default function AdvisorDiscoveries({userId,isKreol,open,onClose,onOpen,h
  const [query,setQuery]=useState("")
  const [limit,setLimit]=useState(12)
  const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Indian/Reunion",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())
- const daily=useMemo(()=>state.day===day?ADVISOR_DISCOVERIES.find(t=>t.id===state.dailyId):selectDiscovery({day,seen:state.seen}),[day,state.day,state.dailyId,state.seen])
+ const daily=useMemo(()=>(state.day===day?ADVISOR_DISCOVERIES.find(t=>t.id===state.dailyId):null)||selectDiscovery({day,seen:state.seen}),[day,state.day,state.dailyId,state.seen])
  const update=fn=>setState(old=>{const next=fn(old);try{localStorage.setItem(keyFor(userId),JSON.stringify(next))}catch{}return next})
  const mark=tip=>{if(tip)update(old=>({...old,day,dailyId:tip.id,seen:[...new Set([...old.seen,tip.id])]}))}
  const toggle=tip=>update(old=>({...old,saved:old.saved.includes(tip.id)?old.saved.filter(id=>id!==tip.id):[...old.saved,tip.id]}))
