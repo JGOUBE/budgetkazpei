@@ -237,12 +237,12 @@ export default function PublicHomePage({ isAuthenticated = false }) {
                 [ListChecks, "Mon list courses", "Bann suggestions selon out labitid. Azout ou passe au suivan. Bann pri i ranpli selon out tiké ek bann pri disponib. Partaz par SMS, WhatsApp ek lezot aplikasyon."],
                 [MessageCircle, "Mon Konseyé IA", "Poz out kestyon : bidjé, courses, èd, démars. Li i servi bann ransèyman ou la anrezistré, san réesplik tout."],
                 [ChartNoAxesCombined, "Mon bann lékonomi", "Konpar bann pri disponib ek repèr koté ou pé fé lékonomi selon out bann achats."],
-                [Lightbulb, "Ou té koné ?", "Plis de 1 000 konsey, astuces ek idées reçues pou mié consommer. Quatre découvertes gratis chaque zour, tout la rubrique ek Premium."]
+                [Lightbulb, "Ou té koné ?", "Bann découvertes utiles pou mié consommer ek fé lékonomi. Quatre découvertes gratis chaque zour, tout la rubrique ek Premium."]
               ] : [
                 [ListChecks, "Ma liste de courses intelligente", "Suggestions selon vos habitudes, prix renseignés dès qu’ils sont connus, budget estimé qui s’affine avec vos tickets. Envoyez votre liste par SMS ou WhatsApp à un proche qui fait les courses pour vous."],
                 [MessageCircle, "Mon Conseiller IA", "Des réponses personnalisées à vos questions sur vos dépenses, vos courses, vos aides et vos démarches. Il tient compte de vos informations déjà enregistrées, sans vous faire tout répéter."],
                 [ChartNoAxesCombined, "Mes économies", "Repérez les possibilités d’économiser sur vos achats habituels grâce aux comparaisons de prix disponibles. Gardez le choix, sans promesse de gain."],
-                [Lightbulb, "Le saviez-vous ?", "Plus de 1 000 conseils, astuces, idées reçues et réflexes de bon sens pour mieux consommer. Quatre découvertes gratuites chaque jour, toute la bibliothèque avec Premium."]
+                [Lightbulb, "Le saviez-vous ?", "Des découvertes utiles pour mieux consommer, déjouer les fausses bonnes affaires et faire des économies. Quatre découvertes gratuites chaque jour, toute la bibliothèque avec Premium."]
               ]).map(([Icon,title,description]) => <article key={title}><Icon size={25} aria-hidden="true" /><div><h3>{title} <LockKeyhole size={15} aria-label="Premium" /></h3><p>{description}</p></div></article>)}
               <LandingLink href="/decouvrir" className="landing-link-button landing-link-button--primary">{isKreol ? "Dékouv Premium" : "Découvrir tous les avantages Premium"}<ArrowRight size={17} aria-hidden="true" /></LandingLink>
               <small>{isKreol ? "4,99 € par mwa ou 49,90 € par ané" : "4,99 € par mois ou 49,90 € par an"}</small>
