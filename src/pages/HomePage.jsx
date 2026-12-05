@@ -3,6 +3,7 @@ import { getScheduledDiscovery } from "../services/ai/advisorDiscoveries.js"
 import "./homeDiscovery.css"
 import { ArrowRight, CalendarDays, ChevronRight, LockKeyhole, Lightbulb } from "lucide-react"
 import ProactiveAdvisorNotice from "../components/conseiller/ProactiveAdvisorNotice"
+import DiscoveryInfo from "../components/conseiller/DiscoveryInfo.jsx"
 import { BkIcons } from "../components/icons-budgetkazpei"
 import { formatMontant } from "../utils/format"
 
@@ -61,14 +62,19 @@ export default function HomePage({
     <main className="bkp-home-2026 bkp-home-matcha" style={{ width: "100%", maxWidth: 1020, margin: "0 auto", padding: isMobile ? "22px 16px 40px" : "30px 20px 50px" }}>
       <header className="bkp-home-intro">
         <h1>{isKreol ? "Byenvini" : "Bonjour"}{name ? " " + name : ""}</h1>
-        {discovery && <button type="button" className="bkp-home-discovery" onClick={()=>onNavigate({section:"discoveries",context:{discoveryId:discovery.id}})} aria-label={isKreol?"Ou té koné ? Dékouv la suite":"Le saviez-vous ? Découvrir la rubrique"}>
-          <Lightbulb size={22} strokeWidth={1.8} aria-hidden="true"/>
-          <span className="bkp-home-discovery-copy">
-            <span className="bkp-home-discovery-title">{isKreol?"Ou té koné ?":"Le saviez-vous ?"} <strong>{isKreol?discovery.titleKr:discovery.title}</strong></span>
-            <span className="bkp-home-discovery-body">{isKreol?discovery.bodyKr:discovery.body}</span>
-          </span>
-          {isPremium ? <ChevronRight size={17} aria-hidden="true"/> : <LockKeyhole size={17} aria-label="Premium"/>}
-        </button>}
+        {discovery && <div className="bkp-home-discovery-shell">
+          <Lightbulb size={22} strokeWidth={1.8} aria-hidden="true" className="bkp-home-discovery-bulb"/>
+          <div className="bkp-home-discovery-heading">
+            <span>{isKreol?"Ou té koné ?":"Le saviez-vous ?"}</span><DiscoveryInfo isKreol={isKreol}/>
+          </div>
+          <button type="button" className="bkp-home-discovery" onClick={()=>onNavigate({section:"discoveries",context:{discoveryId:discovery.id}})} aria-label={isKreol?"Ou té koné ? Dékouv la suite":"Le saviez-vous ? Découvrir la rubrique"}>
+            <span className="bkp-home-discovery-copy">
+              <strong className="bkp-home-discovery-title">{isKreol?discovery.titleKr:discovery.title}</strong>
+              <span className="bkp-home-discovery-body">{isKreol?discovery.bodyKr:discovery.body}</span>
+            </span>
+            {isPremium ? <ChevronRight size={17} aria-hidden="true"/> : <LockKeyhole size={17} aria-label="Premium"/>}
+          </button>
+        </div>}
       </header>
 
       <ProactiveAdvisorNotice userId={user?.id} language={language} enabled={isPremium} onNavigate={onNavigate} budgetEvidence={budgetEvidence} />

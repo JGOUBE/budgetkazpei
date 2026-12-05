@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react"
 import { Lightbulb, Bookmark, ArrowLeft, ChevronRight, LockKeyhole } from "lucide-react"
+import DiscoveryInfo from "./DiscoveryInfo.jsx"
 import { ADVISOR_DISCOVERIES, DISCOVERY_CATEGORIES, selectDiscovery } from "../../services/ai/advisorDiscoveries.js"
 
 const keyFor=id=>"bkp-discovery-preferences-v1:"+id
@@ -20,11 +21,11 @@ export default function AdvisorDiscoveries({userId,isKreol,open,onClose,onOpen,h
  const name=t=>isKreol?t.titleKr:t.title
  const body=t=>isKreol?t.bodyKr:t.body
  const rows=ADVISOR_DISCOVERIES.filter(t=>(category==="all"||category==="saved"&&state.saved.includes(t.id)||category===t.category)&&(!query||[t.title,t.body,t.titleKr,t.bodyKr,t.keywords].join(" ").toLowerCase().includes(query.trim().toLowerCase()))).sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId)).filter(t=>premium||t.id===focusId)
- if(!open)return hasHistory||!daily?null:<button type="button" className="bkp-discovery-daily" onClick={()=>{mark(daily);onOpen()}}><Lightbulb size={20} aria-hidden="true"/><span><strong>{tr("Le saviez-vous ?","Ou té koné ?")}</strong><b>{name(daily)}</b><span>{body(daily)}</span></span><ChevronRight size={16} aria-hidden="true"/></button>
+ if(!open)return hasHistory||!daily?null:<div className="bkp-discovery-daily-wrap"><div className="bkp-discovery-info-heading"><Lightbulb size={20} aria-hidden="true"/><span>{tr("Le saviez-vous ?","Ou té koné ?")}</span><DiscoveryInfo isKreol={isKreol}/></div><button type="button" className="bkp-discovery-daily" onClick={()=>{mark(daily);onOpen()}} aria-label={tr("Découvrir la rubrique","Dékouv rubrique-la")}><span><b>{name(daily)}</b><span>{body(daily)}</span></span><ChevronRight size={16} aria-hidden="true"/></button></div>
  if(!premium)return <section className="bkp-discovery-library bkp-discovery-locked" aria-label={tr("Le saviez-vous ?","Ou té koné ?")}>
  <article className="bkp-discovery-upgrade" style={{width:"100%",maxWidth:540,margin:"clamp(16px,5vw,48px) auto",padding:"clamp(16px,4vw,28px)",textAlign:"center",display:"grid",gap:14}}>
  <LockKeyhole size={32} color="#478B77" style={{margin:"0 auto"}} aria-hidden="true"/>
- <h3 style={{justifyContent:"center"}}>{tr("Le saviez-vous ?","Ou té koné ?")}</h3>
+ <h3 style={{justifyContent:"center",flexWrap:"wrap"}}>{tr("Le saviez-vous ?","Ou té koné ?")}<DiscoveryInfo isKreol={isKreol}/></h3>
  <strong>{tr("Et si vous en découvriez encore plus ?","Et si ou té découvre ankor plis ?")}</strong>
  <p>{tr("Vous souhaitez consulter l’intégralité de notre rubrique « Le saviez-vous ? » ? Retrouvez des découvertes concrètes, des idées reçues à remettre en question et des conseils utiles pour mieux consommer et faire des économies au quotidien.","Ou vé retrouve tout nout rubrique « Ou té koné ? » ? Retrouv bann découvertes concrètes, bann idées reçues à remette en question ek bann konsey utiles pou mié consommer ek fé lékonomi chaque zour.")}</p>
  <p>{tr("Des choses que l’on croit savoir, d’autres auxquelles on ne pense pas toujours… Vous pourriez être surpris !","Bann soz nou croit koné, lezot nou pense pa toujours… Ou risque d’être surpris !")}</p>
@@ -33,7 +34,7 @@ export default function AdvisorDiscoveries({userId,isKreol,open,onClose,onOpen,h
  <button type="button" onClick={onClose} style={{background:"transparent",borderColor:"#CBDCD5"}}>{tr("Pas maintenant","Pa astèr")}</button>
  </article></section>
  return <section className="bkp-discovery-library" aria-label={tr("Le saviez-vous ?","Ou té koné ?")}>
- <header><button type="button" onClick={onClose}><ArrowLeft size={18}/>{standalone&&!returnToAdvisor?tr("Retour à l’accueil","Retour akèy"):tr("Retour au Conseiller","Retour Konseyé")}</button><h3><Lightbulb size={22}/>{tr("Le saviez-vous ?","Ou té koné ?")}</h3><p>{tr("Des découvertes pour mieux consommer.","Bann découvertes pou mié consommer.")}</p></header>
+ <header><button type="button" onClick={onClose}><ArrowLeft size={18}/>{standalone&&!returnToAdvisor?tr("Retour à l’accueil","Retour akèy"):tr("Retour au Conseiller","Retour Konseyé")}</button><h3 style={{flexWrap:"wrap"}}><Lightbulb size={22} aria-hidden="true"/>{tr("Le saviez-vous ?","Ou té koné ?")}<DiscoveryInfo isKreol={isKreol}/></h3><p>{tr("Des découvertes pour mieux consommer.","Bann découvertes pou mié consommer.")}</p></header>
  {premium&&<><label>{tr("Rechercher une connaissance","Rod in connaissance")}<input type="search" value={query} onChange={e=>{setQuery(e.target.value);setLimit(12)}}/></label>
  <label>{tr("Catégorie","Catégorie")}<select value={category} onChange={e=>{setCategory(e.target.value);setLimit(12)}}><option value="all">{tr("Toutes les catégories","Tout catégories")}</option><option value="saved">{tr("Mes favoris","Mon favoris")}</option>{DISCOVERY_CATEGORIES.map(c=><option key={c.id} value={c.id}>{isKreol?c.kr:c.fr}</option>)}</select></label></>}
  <div className="bkp-discovery-list">{rows.slice(0,limit).map(t=><article key={t.id}><div><small>{tr(DISCOVERY_CATEGORIES.find(c=>c.id===t.category)?.fr,DISCOVERY_CATEGORIES.find(c=>c.id===t.category)?.kr)}</small>{premium&&<button type="button" aria-pressed={state.saved.includes(t.id)} aria-label={tr("Favori : ","Favori : ")+name(t)} onClick={()=>toggle(t)}><Bookmark size={18} fill={state.saved.includes(t.id)?"currentColor":"none"}/></button>}</div><h4>{name(t)}</h4><p>{body(t)}</p></article>)}</div>

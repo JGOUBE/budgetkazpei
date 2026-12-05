@@ -1,0 +1,19 @@
+/* Discrete, accessible information button. Kept separate from navigation buttons. */
+#root button.bkp-discovery-info-button,
+#root button.bkp-discovery-info-button:not(:disabled):hover {
+ display:inline-flex!important; align-items:center!important; justify-content:center!important;
+ flex:0 0 32px!important; width:32px!important; height:36px!important; min-width:32px!important; min-height:36px!important;
+ padding:0!important; margin:0!important; background:transparent!important; color:#478B77!important;
+ border:0!important; border-radius:8px!important; box-shadow:none!important; transform:none!important; cursor:pointer;
+}
+#root button.bkp-discovery-info-button:focus-visible {outline:2px solid #478B77!important;outline-offset:2px}
+.bkp-discovery-info-button svg{flex-shrink:0}
+.bkp-discovery-info-heading{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;font-weight:650;color:#345a50}
+.bkp-discovery-daily-wrap{width:100%;min-width:0}
+.bkp-discovery-daily-wrap>.bkp-discovery-info-heading{margin-bottom:4px}
+.bkp-discovery-info-dialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100% - 40px);overflow:auto;border:1px solid #CBDCD5;border-radius:12px;padding:22px;background:#fff;color:#29443e;font-family:inherit;text-align:left;box-shadow:none}
+.bkp-discovery-info-dialog::backdrop{background:rgba(30,48,44,.42)}
+.bkp-discovery-info-dialog h2{margin:0 0 14px;font-size:20px;line-height:1.35;color:#29443e}
+.bkp-discovery-info-dialog p{margin:0 0 14px;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.bkp-discovery-info-dialog .bkp-discovery-info-close{display:block;width:100%;min-height:44px;padding:10px 14px;border:1px solid #478B77;border-radius:8px;background:#478B77;color:white;font:inherit;font-weight:650;cursor:pointer;box-shadow:none}
+.bkp-discovery-info-dialog .bkp-discovery-info-close:focus-visible{outline:2px solid #345a50;outline-offset:3px}
