@@ -602,3 +602,47 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(selectAdvisorInitiative({...base,answer:"YAOURTS NATURE : vérifiez votre frigo."}),null)
  console.log("OK: stock verification, historical intervals and FR/KR.")
 }
+
+// FINAL_DISCOVERY_CATALOGUE_INTEGRITY
+{
+ const { ADVISOR_DISCOVERIES, DISCOVERY_CATEGORIES, getDiscoverySlot, getScheduledDiscovery } =
+   await import("../src/services/ai/advisorDiscoveries.js")
+ const normalize = value => value.normalize("NFC").trim().toLowerCase().replace(/\s+/g," ")
+ const catalogue = ADVISOR_DISCOVERIES
+ assert.ok(catalogue.length > 0)
+ const categoryIds = new Set(DISCOVERY_CATEGORIES.map(x => x.id))
+ assert.equal(categoryIds.size, DISCOVERY_CATEGORIES.length)
+ assert.deepEqual(new Set(catalogue.map(x => x.category)), categoryIds, "each category must have content")
+ for (const field of ["id","title","titleKr","body","bodyKr"]) {
+   assert.equal(new Set(catalogue.map(x => normalize(x[field]))).size, catalogue.length, "duplicate "+field)
+ }
+ for (const tip of catalogue) {
+   for (const field of ["id","category","keywords","title","body","titleKr","bodyKr"]) {
+     assert.ok(typeof tip[field] === "string" && tip[field].trim(), tip.id+" missing "+field)
+     assert.ok(!tip[field].includes("\uFFFD"), tip.id+" invalid character in "+field)
+   }
+ }
+ const contextual = await readFile(new URL("../src/services/ai/contextualDiscoveries.js", import.meta.url), "utf8")
+ const references = [...contextual.matchAll(/\bid:\s*"([^"]+)"/g)].map(x => x[1])
+ assert.ok(references.length > 0)
+ const ids = new Set(catalogue.map(x => x.id))
+ for (const id of references) assert.ok(ids.has(id), "missing contextual discovery "+id)
+ // At 02:00 UTC it is 06:00 in Reunion; four daily slots.
+ const start = Date.UTC(2026,11,7,2)
+ const hours = [0,5,10,14]
+ const startSlot = getDiscoverySlot(new Date(start))
+ const timeAt = i => new Date(start + (Math.floor(i/4)*24 + hours[i%4])*3600000)
+ assert.equal(getDiscoverySlot(new Date(start-1)),startSlot-1)
+ const displayed = []
+ for (let i=0;i<catalogue.length;i++) {
+   const date = timeAt(i)
+   assert.equal(getDiscoverySlot(date),startSlot+i)
+   const tip = getScheduledDiscovery(date)
+   assert.ok(ids.has(tip.id))
+   assert.equal(getScheduledDiscovery(new Date(date.getTime()+60000)).id,tip.id)
+   displayed.push(tip.id)
+ }
+ assert.equal(new Set(displayed).size,catalogue.length,"no repeat before full cycle")
+ assert.equal(getScheduledDiscovery(timeAt(catalogue.length)).id,displayed[0],"cycle restarts deterministically")
+ console.log("OK: discovery catalogue integrity, bilingual uniqueness, references, four Reunion slots and full cycle.")
+}
