@@ -646,3 +646,36 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(getScheduledDiscovery(timeAt(catalogue.length)).id,displayed[0],"cycle restarts deterministically")
  console.log("OK: discovery catalogue integrity, bilingual uniqueness, references, four Reunion slots and full cycle.")
 }
+
+// PRACTICAL_HOUSEHOLD_V2
+{
+ const {buildGroceryKnowHow}=await import("../src/services/ai/groceryKnowHow.js")
+ const scenarios=[
+  ["Comment économiser sur les yaourts ?","Koman fé lékonomi su bann yaourts ?",/yaourtière/,/1,50 €/],
+  ["Comment réduire mon budget huile de cuisson ?","Koman fé lékonomi su dilwil ?",/salade/,/6 €/],
+  ["Comment réduire le budget goûter des enfants ?","Koman fé lékonomi su goûters ?",/pancakes/,/104 €/],
+  ["Comment économiser sur les sodas ?","Koman fé lékonomi su sodas ?",/sirop/,/156 €/]
+ ]
+ for(const [fr,kr,mechanism,amount] of scenarios){
+   for(const [question,language] of [[fr,"fr"],[kr,"kreol"]]){
+     const result=buildGroceryKnowHow({question,language})
+     assert.equal(result?.source,"local_grocery_knowledge",question)
+     assert.equal(result.language,language)
+     assert.match(result.answer,mechanism)
+     assert.match(result.answer,amount)
+   }
+ }
+ for(const question of [
+  "Combien j'ai payé mes yaourts ?",
+  "Comment économiser sur les yaourts dans mes tickets ?",
+  "Comment réduire mon budget huile moteur ?",
+  "Comment économiser sur les yaourts sans changer de marque ?",
+  "Comment économiser sur les goûters avec une allergie au lait ?",
+  "Comment économiser sur les sodas et aussi sur mon assurance ?",
+  "Comment économiser sur les sodas avec 10 € ?"
+ ]){
+   assert.equal(buildGroceryKnowHow({question}),null,question)
+ }
+ assert.equal(buildGroceryKnowHow({question:scenarios[0][0],mode:"trouver_aide"}),null)
+ console.log("OK: practical household advice FR/KR, recorded spending, explicit constraints and topic boundaries.")
+}
