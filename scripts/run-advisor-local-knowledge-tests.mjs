@@ -212,3 +212,30 @@ assert.ok(backend.indexOf('rpc("reserve_advisor_ai_request"') <
 assert.match(backend,/ADVISOR_CONTEXT_COMPACTED/)
 assert.match(backend,/if \(userPrompt.length > 32000 && protectedTopic/)
 console.log("OK: real solidarity needs, local associations, request-area priority, multi-need diversity, bounded contextual aid recall.")
+
+// EDITORIAL_FOLLOWUP_V2
+{
+ const {buildAdvisorKnowledgeConversation:ask}=await import("../src/services/ai/advisorKnowledgeConversation.js")
+ const question="Une astuce sur les pneus"
+ const ids=new Set(["tyres","transport-tyre-cost-distance","transport-tyre-fitting-total"])
+ const first=ask({question})
+ assert.ok(ids.has(first?.discoveryId),question)
+ const second=ask({question:"Je connais déjà ça",history:[first]})
+ assert.ok(ids.has(second?.discoveryId))
+ assert.notEqual(second.discoveryId,first.discoveryId)
+ const third=ask({question:"Mi ve pa sa",history:[second],language:"kreol"})
+ assert.ok(ids.has(third?.discoveryId))
+ assert.notEqual(third.discoveryId,first.discoveryId)
+ assert.notEqual(third.discoveryId,second.discoveryId)
+ assert.equal(third.language,"kreol")
+ const exhausted=ask({question:"Une autre astuce",history:[{source:"local_editorial_knowledge",knowledgeContext:{query:question,seen:[...ids]}}]})
+ assert.equal(exhausted?.knowledgeContext.exhausted,true)
+ assert.equal(exhausted.discoveryId,undefined)
+ assert.match(exhausted.answer,/pas d'autre astuce suffisamment pertinente/)
+ assert.equal(ask({question:"Ça ne me convient pas",history:[{source:"local_smalltalk"},first]}),null)
+ const paper=ask({question:"Une astuce sur le papier toilette"})
+ assert.equal(paper?.discoveryId,"shopping-paper-sheets")
+ const toilet=ask({question:"Une astuce sur les toilettes",history:[paper]})
+ assert.equal(toilet?.discoveryId,"toilet-leak-silent")
+ console.log("OK: editorial follow-ups, rejection, exhaustion, language and topic separation.")
+}
