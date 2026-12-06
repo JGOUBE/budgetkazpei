@@ -29,7 +29,7 @@ function preferences(q){
   // Stop as soon as the enumeration ends: do not infer a preference from later prose.
   const allGroups=Object.values(groups).join("|")
   const groupName="(?:"+allGroups+")"
-  const joiner="(?: et | ni | et ni )"
+  const joiner="(?: et | ni | et ni | ek )"
   const item="(?:(?:a |aux |de |des )?"+article+groupName+")"
   const listPattern=new RegExp("\\b"+protectionLead+" ("+item+"(?:"+joiner+item+")+)\\b","g")
   for(const match of q.matchAll(listPattern)){
