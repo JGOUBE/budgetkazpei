@@ -531,6 +531,10 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
    assert.equal(selectAdvisorInitiative({...base,insights:{...insights,savings:{hasReliableComparison:true,suggestions:[{...comparison,...change}]}}}),null,JSON.stringify(change))
  }
  assert.equal(selectAdvisorInitiative({...base,insights:{...insights,dataAvailability:{shoppingItems:false}}}),null)
+ assert.equal(selectAdvisorInitiative({...base,now:new Date("2026-12-10T10:00:00Z")}),null,"stale shopping snapshot")
+ assert.equal(selectAdvisorInitiative({...base,insights:{...insights,shoppingHabits:{...insights.shoppingHabits,end:"2026-99-99"}}}),null,"invalid shopping snapshot")
+ assert.match(tip.body,/Si vous passez déjà dans ce magasin/)
+ assert.match(tip.body,/prix actuel/)
  console.log("OK: proactive personal price opportunity, FR/KR, no stale prices or repetitive suggestions.")
 }
 
