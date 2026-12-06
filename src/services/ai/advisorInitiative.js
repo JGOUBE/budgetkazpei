@@ -32,7 +32,7 @@ function chargeInitiative({q,a,insights,previous,kr}){
   if(distinct.length<2||distinct.some(r=>a.includes(r.service)))continue
   const annual=distinct.reduce((total,r)=>total+r.annual,0),id="initiative:subscriptions:"+group+":"+distinct.map(r=>r.service).sort().join("|")
   if(annual<60||previous.has(id))continue
-  return {id,title:kr?"In point pou vérifie dann out bann abonnements":"Un rapprochement utile entre vos abonnements",reason:kr?"Mi la repéré plusieurs services dann out bann sarz fixes :":"Plusieurs services figurent dans vos charges enregistrées :",body:distinct.map(r=>r.label).join(" · ")+". "+(kr?"Si bann montants enregistrés i reste pareil, ensemble zot i représente "+money(annual)+" su in an. Sa ve pa dire zot lé en double. Vérifie sak ou utilise ek conditions résiliation avan décide.":"Si les montants enregistrés restent identiques, ils représentent ensemble "+money(annual)+" sur un an. Ce ne sont pas forcément des doublons. Vérifiez vos usages et les conditions de résiliation avant de décider si une alternance est possible.")}
+  return {id,title:kr?"In point pou vérifie dann out bann abonnements":"Et si vous alterniez vos abonnements ?",reason:kr?"Mi la repéré plusieurs services dann out bann sarz fixes :":"J'ai remarqué que vous payez plusieurs services :",body:distinct.map(r=>r.label).join(" · ")+". "+(kr?"Au pri enregistré, ou dépans "+money(annual)+" su in an si pri i reste pareil. Si ou servi pa tout en minm tan, ou pé alterne bann abonnements si zot conditions i permet, san renonce out programmes préférés.":"Au tarif enregistré, vous y consacrez "+money(annual)+" par an si les tarifs restent identiques. Si vous n'utilisez pas ces services en même temps, vous pourriez alterner les abonnements, lorsque leurs conditions le permettent, plutôt que de renoncer à vos programmes préférés.")}
  }
  return null
 }
@@ -54,7 +54,7 @@ function reserveInitiative({q,a,insights,previous,kr}){
  const id="initiative:reserve:"+chosen.map(r=>r.n).sort().join("|")
  if(total<10||previous.has(id))return null
  const detail=chosen.map(r=>r.label+" : "+money(r.amount)+(kr?" tou lé "+r.months+" mwa":" tous les "+r.months+" mois")).join(" ; ")
- return {id,title:kr?"Prépar bann gros paieman a lavans":"Anticiper les factures non mensuelles",reason:kr?"Mi la repéré bann sarz ki i tombe pa chaque mwa :":"Certaines de vos charges ne sont pas mensuelles :",body:detail+". "+(kr?"Pou réparti sa su l'année, ou pé prévoit environ "+money(total)+" par mwa, si bann montants i reste pareils. Si ou la déjà prévu sa dann out bidzé, azout pa in deuxième fwa. Vérifie bann dates paiement ek sak ou la déjà mis de koté. Sa lé pa larzan disponible ni in économie.":"En répartissant ces montants dans le temps, une réserve d'environ "+money(total)+" par mois pourrait aider à anticiper ces factures si leurs montants restent stables. Si elles sont déjà provisionnées dans votre budget, ne les comptez pas une seconde fois. Vérifiez leurs échéances et les réserves existantes : ce montant n'est ni une économie ni de l'argent disponible.")}
+ return {id,title:kr?"Prépar bann gros paieman a lavans":"Pour éviter les grosses factures d'un coup",reason:kr?"Mi la repéré bann sarz ki i tombe pa chaque mwa :":"Certaines de vos charges ne sont pas mensuelles :",body:detail+". "+(kr?"Si ou met environ "+money(total)+" de koté chaque mwa, ou pé réparti factures-la su l'année si montants i reste pareils. Gad kan zot i tombe ek sak ou la déjà mis de koté : si in paiement i approche, i fodra pétèt prévoir plis. Lé pa in lékonomi, inutile mette sa somme-la de koté dé fwa.":"En mettant environ "+money(total)+" de côté chaque mois, vous pourriez lisser ces factures sur l'année si les montants restent les mêmes. Regardez quand elles tombent et ce que vous avez déjà mis de côté : si une échéance approche, il faudra peut-être prévoir davantage. Ce n'est pas une économie, et inutile de réserver cette somme deux fois.")}
 }
 const stockScope=/\b(?:gaspillage|anti gaspi|stocks?|placards?|frigo|liste de courses|prochaines courses|avant les courses|gaspiyaz|gaspiy|restes|sak i reste)\b/
 function stockInitiative({q,a,insights,previous,kr,now}){
@@ -67,7 +67,7 @@ function stockInitiative({q,a,insights,previous,kr,now}){
  }).sort((a,b)=>a.daysSinceLast/a.typicalGapDays-b.daysSinceLast/b.typicalGapDays||b.purchaseDays-a.purchaseDays)
  const p=rows[0];if(!p)return null
  const age=p.daysSinceLast,gap=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:1}).format(p.typicalGapDays)
- return {id:"initiative:stock:"+norm(p.label),title:kr?"In ti vérification avan fé courses":"Une vérification avant vos prochaines courses",reason:kr?"Dapré fréquence out bann achats enregistrés :":"Un rapprochement avec vos achats habituels :",body:clean(p.label)+" — "+(kr?"Dernier achat repéré : "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". Entre deux achats enregistrés, intervalle habituel environ "+gap+" zour. Vérifie sak i reste la kaz ek bann dates avan rachte. Mi koné pa out stock ni sak ou la mangé ou zété.":"Dernier achat enregistré le "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". L’intervalle habituel entre vos achats enregistrés est d’environ "+gap+" jours. Avant d’en racheter, vérifiez ce qu’il reste chez vous et les dates de conservation. Vos tickets ne permettent pas de connaître votre stock, votre consommation ou le gaspillage réel.")}
+ return {id:"initiative:stock:"+norm(p.label),title:kr?"In ti vérification avan fé courses":"Une vérification avant vos prochaines courses",reason:kr?"Dapré fréquence out bann achats enregistrés :":"J'ai remarqué un détail dans vos tickets :",body:clean(p.label)+" — "+(kr?"Dernier achat repéré : "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". Dapré out tikés, ou i rachète environ tou lé "+gap+" zour. Avan rachte, gad in kou frigo ek bann dates pou évite aste en trop. Mi koné pa sak i reste vraiment la kaz.":"Dernier achat enregistré le "+validDay(p.lastObservedAt).split("-").reverse().join("/")+". Vous en achetez généralement tous les "+gap+" jours d'après vos tickets. Avant d'en reprendre, un petit coup d'œil au frigo et aux dates peut éviter un achat de trop. Je ne sais pas ce qu'il vous reste réellement.")}
 }
 // Explicit monthly savings amount and goal only. No inference of affordability.
 // Compare an explicit discount with an explicit extra cost; never guess fuel prices.
@@ -111,8 +111,8 @@ export function selectAdvisorInitiative({question="",answer="",insights={},histo
  if(stockScope.test(q))return stockInitiative({q,a,insights,previous,kr,now})
  const h=insights.shoppingHabits
  if(h?.available!==true||insights.dataAvailability?.shoppingItems!==true||insights.savings?.hasReliableComparison!==true||!Array.isArray(insights.savings.suggestions))return null
- const today=validDay(h.end)||validDay(now.toISOString())
- if(!today)return null
+ const today=validDay(h.end),actual=validDay(now.toISOString())
+ if(!today||!actual||Math.abs(Date.parse(actual)-Date.parse(today))>86400000)return null
  const cutoff=new Date(Date.parse(today)-30*86400000).toISOString().slice(0,10)
  const products=[...(Array.isArray(h.products)?h.products:[]),...(Array.isArray(h.recentProducts)?h.recentProducts:[])].filter(p=>p?.label&&Number(p.purchaseDays)>=2&&Number(p.purchaseVisits)>=2)
  const candidates=insights.savings.suggestions.filter(c=>{
@@ -122,6 +122,6 @@ export function selectAdvisorInitiative({question="",answer="",insights={},histo
  const c=candidates[0];if(!c)return null
  const unit=c.normalizedComparison?c.unitLabel.replace(/^€/,""):""
  const dates=v=>validDay(v).split("-").reverse().join("/")
- const body=clean(c.product)+" : "+money(c.referencePrice)+unit+" ("+clean(c.referenceStore)+", "+dates(c.referenceDate)+") ; "+money(c.alternativePrice)+unit+" ("+clean(c.bestStore)+", "+dates(c.lastObservedAt)+"). "+(kr?"Pou minm quantité référence, différence possible "+money(c.potentialSaving)+". Vérifie pri zordi ek frais trajet avan sanz magasin.":"Pour la quantité de référence, l’écart potentiel est de "+money(c.potentialSaving)+". Vérifiez le prix actuel et les frais de déplacement avant de changer de magasin.")
+ const body=clean(c.product)+" : "+money(c.referencePrice)+unit+" ("+clean(c.referenceStore)+", "+dates(c.referenceDate)+") ; "+money(c.alternativePrice)+unit+" ("+clean(c.bestStore)+", "+dates(c.lastObservedAt)+"). "+(kr?"Pou minm quantité que out achat, ou pé gagne "+money(c.potentialSaving)+" de différence. Si ou passe déjà dann magasin-la, sa pé vaut le coup. Vérifie kan minm pri zordi ek frais trajet.":"Pour la même quantité que lors de votre achat, cela pourrait faire "+money(c.potentialSaving)+" de différence. Si vous passez déjà dans ce magasin, ça peut valoir le coup. Vérifiez quand même le prix actuel et les éventuels frais de trajet.")
  return {id:"initiative:price:"+norm(c.product),title:kr?"In lot piste pou paye moins cher":"Une autre économie à vérifier",reason:kr?"Mi la repéré sa dann out bann tikés :":"J’ai aussi repéré cette différence dans vos tickets :",body}
 }
