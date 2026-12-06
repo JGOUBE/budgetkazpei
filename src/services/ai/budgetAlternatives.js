@@ -9,7 +9,7 @@ const groups={
   leisure:"loisirs|abonnements? (?:de )?loisirs|streaming|netflix|spotify",
   transport:"transport|carburant|essence|gasoil|diesel|trajets",
 }
-const protectionLead="(?:je ne (?:veux|souhaite) pas (?:reduire|diminuer|changer|toucher a)|je (?:veux|prefere|souhaite) (?:garder|preserver|conserver)|je tiens a garder|je prefere ne pas (?:reduire|diminuer|changer)|sans (?:reduire|diminuer|changer|toucher a)|mi ve pa (?:redui|dimini|baisse|touche|sanz)|mi ve garde)"
+const protectionLead="(?:je ne (?:veux|souhaite) pas (?:reduire|diminuer|changer|toucher a|supprimer|sacrifier|revoir)|je (?:veux|prefere|souhaite) (?:garder|preserver|conserver|maintenir)|je tiens a garder|je prefere ne pas (?:reduire|diminuer|changer|toucher a|supprimer)|sans (?:reduire|diminuer|changer|toucher a|supprimer|sacrifier)|mi ve pa (?:redui|dimini|baisse|touche|sanz)|mi ve garde)"
 const allowLead="(?:finalement je (?:veux|peux|souhaite) (?:reduire|diminuer|revoir|changer)|je suis pret a reduire|mi pe dimini)"
 const article="(?:mes |mon |ma |les |le |la |l |mon bann |out bann |bann )?"
 const alternative=/\b(?:autres? (?:solutions?|pistes?|idees?|conseils?)|autre chose|quoi d autre|et sinon|propose moi autre chose|kosa d ot|lezot (?:l idees?|lidees?|solutions?|pistes?))\b/
@@ -24,6 +24,18 @@ function preferences(q){
        new RegExp("\\b"+article+noun+" (?:sont|est|le) deja (?:optimises?|optimisees?|au minimum|compares?|comparees?|regles?|reglees?)\\b").test(q)||
        new RegExp("\\b(?:j ai deja (?:compare|optimise|revu)|mi la deja compare) "+article+noun+"\\b").test(q))blocked.push(key)
     if(new RegExp("\\b"+allowLead+" "+article+noun+"\\b").test(q))allowed.push(key)
+  }
+  // A single explicit preference may protect several named categories joined by et/ni.
+  // Stop as soon as the enumeration ends: do not infer a preference from later prose.
+  const allGroups=Object.values(groups).join("|")
+  const groupName="(?:"+allGroups+")"
+  const joiner="(?: et | ni | et ni )"
+  const item="(?:(?:a |aux |de |des )?"+article+groupName+")"
+  const listPattern=new RegExp("\\b"+protectionLead+" ("+item+"(?:"+joiner+item+")+)\\b","g")
+  for(const match of q.matchAll(listPattern)){
+    for(const [key,words] of Object.entries(groups)){
+      if(new RegExp("\\b(?:"+words+")\\b").test(match[1])&&!blocked.includes(key))blocked.push(key)
+    }
   }
   return {blocked,allowed}
 }
@@ -49,7 +61,7 @@ function conversationState(q,history){
   return {protectedGroups,seen,stages,continuation:Boolean(canInherit)}
 }
 const labels={food:["l’alimentation","bann courses"],telecom:["la téléphonie et internet","téléfoni ek internet"],insurance:["les assurances","bann lasirans"],leisure:["les loisirs","bann loizir"],transport:["le transport","transport"]}
-const clean=s=>String(s||"").replace(/[\r\n]/g," ").slice(0,80)
+const clean=s=>String(s||"").replace(/[\\*_`<>\r\n]/g," ").trim().slice(0,80)
 function classifyCharge(r){
   const n=norm(r.label)
   if(/\b(?:loyer|logement|credit|emprunt|mutuelle|sante|medicament|alimentation|courses|cantine|eau|electricite|energie|gaz)\b/.test(n))return null
@@ -66,13 +78,13 @@ export function buildBudgetAlternativeAnswer({question="",history=[],insights={}
   const {protectedGroups,seen,stages,continuation}=state
   const k=["kr","kreol","cr"].includes(language)
   const c=unavailable?{}:insights.budgetAdvisorContext||{}
-  const rows=(Array.isArray(c.recurringCharges)?c.recurringCharges:[]).filter(r=>typeof r.amount==="number"&&Number.isFinite(r.amount)&&r.amount>0&&r.label)
+  const rows=(Array.isArray(c.recurringCharges)?c.recurringCharges:[]).filter(r=>r&&typeof r.amount==="number"&&Number.isFinite(r.amount)&&r.amount>0&&typeof r.label==="string"&&r.label.trim())
   const eligible=rows.map(r=>{
     const kind=classifyCharge(r),monthly=["monthly","mensuel","mensuelle","mois"].includes(norm(r.frequency))
     const key="contract:"+String(r.id||norm(r.label)+":"+norm(r.frequency))
     return kind&&!protectedGroups.has(kind)&&!seen.has(key)?{...r,kind,monthly,key}:null
   }).filter(Boolean).sort((a,b)=>Number(b.monthly)-Number(a.monthly)||(a.monthly&&b.monthly?b.amount-a.amount:0))
-  const chosen=eligible.slice(0,2)
+  const chosen=[...new Map(eligible.map(r=>[r.key,r])).values()].slice(0,2)
   const amountLabel=r=>money(r.amount)+(r.monthly?(k?" par mwa":" par mois"):(k?" (montant anrezistré)":" (montant enregistré)"))
   const advice={
     telecom:k?"Vérifie forfait ek services ou utilise vraiment, puis compare à service équivalent.":"Vérifie les services réellement utilisés et compare les forfaits à service équivalent.",
