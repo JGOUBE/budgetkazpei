@@ -679,3 +679,24 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(buildGroceryKnowHow({question:scenarios[0][0],mode:"trouver_aide"}),null)
  console.log("OK: practical household advice FR/KR, recorded spending, explicit constraints and topic boundaries.")
 }
+
+// RECURRING_PURCHASE_PRACTICAL_V2
+{
+ const {buildLocalShoppingHabitAnswer}=await import("../src/services/ai/shoppingHabitSummary.js")
+ const question="Quels sont les produits que j'achète régulièrement et sur lesquels je pourrais économiser ?"
+ const product=(label,days)=>({label,purchaseVisits:days,purchaseDays:days})
+ const products=[product("HUILE DE TOURNESOL",8),product("SODA COLA",7),product("BISCUITS CHOCOLAT",6),product("YAOURTS NATURE",5),product("LESSIVE LIQUIDE",4)]
+ const insights={shoppingHabits:{available:true,end:"2026-12-06",products,recentProducts:[product("HUILE DE TOURNESOL",2)]},dataAvailability:{shoppingItems:true}}
+ for(const language of ["fr","kreol"]){
+   const result=buildLocalShoppingHabitAnswer({question,insights,language})
+   assert.equal(result?.source,"local_recurring_purchase_savings")
+   assert.match(result.answer,/HUILE DE TOURNESOL\*\* — 8/)
+   for(const pattern of [/assaisonnements/,/sirop/,/pancakes/,/yaourtière/,/par lavage/])assert.match(result.answer,pattern)
+   assert.doesNotMatch(result.answer,/€/)
+ }
+ const excluded=[product("HUILE MOTEUR",8),product("SODA ZERO",7),product("BISCUITS CHIEN",6)]
+ assert.equal(buildLocalShoppingHabitAnswer({question,insights:{...insights,shoppingHabits:{available:true,products:excluded}}}),null)
+ const invalidDate={...insights,shoppingHabits:{...insights.shoppingHabits,end:"2026-99-99"}}
+ assert.equal(buildLocalShoppingHabitAnswer({question,insights:invalidDate})?.source,"local_recurring_purchase_savings")
+ console.log("OK: actionable recurring purchase advice, strongest evidence, product exclusions and invalid dates, FR/KR.")
+}
