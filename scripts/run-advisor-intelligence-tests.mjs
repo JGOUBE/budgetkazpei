@@ -730,3 +730,27 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(buildBudgetAlternativeAnswer({question:"Autre chose ?",history:[{source:"local_smalltalk",question:"Bonjour"},first],insights:fixture}),null)
  console.log("OK: multiple protected categories, alternative continuity and duplicate contracts.")
 }
+
+// NATURAL_DIALOGUE_V2
+{
+ const fixture={budgetAdvisorContext:{recurringCharges:[
+  {id:"mobile",label:"Forfait mobile",amount:25,category:"telecom",frequency:"monthly"},
+  {id:"insurance",label:"Assurance auto",amount:60,category:"assurances",frequency:"monthly"},
+  {id:"stream",label:"Netflix",amount:15,category:"loisirs",frequency:"monthly"}
+ ]}}
+ for(const [language,question,follow] of [
+  ["fr","Je veux garder mes courses. Quelles économies ?","Autre chose ?"],
+  ["kreol","Mi ve garde mon bann courses. Kosa lezot solutions ?","Kosa lezot solutions ?"]
+ ]){
+  const first=buildBudgetAlternativeAnswer({question,language,insights:fixture})
+  assert.ok(first)
+  const next=buildBudgetAlternativeAnswer({question:follow,history:[{question,...first}],language,insights:fixture})
+  assert.match(next.answer,/^\*\*Netflix/)
+  assert.doesNotMatch(next.answer,/D'accord|Cherchons une autre piste|Forfait mobile|Assurance auto/)
+  const end=buildBudgetAlternativeAnswer({question:follow,history:[{question:follow,...next}],language,insights:fixture})
+  const again=buildBudgetAlternativeAnswer({question:follow,history:[{question:follow,...end}],language,insights:fixture})
+  assert.ok(end.answer.length>again.answer.length)
+  assert.equal(again.actions.length,0)
+ }
+ console.log("OK: natural follow-ups, no repeated introduction or closing invitation, FR/KR.")
+}
