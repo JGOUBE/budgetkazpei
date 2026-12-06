@@ -58,7 +58,7 @@ function conversationState(q,history){
   for(const key of current.allowed)protectedGroups.delete(key)
   if(current.allowed.length&&!current.blocked.length)return null
   if(!protectedGroups.size||(!isContinuation(q)&&!budgetRequest.test(q)&&!canInherit))return null
-  return {protectedGroups,seen,stages,continuation:Boolean(canInherit)}
+  return {protectedGroups,seen,stages,continuation:Boolean(canInherit),newlyProtected:current.blocked.filter(key=>!(old?.protectedGroups||fallback).includes(key))}
 }
 const labels={food:["l’alimentation","bann courses"],telecom:["la téléphonie et internet","téléfoni ek internet"],insurance:["les assurances","bann lasirans"],leisure:["les loisirs","bann loizir"],transport:["le transport","transport"]}
 const clean=s=>String(s||"").replace(/[\\*_`<>\r\n]/g," ").trim().slice(0,80)
@@ -75,7 +75,7 @@ export function buildBudgetAlternativeAnswer({question="",history=[],insights={}
   if(!["general","budget_depenses"].includes(mode)||q.length>250||/\d/.test(q)||outside.test(q)||(String(question).match(/\?/g)||[]).length>1||/\b(?:et aussi|et comment|et combien|puis explique)\b/.test(q))return null
   const state=conversationState(q,history)
   if(!state)return null
-  const {protectedGroups,seen,stages,continuation}=state
+  const {protectedGroups,seen,stages,continuation,newlyProtected}=state
   const k=["kr","kreol","cr"].includes(language)
   const c=unavailable?{}:insights.budgetAdvisorContext||{}
   const rows=(Array.isArray(c.recurringCharges)?c.recurringCharges:[]).filter(r=>r&&typeof r.amount==="number"&&Number.isFinite(r.amount)&&r.amount>0&&typeof r.label==="string"&&r.label.trim())
@@ -87,16 +87,16 @@ export function buildBudgetAlternativeAnswer({question="",history=[],insights={}
   const chosen=[...new Map(eligible.map(r=>[r.key,r])).values()].slice(0,2)
   const amountLabel=r=>money(r.amount)+(r.monthly?(k?" par mwa":" par mois"):(k?" (montant anrezistré)":" (montant enregistré)"))
   const advice={
-    telecom:k?"Vérifie forfait ek services ou utilise vraiment, puis compare à service équivalent.":"Vérifie les services réellement utilisés et compare les forfaits à service équivalent.",
-    insurance:k?"Compare bann garanties, franchises ek conditions avan sanz contrat. Gard la couverture nécessaire.":"Compare à garanties et franchises équivalentes, en gardant la couverture nécessaire. Vérifie les conditions avant tout changement.",
-    leisure:k?"Vérifie si ou utilise ankor sa service-la ek conditions résiliation.":"Vérifie si tu utilises encore ce service et ses conditions de résiliation."
+    telecom:k?"Si ou servi peu internet mobile ou services inclus, in forfait pli simple pé suffit. Vérifie osi couverture réseau.":"Si tu utilises peu de données mobiles ou de services inclus, un forfait plus simple pourrait suffire. Vérifie aussi la couverture réseau.",
+    insurance:k?"Avan sanz contrat, compare sak ou devra paye si nana in sinistre, pa zis cotisation.":"Avant de changer de contrat, compare ce que tu paierais en cas de sinistre, pas seulement la cotisation.",
+    leisure:k?"Si ou servi sa service-la de temps en temps, gad si ou pé abonne aou zis bann mwa ou nana besoin.":"Si tu ne t’en sers que de temps en temps, regarde si tu peux t’abonner uniquement les mois où tu en as envie."
   }
   const protectedNames=[...protectedGroups].filter(x=>labels[x]).map(x=>labels[x][k?1:0]).join(k?" ek ":", ")
-  const lines=continuation?[k?"D'accord, nou garde out choix. Nou regarde in lot piste.":"D'accord, je garde tes choix en tête. Cherchons une autre piste."]:protectedGroups.size===1&&protectedGroups.has("food")?(k?["D'accord, nou touche pa out budget manzé. Nou regarde ailleurs."]:["D'accord, on laisse ton budget alimentaire tranquille. Regardons plutôt ce que tu peux ajuster ailleurs."]):[k?"D'accord, nou touche pa "+protectedNames+".":"D'accord, je laisse de côté "+protectedNames+"."]
+  const lines=continuation ? (newlyProtected.length ? [k?"Nou laisse osi "+newlyProtected.map(g=>labels[g][1]).join(" ek ")+" de koté.":"On laisse aussi de côté "+newlyProtected.map(g=>labels[g][0]).join(" et ")+"."] : []) : protectedGroups.size===1&&protectedGroups.has("food") ? [k?"Nou touche pa out budget manzé.":"On laisse ton budget alimentaire tranquille."] : [k?"Nou touche pa "+protectedNames+".":"On laisse de côté "+protectedNames+"."]
   let action=null,lastGroups=[]
   if(chosen.length){
     for(const r of chosen){lines.push("**"+clean(r.label)+" : "+amountLabel(r)+".** "+advice[r.kind]);seen.add(r.key);lastGroups.push(r.kind)}
-    lines.push(k?"Si ou nana in lot offre, donne a moin pri ek conditions. Nou va compare.":"Si tu as une autre offre, donne-moi son prix et ses conditions. Je pourrai comparer le coût réel, sans inventer d'économie.")
+    if(!continuation)lines.push(k?"Si ou trouve in lot offre, nou pé compare les dé.":"Si tu trouves une offre moins chère, on peut comparer les deux.")
     action={type:"open_page",target:"abonnements",label_fr:"Revoir mes charges fixes",label_kr:"Revoir mon bann sarz fixes"}
   }else{
     const options=(Array.isArray(c.spendingByCategory)?c.spendingByCategory:[]).filter(r=>typeof r.amount==="number"&&Number.isFinite(r.amount)&&r.amount>0&&["transport","loisirs"].includes(r.category))
@@ -107,11 +107,11 @@ export function buildBudgetAlternativeAnswer({question="",history=[],insights={}
       stages.add("spending:"+next.kind);lastGroups.push(next.kind)
       const period=clean(c.period?.label||"la période enregistrée")
       lines.push("**"+(next.kind==="transport"?(k?"Transport":"Transport"):(k?"Loizir":"Loisirs"))+" : "+money(next.amount)+" ("+period+").** "+(next.kind==="transport"?(k?"Regarde si ou pé regroupe certains trajets, san gêne travay ni rendez-vous indispensables.":"Regarde si certains déplacements peuvent être regroupés, sans gêner le travail ni les rendez-vous indispensables."):(k?"Regarde sak ou pé reporte, san supprim tout sak i fé plaisir.":"Repère les achats ponctuels que tu accepterais de reporter, sans supprimer tous tes loisirs.")))
-      lines.push(k?"Mi pé pa garanti in lékonomi san savoir kosa ou pé vraiment sanz.":"Je ne chiffre pas d'économie tant qu'on ne sait pas quels changements sont réellement possibles.")
+      // The advice is conditional; no repetitive disclaimer or unsupported estimate.
       action={type:"open_page",target:"depenses",label_fr:"Revoir mes dépenses",label_kr:"Revoir mon bann dépans"}
     }else if(!stages.has("generic_contracts")&&!continuation){
       stages.add("generic_contracts")
-      lines.push(k?"Mi trouve poin contrat clairement ajustable dann relevés disponibles. Mi préfère pa invente in dépans.":"Je ne vois pas de contrat clairement ajustable dans les relevés disponibles. Je préfère ne pas inventer un poste à réduire.")
+      lines.push(k?"Mi vois pa de contrat oussa ou pé clairement gagne larzan su sak lé enregistré.":"Je ne vois pas de contrat sur lequel tu pourrais clairement économiser avec les informations disponibles.")
       const remaining=["telecom","insurance","leisure"].filter(g=>!protectedGroups.has(g))
       if(remaining.length){
         lines.push(k?"Si ou nana, regarde "+remaining.map(g=>labels[g][1]).join(" ek ")+", san baisse bann protections nécessaires.":"Si tu en as, tu peux vérifier "+remaining.map(g=>labels[g][0]).join(", ")+", en conservant les protections nécessaires.")
@@ -119,8 +119,8 @@ export function buildBudgetAlternativeAnswer({question="",history=[],insights={}
       }
     }else{
       stages.add("exhausted")
-      lines.push(k?"Dann bann relevés disponibles, mi trouve poin lezot poste clair pou baisse san touche sak ou vé garde. Mi préfère pa invente in lékonomi.":"Dans les relevés disponibles, je ne vois pas d'autre poste clairement ajustable sans toucher à ce que tu souhaites préserver. Je préfère te le dire plutôt que de répéter les mêmes conseils.")
-      lines.push(k?"Nana in dépans ou voudré revoir, ou in paiement prévu ki gêne aou ?":"Y a-t-il une dépense que tu serais prêt à revoir, ou un paiement à venir qui te préoccupe ?")
+      lines.push(k?"Mi vois pa lezot dépans pou baisse san touche sak ou vé garde.":"Avec ce que tu as enregistré, je ne vois pas d'autre poste à réduire sans toucher à ce que tu veux garder.")
+      if(!stages.has("exhausted_prompt")){stages.add("exhausted_prompt");lines.push(k?"Si nana in dépans ou voudré revoir, nou pé regarde ensemble.":"Si tu as une dépense précise en tête, on peut la regarder ensemble.")}
     }
   }
   return {answer:lines.join("\n\n"),source:"local_budget_alternative",mode:"budget_depenses",language:k?"kreol":"fr",actions:action?[action]:[],alternativeContext:{protectedGroups:[...protectedGroups],seen:[...seen],stages:[...stages],lastGroups:[...new Set(lastGroups)]}}
