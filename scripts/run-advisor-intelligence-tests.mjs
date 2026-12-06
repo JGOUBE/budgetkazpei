@@ -700,3 +700,33 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(buildLocalShoppingHabitAnswer({question,insights:invalidDate})?.source,"local_recurring_purchase_savings")
  console.log("OK: actionable recurring purchase advice, strongest evidence, product exclusions and invalid dates, FR/KR.")
 }
+
+// MULTIPLE_PROTECTED_CATEGORIES_V2
+{
+ const fixture={budgetAdvisorContext:{recurringCharges:[
+  {id:"mobile",label:"Forfait mobile",amount:25,category:"telecom",frequency:"monthly"},
+  {id:"mobile",label:"Forfait mobile",amount:25,category:"telecom",frequency:"monthly"},
+  {id:"insurance",label:"Assurance auto",amount:60,category:"assurances",frequency:"monthly"},
+  {id:"stream",label:"Netflix",amount:15,category:"loisirs",frequency:"monthly"},null
+ ],spendingByCategory:[{category:"transport",amount:90}],period:{label:"novembre"}}}
+ for(const [question,language] of [
+  ["Je ne veux pas toucher à mes courses ni à mes assurances. Comment économiser ?","fr"],
+  ["Je veux conserver mes courses et mes assurances. Quelles économies ?","fr"],
+  ["Mi ve garde mon bann courses ek mon bann assurances. Kosa lezot solutions ?","kreol"]
+ ]){
+   // French and Reunion Creole use different conjunctions.
+   const result=buildBudgetAlternativeAnswer({question,language,insights:fixture})
+   assert.ok(result,question)
+   assert.ok(result.alternativeContext.protectedGroups.includes("food"))
+   assert.ok(result.alternativeContext.protectedGroups.includes("insurance"))
+   assert.doesNotMatch(result.answer,/Assurance auto/)
+   assert.equal((result.answer.match(/Forfait mobile/g)||[]).length,1)
+ }
+ const first=buildBudgetAlternativeAnswer({question:"Je veux garder mes courses. Quelles économies ?",insights:fixture})
+ const next=buildBudgetAlternativeAnswer({question:"Ça ne me convient pas",history:[first],insights:fixture})
+ assert.ok(next)
+ assert.doesNotMatch(next.answer,/Assurance auto|Forfait mobile/)
+ assert.match(next.answer,/Netflix/)
+ assert.equal(buildBudgetAlternativeAnswer({question:"Autre chose ?",history:[{source:"local_smalltalk",question:"Bonjour"},first],insights:fixture}),null)
+ console.log("OK: multiple protected categories, alternative continuity and duplicate contracts.")
+}
