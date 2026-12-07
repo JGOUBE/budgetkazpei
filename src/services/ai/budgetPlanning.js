@@ -18,6 +18,7 @@ export function buildMonthlyPlanningContext(insights={}){
   if(![income,fixed,variable].every(valid)||income<=0||fixed<0||variable<0)return null
   // The configured income is a plan, not money known to have been received.
   if(!valid(insights.currentMonth?.incomes)||insights.currentMonth.incomes<=0)return null
+  if(cents(income)!==cents(insights.currentMonth.incomes))return null
   const possibleOverlap=(insights.recurringCharges||[]).some(charge=>{
     const name=norm(charge.nom||charge.label),value=Number(charge.montant??charge.amount)
     return name&&Number.isFinite(value)&&value>0&&(insights.currentTransactions||[]).some(t=>Number(t.amount)<0&&Math.abs(cents(Number(t.amount))+cents(value))<=1&&norm(t.label||t.nom)===name)
@@ -46,16 +47,16 @@ export function buildLocalBudgetPlanningAnswer({question="",insights={},language
   if(!a)return null
   const kr=["kreol","kr","cr"].includes(language),answer=(fr,k)=>({answer:kr?k:fr,source:"local_budget_planning",kind:a.kind})
   const rate=(n,d)=>euro(Math.floor(Math.max(0,n)/d))
-  if(a.kind==="explicit")return answer("Avec "+euro(a.amount)+" pour "+a.days+" jours, vous pouvez prévoir au maximum "+rate(a.amount,a.days)+" par jour, si aucune autre dépense n’est à régler. Gardez d’abord de côté ce qui doit couvrir vos charges et vos besoins indispensables.","Avèk "+euro(a.amount)+" pou "+a.days+" zour, ou pé prévwar o maximum "+rate(a.amount,a.days)+" par zour, si nana poin lezot dépans pou réglé. Mèt dabor de koté sak i fo pou out sarz ek bann besoins indispensables.")
+  if(a.kind==="explicit")return answer("Ça fait "+rate(a.amount,a.days)+" par jour au maximum pour tenir "+a.days+" jours, avec vos "+euro(a.amount)+". Si vous avez encore une facture ou une dépense indispensable à payer, retirez-la d'abord de cette somme.","Sa fé "+rate(a.amount,a.days)+" par zour o maximum pou tini "+a.days+" zour, ek out "+euro(a.amount)+". Si ou nana ankor in facture ou in dépans indispensable pou payé, retire sa dabor.")
   const p=unavailable?null:buildMonthlyPlanningContext(insights)
-  if(!p&&insights.currentMonth?.incomes<=0&&valid(insights.budgetAdvisorContext?.income?.total)&&insights.budgetAdvisorContext.income.total>0&&!unavailable)return answer("Vos revenus prévus sont renseignés, mais je ne vois pas encore de revenu reçu dans les relevés du mois. Je préfère ne pas calculer une somme disponible sur un revenu prévu. Vous pouvez me dire combien il vous reste réellement et pour combien de jours.","Out revenus prévus lé renseignés, mé mi trouve poin revenu reçu dann relevés mwa-la. Mi préfère pa kalkil larzan disponible su revenu prévu. Di a moin kombyin i reste aou vraiment ek pou kombyin zour.")
-  if(!p)return answer("Je peux vous aider à préparer la fin du mois, mais il me manque des données suffisamment fiables sur vos revenus, vos charges fixes ou vos dépenses enregistrées. Vous pouvez aussi me dire directement combien il vous reste et pour combien de jours.","Mi pé aide aou prépar la fin du mwa, mé i mank a moin bann données fiables su out revenus, sarz fixes ou dépans anrezistré. Ou pé osi di a moin kombyin i reste aou ek pou kombyin zour.")
+  if(!p&&insights.currentMonth?.incomes<=0&&valid(insights.budgetAdvisorContext?.income?.total)&&insights.budgetAdvisorContext.income.total>0&&!unavailable)return answer("Je vois vos revenus prévus, mais pas encore de revenu reçu ce mois-ci. Pour ne pas compter sur de l'argent que vous n'avez peut-être pas encore reçu, dites-moi simplement combien il vous reste aujourd'hui et pour combien de jours.","Mi vois out revenus prévus, mé pa ankor revenu reçu sa mwa-la. Pou pa compte su larzan ou nana pétèt pa ankor gagné, di a moin kombyin i reste aou zordi ek pou kombyin zour.")
+  if(!p)return answer("Il me manque quelques chiffres pour faire le point sur votre mois. Le plus simple : dites-moi combien il vous reste après les factures à payer et pour combien de jours.","I mank a moin quelques chiffres pou fé le point su out mwa. Le pli simple : di a moin kombyin i reste aou apré bann factures pou payé, ek pou kombyin zour.")
   const basis=p.incomeBasis==="recorded"?"revenus enregistrés":"revenus renseignés"
   const basisKr=p.incomeBasis==="recorded"?"revenus anrezistré":"revenus renseigné"
-  const opening="Sur le mois en cours, votre marge théorique est de "+euro(p.margin)+" ("+euro(p.income)+" de "+basis+", moins "+euro(p.fixed)+" de charges fixes et "+euro(p.variable)+" de dépenses enregistrées)."
-  const openingKr="Pou sa mwa-la, out marge théorique lé de "+euro(p.margin)+" ("+euro(p.income)+" de "+basisKr+", moins "+euro(p.fixed)+" de sarz fixes ek "+euro(p.variable)+" de dépans anrezistré)."
-  const caveat=" Ce n’est pas votre solde bancaire : vérifiez les dépenses manquantes, les charges déjà comptées dans les transactions et les paiements encore à venir."
-  const caveatKr=" Sa lé pa out solde bancaire : vérifie bann dépans i mank, bann sarz déjà compté dann transactions ek sak reste pou payé."
+  const opening="D'après vos chiffres, il vous resterait "+euro(p.margin)+" sur le mois : "+euro(p.income)+" de "+basis+", moins "+euro(p.fixed)+" de charges fixes et "+euro(p.variable)+" de dépenses enregistrées."
+  const openingKr="Dapré out bann chiffres, i resté aou environ "+euro(p.margin)+" pou sa mwa-la : "+euro(p.income)+" de "+basisKr+", moins "+euro(p.fixed)+" de sarz fixes ek "+euro(p.variable)+" de dépans anrezistré."
+  const caveat=" Ce n’est pas votre solde bancaire. Pensez aux paiements encore à venir ou non enregistrés, sans compter deux fois une même facture."
+  const caveatKr=" Sa lé pa out solde bancaire. Pense bann paiements i reste ou la pa enregistré, san compte dé fwa minm facture."
   const left=a.kind==="extra"||a.kind==="reserve"?p.margin-a.amount:p.margin
   const scenario=a.kind==="extra"?" Si vous ajoutez "+euro(a.amount)+" de dépenses, la marge simulée devient "+euro(left)+".":a.kind==="reserve"?" Si vous réservez "+euro(a.amount)+", il reste théoriquement "+euro(left)+" pour les autres dépenses.":""
   const scenarioKr=a.kind==="extra"?" Si ou azout "+euro(a.amount)+" de dépans, la marge simulée i devien "+euro(left)+".":a.kind==="reserve"?" Si ou mèt "+euro(a.amount)+" de koté, i reste théoriquement "+euro(left)+" pou lezot dépans.":""
@@ -67,5 +68,8 @@ export function buildLocalBudgetPlanningAnswer({question="",insights={},language
   if(left<0)return answer(opening+scenario+" Il manque théoriquement "+euro(-left)+". Avant de réduire les dépenses indispensables, vérifiez les charges et revenus, puis regardez les aides ou les paiements à échelonner."+caveat,openingKr+scenarioKr+" I mank théoriquement "+euro(-left)+". Avan baisse bann dépans indispensables, vérifie out sarz ek revenus, puis regarde bann zéd ou possibilités pou étale paieman."+caveatKr)
   const daily=p.daysRemaining>0?" Pour les "+p.daysRemaining+" jours à partir de demain, cela représente au maximum "+rate(left,p.daysRemaining)+" par jour avant les autres dépenses prévues.":" Il ne reste plus de jour après aujourd’hui dans ce mois."
   const dailyKr=p.daysRemaining>0?" Pou bann "+p.daysRemaining+" zour à partir de demin, sa fé o maximum "+rate(left,p.daysRemaining)+" par zour avan lezot dépans prévues.":" Apré zordi nana pi zour dann sa mwa-la."
+  if(a.kind==="daily"&&p.daysRemaining>0){
+    return answer("Pour tenir jusqu'à la fin du mois, vous pourriez prévoir environ "+rate(left,p.daysRemaining)+" par jour sur les "+p.daysRemaining+" jours restants.\n\n"+opening+caveat,"Pou tini ziska la fin du mwa, ou pé prévoir environ "+rate(left,p.daysRemaining)+" par zour su bann "+p.daysRemaining+" zour i reste.\n\n"+openingKr+caveatKr)
+  }
   return answer(opening+scenario+daily+caveat,openingKr+scenarioKr+dailyKr+caveatKr)
 }
