@@ -381,16 +381,16 @@ const ADVISOR_BUDGET_ADVICE_EXCLUSIONS =
 
 const ADVISOR_NO_DATA_ADVICE = {
   transport: {
-    fr: "Voici trois pistes concrètes pour réduire le coût du carburant, même avant d’avoir un historique complet : 1. Regroupez plusieurs déplacements pour éviter les allers-retours. 2. Comparez les prix affichés à la pompe, sans faire un détour qui annulerait l'économie. 3. Pour les trajets réguliers, regardez si covoiturage ou transports en commun sont possibles. Si vous me donnez votre kilométrage habituel et la consommation du véhicule, je pourrai estimer le coût de vos trajets sans inventer de chiffres.",
-    kr: "Minm san dépans anrezistré, ou pé regroupe out trajé, compare bann prix carburant san grand détour, ek regarde covoiturage ou transport en commun. Avec out kilométraz ek consommation loto, nou pourra estime out frais.",
-    alternativeFr: "Voici d'autres pistes pour le carburant : 1. Vérifiez régulièrement la pression des pneus selon les indications du constructeur. 2. Adoptez une conduite souple, sans accélérations brusques. 3. Quand c'est possible, privilégiez un trajet direct et évitez les heures de forte circulation. Ce sont des pistes générales : pour identifier les plus intéressantes dans votre cas, dites-moi quel type de trajet vous faites le plus souvent.",
-    alternativeKr: "Nana d'autres pistes pou carburant : vérifie pression bann pneus, conduit souple sans accélérations brusques, ek évite bann gros bouchons quand possible. Di a moin ki trajé ou fé le plus souvent.",
+    fr: "Pour le carburant, je commencerais par les trajets que vous faites le plus souvent. Un détour de plusieurs kilomètres pour gagner quelques centimes à la pompe n'est pas forcément rentable. Et si vous prenez la voiture tous les jours pour le travail, un covoiturage même une fois par semaine peut faire une différence. Vous roulez plutôt sur de petits trajets ou sur de longues distances ?",
+    kr: "Pou carburant, mi commenceré ek bann trajés ou fé pli souvent. Fé in grand détour pou gagne kèk centimes à la pompe lé pa forcément rentable. Si ou pran loto chaque zour pou travay, covoiturage minm in fwa par semenn pé fé différence. Ou fé plutôt ti trajés ou longues distances ?",
+    alternativeFr: "Il y a aussi la pression des pneus : s'ils sont sous-gonflés, ils se déforment davantage et la voiture doit fournir plus d'effort pour avancer. Vérifiez-les à froid selon les indications du constructeur. Et si vous avez des barres de toit ou un coffre de toit que vous n'utilisez plus, les retirer peut aussi réduire la consommation.",
+    alternativeKr: "Nana osi pression bann pneus : si zot lé sous-gonflés, zot i déforme plis ek loto i fé plis effort pou avance. Vérifie zot à froid selon indications constructeur. Si ou nana barres ou coffre de toit ou servi pi, retire zot pé baisse consommation osi.",
   },
   alimentaire: {
-    fr: "Même sans historique, vous pouvez commencer par trois gestes : 1. Préparez une liste à partir des repas prévus. 2. Comparez les prix au kilo ou à l'unité, pour un même format. 3. Vérifiez ce que vous avez déjà avant de racheter. En enregistrant quelques tickets, nous pourrons ensuite repérer vos produits fréquents et comparer des prix réellement observés.",
-    kr: "Minm san historique, prépare in liste selon out repas, compare prix au kilo pou minm format, ek vérifie sak ou nana déjà. Apré kèk tickets, nou pourra mieux regarde out achats.",
-    alternativeFr: "Autres idées pour les courses : privilégiez les produits de saison lorsqu'ils sont avantageux, comparez les formats familiaux au prix unitaire et congelez les portions que vous ne consommerez pas rapidement. Le format le plus grand n'est pas toujours le plus économique.",
-    alternativeKr: "D'autres idées pou courses : produits de saison si prix lé intéressant, compare prix par unité pou bann grands formats, ek congèle bann portions en trop. Grand format lé pas forcément moins cher.",
+    fr: "Je commencerais par les petits achats qui reviennent toutes les semaines. Des goûters maison, comme un gâteau au yaourt ou des pancakes, peuvent remplacer une partie des biscuits industriels sans passer beaucoup de temps en cuisine. Si vous gagnez 3 € par semaine, cela fait 156 € sur un an. C'est un exemple : le prix des ingrédients et la cuisson comptent aussi.",
+    kr: "Mi commenceré ek bann ti achats i revien chaque semenn. Goûters fé la kaz, gâteau yaourt ou pancakes, pé remplace in partie biscuits industriels san passe beaucoup tan cuisine. Si ou gagne 3 € par semenn, sa fé 156 € su in an. Sé in exemple : pri ingrédients ek cuisson i compte osi.",
+    alternativeFr: "Regardez aussi les produits que vous ne terminez jamais. Un grand pot de sauce ou une grande bouteille de lait peut sembler moins cher au litre, mais si une partie finit à la poubelle, un petit format peut être plus économique. C'est la quantité réellement utilisée qui compte.",
+    alternativeKr: "Gad osi bann produits ou fini pa zamé. Gro pot sauce ou grande bouteille lait pé semble moins cher au litre, mé si in partie i fini poubelle, ti format pé être pli économique. Sé quantité ou servi vraiment ki compte.",
   },
   logement: {
     fr: "Sans historique, commencez par noter votre loyer et les charges réellement payées, puis repérez les frais annexes évitables. Vous pouvez aussi vérifier les aides au logement selon votre situation, sans présumer de votre éligibilité.",
@@ -448,9 +448,14 @@ export function resolveAdvisorBudgetNoDataAdvice({
   )
   if (anchorIndex < 0) return null
 
-  const context = history.slice(anchorIndex)
-    .map(item => normalizeAidTopicText(item?.question || "")).join(" ")
-  const topic = ADVISOR_BUDGET_TOPICS.find(item => item.pattern.test(context))
+  // Keep the most recent explicit topic; never merge older unrelated spending threads.
+  const currentTopic = ADVISOR_BUDGET_TOPICS.find(item => item.pattern.test(text))
+  const anchor = history[anchorIndex]
+  const storedTopic = ADVISOR_BUDGET_TOPICS.find(item => item.category === anchor?.budgetAdviceContext?.category)
+  const topic = storedTopic || history.slice(anchorIndex)
+    .map(item => ADVISOR_BUDGET_TOPICS.find(candidate => candidate.pattern.test(normalizeAidTopicText(item?.question || ""))))
+    .find(Boolean)
+  if (currentTopic && topic && currentTopic.category !== topic.category) return null
   if (!topic) return null
   const priorAdvice = history.slice(0, anchorIndex + 1)
     .some(item => item?.source === "local_budget_advice")
@@ -458,7 +463,14 @@ export function resolveAdvisorBudgetNoDataAdvice({
   const alternative = priorAdvice || explicitAlternative
   const answers = ADVISOR_NO_DATA_ADVICE[topic.category] || ADVISOR_GENERIC_NO_DATA_ADVICE
   const kr = ["kreol", "kr", "cr"].includes(language)
+  const stage = alternative ? "alternative" : "initial"
+  // The old two-answer fallback must not cycle forever. Leave further questions
+  // to the normal advisor, which can use the actual conversation context.
+  const alreadyDelivered = anchor?.budgetAdviceContext?.category === topic.category &&
+    anchor.budgetAdviceContext.stage === stage
+  if (alreadyDelivered) return null
   return {
+    budgetAdviceContext: { category: topic.category, stage },
     answer: alternative
       ? (kr ? answers.alternativeKr : answers.alternativeFr)
       : (kr ? answers.kr : answers.fr),
