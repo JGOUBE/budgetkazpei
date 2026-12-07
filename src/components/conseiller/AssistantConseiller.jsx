@@ -835,6 +835,7 @@ export default function AssistantConseiller({
           mode: localBudgetFollowUp.mode,
           intent: localBudgetFollowUp.intent,
           source: localBudgetFollowUp.source,
+          ...(localBudgetFollowUp.budgetAdviceContext ? { budgetAdviceContext: localBudgetFollowUp.budgetAdviceContext } : {}),
           createdAt: new Date().toISOString(),
         },
         ...prev,
