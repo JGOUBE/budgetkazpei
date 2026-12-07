@@ -464,11 +464,15 @@ export function resolveAdvisorBudgetNoDataAdvice({
   const answers = ADVISOR_NO_DATA_ADVICE[topic.category] || ADVISOR_GENERIC_NO_DATA_ADVICE
   const kr = ["kreol", "kr", "cr"].includes(language)
   const stage = alternative ? "alternative" : "initial"
-  // The old two-answer fallback must not cycle forever. Leave further questions
-  // to the normal advisor, which can use the actual conversation context.
+  // No looping through the same two generic scripts, even if the server has a legacy fallback.
   const alreadyDelivered = anchor?.budgetAdviceContext?.category === topic.category &&
-    anchor.budgetAdviceContext.stage === stage
-  if (alreadyDelivered) return null
+    ["alternative","exhausted"].includes(anchor.budgetAdviceContext.stage)
+  if (alreadyDelivered) return {
+    answer: kr ? "Mi nana pa in lot piste assez adaptée san koné un peu plis out situation. Kosa i coûte aou le plis dann sa dépans-la ?" : "Pour aller plus loin sans te redonner les mêmes conseils, il faudrait savoir ce qui te coûte le plus dans cette dépense.",
+    budgetAdviceContext: { category: topic.category, stage: "exhausted" },
+    source: "local_budget_advice", mode: "budget_depenses", intent: "budget_followup",
+    actions: [], language: kr ? "kreol" : "fr",
+  }
   return {
     budgetAdviceContext: { category: topic.category, stage },
     answer: alternative
