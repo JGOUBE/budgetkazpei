@@ -224,7 +224,7 @@ const localSolutions = resolveAdvisorBudgetNoDataAdvice({
 })
 assert.equal(localSolutions?.source, "local_budget_advice")
 assert.match(localSolutions?.answer || "", /carburant/i)
-assert.match(localSolutions?.answer || "", /regroupez plusieurs déplacements/i)
+assert.match(localSolutions?.answer || "", /covoiturage/i)
 assert.doesNotMatch(localSolutions?.answer || "", /je peux surtout vous aider/i)
 const serverSolutions = getLocalAdvisorBudgetNoDataAdvice(
   requestSolutions, missingFuelHistory, "fr",
@@ -305,6 +305,22 @@ assert.match(resolveAdvisorBudgetNoDataAdvice({
 assert.match(getLocalAdvisorBudgetNoDataAdvice(
   "Propose moi autre chose", firstAdviceHistory,
 ) || "", /pression des pneus/i)
+
+// The new local conversation state keeps suggestions from repeating indefinitely.
+const trackedInitial={question:requestSolutions,...localSolutions}
+const trackedAlternative=resolveAdvisorBudgetNoDataAdvice({question:"Autre chose ?",recentHistory:[trackedInitial,...missingFuelHistory]})
+assert.equal(trackedAlternative?.budgetAdviceContext?.stage,"alternative")
+assert.match(trackedAlternative.answer,/pression des pneus/i)
+const trackedEnd=resolveAdvisorBudgetNoDataAdvice({question:"Autre chose ?",recentHistory:[{question:"Autre chose ?",...trackedAlternative},trackedInitial,...missingFuelHistory]})
+assert.equal(trackedEnd?.budgetAdviceContext?.stage,"exhausted")
+assert.doesNotMatch(trackedEnd.answer,/pression des pneus|covoiturage/i)
+assert.equal(trackedEnd.actions.length,0)
+assert.equal(resolveAdvisorBudgetNoDataAdvice({question:"Des conseils pour économiser sur mes courses ?",recentHistory:missingFuelHistory}),null)
+const newFoodThread=[{question:"Mes courses coûtent cher",answer:"Souhaitez-vous faire le point ?",source:"local_budget_observation"},...costObservation]
+const foodAdvice=resolveAdvisorBudgetNoDataAdvice({question:"Des conseils ?",recentHistory:newFoodThread})
+assert.equal(foodAdvice?.budgetAdviceContext?.category,"alimentaire")
+assert.match(foodAdvice.answer,/goûters maison/)
+assert.doesNotMatch(foodAdvice.answer,/carburant/i)
 
 // Don't hijack an unrelated request after a money discussion.
 for (const question of [
