@@ -223,7 +223,7 @@ export const REUNION_TRANSPORT_AREAS=[
 const communeKey=s=>norm(s).replace(/^(?:l |la |le |les )/,"")
 // The organizing authority is not necessarily the company issuing the bill.
 function waterAreaAnswer(q,language,now){
- if(!/\b(?:eau potable|distribution d eau|service d eau|gestion de l eau|gere l eau|autorite de l eau)\b/.test(q)||/\b(?:prix|tarif|facture|fuite|coupure|qualite|potabilite|boire|contamine|aujourd hui|demain|telephone|adresse)\b/.test(q))return null
+ if(!/\b(?:eau potable|distribution d eau|service d eau|gestion de l eau|gere l eau|autorite de l eau)\b/.test(q)||!/\b(?:qui|quel|quelle|ki|kosa)\b/.test(q)||/\b(?:prix|tarifs?|factures?|combien|coute|fuite|coupure|qualite|potabilite|boire|contamine|aujourd hui|demain|telephone|adresse)\b/.test(q))return null
  const locations=REUNION_TRANSPORT_AREAS.flatMap(area=>area.communes.filter(name=>new RegExp("\\b"+communeKey(name)+"\\b").test(q)).map(name=>({area,name})))
  if(locations.length!==1)return null
  const {area,name}=locations[0],kr=["kr","kreol","cr"].includes(language)
