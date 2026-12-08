@@ -34,6 +34,28 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual(start.day, 28)
         self.assertEqual(end.month, 8)
 
+    def test_compact_catalogue_period(self):
+        start, end = parse_french_date_range("DU MARDI 1er AU DIMANCHE 13 DÉCEMBRE 2026")
+        self.assertEqual(start.isoformat(), "2026-12-01T00:00:00")
+        self.assertEqual(end.isoformat(), "2026-12-13T00:00:00")
+
+    def test_catalogue_period_crosses_new_year(self):
+        for value in ("Du 7 décembre au 1er janvier 2027",
+                      "Du 7 décembre 2026 au 1er janvier",
+                      "Du 7 décembre 2026 au 1er janvier 2027"):
+            with self.subTest(value=value):
+                start, end = parse_french_date_range(value)
+                self.assertEqual(start.isoformat(), "2026-12-07T00:00:00")
+                self.assertEqual(end.isoformat(), "2027-01-01T00:00:00")
+
+    def test_invalid_or_unverified_catalogue_period(self):
+        for value in ("Du 31 février au 13 mars 2026",
+                      "Du 7 décembre 2027 au 1er janvier 2027",
+                      "Du 13 au 1 décembre 2026",
+                      "Du 1 au 13 décembre", "Offres de Noël"):
+            with self.subTest(value=value):
+                self.assertEqual(parse_french_date_range(value), (None, None))
+
     def test_normalize_url_resolves_and_removes_tracking(self):
         normalized = normalize_url(
             "/catalogues/123?utm_source=fb&cache=123&id=real&fbclid=nope#section",
