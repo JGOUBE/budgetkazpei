@@ -13,6 +13,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Politique BudgetKazPei : aucune collecte ne doit engendrer de frais.
+# Cloud Build, Cloud Run, Artifact Registry et Scheduler peuvent etre factures.
+# Un dry-run applicatif ne rend pas les ressources cloud gratuites.
+throw "Deploiement cloud suspendu : garantie de cout nul non verifiee. Utiliser une collecte locale sans service payant."
+
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
 
