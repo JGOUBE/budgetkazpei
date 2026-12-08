@@ -253,9 +253,21 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   ["Comment fonctionne Agir Plus ?","edf-energy-offers",/partenaires/],
   ["Quels frais de douane sur un colis venant de métropole ?","online-orders",/octroi de mer/],
   ["Pourquoi l'alimentation est plus chère à La Réunion qu'en métropole ?","cost-of-living",/2022/],
-  ["Comment préparer mon kit cyclone ?","cyclone-preparation",/novembre à avril/]
+  ["Comment préparer mon kit cyclone ?","cyclone-preparation",/novembre à avril/],
+  ["Comment comparer les frais bancaires à La Réunion ?","bank-fees-reunion",/IEDOM/],
+  ["Comment comparer la couverture mobile à La Réunion ?","mobile-coverage-reunion",/Arcep/],
+  ["Quelle assurance contre les cyclones ?","cyclone-insurance",/responsabilité civile/],
+  ["Comment fonctionne la continuité territoriale ?","regional-travel-aid",/LADOM/],
+  ["Quelles aides municipales du CCAS de Saint-Leu ?","ccas-saint-leu",/CCAS/],
+  ["Où trouver l'annuaire des CCAS de La Réunion ?","ccas-directory",/Service Public/],
+  ["Quels fruits sont de saison à La Réunion ?","produce-season",/letchis/],
+  ["Où consulter les mercuriales de la DAAF à La Réunion ?","produce-price-monitoring",/DAAF/],
+  ["Où trouver les réparateurs à La Réunion ?","repair-reuse-reunion",/ADEME/],
+  ["Quelles sorties gratuites à La Réunion ?","outdoor-leisure",/ONF/],
+  ["Comment varie le climat dans les Hauts à La Réunion ?","climate-energy-reunion",/altitude/]
  ]
- assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,9)
+ assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,20)
+ assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,20)
  for(const [question,id,marker] of rows){
    for(const language of ["fr","kreol"]){
     const result=ask({question,language,now})
@@ -286,7 +298,12 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   "Combien coûte mon abonnement EDF avec 6 kVA ?",
   "Comment fonctionne le BQP et aussi quelles aides CAF ?",
   "Un cyclone arrive demain, que faire ?",
-  "Quel est le prix de ma lessive ?"
+  "Quel est le prix de ma lessive ?",
+  "Suis-je éligible à la continuité territoriale ?",
+  "Quelle sortie gratuite à La Réunion demain ?",
+  "Quel montant du bonus réparation à La Réunion ?",
+  "Quel est le prix actuel des fruits à La Réunion ?",
+  "Quelle est la meilleure couverture mobile chez moi à La Réunion ?"
  ])assert.equal(ask({question,now}),null,question)
- console.log("OK: 9 verified local topics, 24 communes, bilingual routing, source expiration and complex question exclusions.")
+ console.log("OK: 20 verified local topics, 24 communes, bilingual routing, source expiration and complex question exclusions.")
 }
