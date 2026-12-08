@@ -438,6 +438,26 @@ export default function AssistantConseiller({
   const [quickQuestionSelected, setQuickQuestionSelected] = useState(false)
   const [showTopicPicker, setShowTopicPicker] = useState(false)
   const [loadingAssistant, setLoadingAssistant] = useState(false)
+  const [restriction, setRestriction] = useState(null)
+  const restrictionCheckPending = useRef(false)
+  const restricted = restriction?.userId === user?.id && restriction?.restricted === true
+  async function refreshAdvisorRestriction() {
+    if (!user?.id || !access?.canUseAdvisor) return false
+    const id = user.id
+    try {
+      const { data, error } = await supabase.rpc("advisor_my_restriction")
+      if (error || typeof data?.restricted !== "boolean") return null
+      setRestriction({ userId: id, restricted: data.restricted })
+      return data.restricted
+    } catch (_) { return null }
+  }
+  useEffect(() => {
+    if (!user?.id || !access?.canUseAdvisor) return
+    refreshAdvisorRestriction()
+    const refresh = () => { refreshAdvisorRestriction() }
+    window.addEventListener("focus", refresh)
+    return () => window.removeEventListener("focus", refresh)
+  }, [user?.id, access?.canUseAdvisor])
   const [showCredit, setShowCredit] = useState(false)
   const [creditPreset, setCreditPreset] = useState(null)
   const toolThreadRef = useRef(null)
@@ -720,7 +740,16 @@ export default function AssistantConseiller({
 
   async function handleAnalyze(messageOverride = null) {
     const sentQuestion = String(messageOverride?.question ?? question).trim()
-    if (!sentQuestion) return
+    if (!sentQuestion || !access?.canUseAdvisor || loadingAssistant || restrictionCheckPending.current) return
+    restrictionCheckPending.current = true
+    let restrictionResult
+    try { restrictionResult = await refreshAdvisorRestriction() }
+    finally { restrictionCheckPending.current = false }
+    if (restrictionResult === true) return
+    if (restrictionResult === null) {
+      setErrorMessage(isKreol ? "Le Konseye lé indisponib pou le moment." : "Le Conseiller est momentanément indisponible. Réessayez plus tard.")
+      return
+    }
 
     const requestedMode = messageOverride?.mode || assistantMode || "general"
     const requestedQuickPreset = Boolean(
@@ -991,6 +1020,12 @@ export default function AssistantConseiller({
 
     setLoadingAssistant(false)
 
+    if (result?.restricted === true || result?.source === "local_advisor_restriction") {
+      setRestriction({ userId: user?.id, restricted: true })
+      setPendingMessage(null)
+      return
+    }
+
     if (!result?.success) {
       setPendingMessage(null)
       setFailedMessage({
@@ -1093,6 +1128,19 @@ export default function AssistantConseiller({
   }
 
   const chronologicalHistory = [...history].reverse()
+
+  if (restricted && access?.canUseAdvisor) {
+    return (
+      <section id="budgetkazpei-assistant-zone" className="bkp-advisor-chat" style={{padding:20}}>
+        <h2>{isKreol ? "Aksè au Konseye suspendu" : "Accès au conseiller temporairement restreint"}</h2>
+        <p>{isKreol ? "Nou la détecté in itilizasyon inhabituel. Si ou pense sé in erreur, kontakte nout lekip. Out bann zot fonctionnalités i reste disponibles." : "Une utilisation inhabituelle du conseiller a été détectée. Si vous pensez qu'il s'agit d'une erreur, contactez notre équipe. Les autres fonctionnalités de votre abonnement restent accessibles."}</p>
+        <a href="mailto:bonjour@budgetkazpei.re" style={{color:"inherit",overflowWrap:"anywhere"}}>bonjour@budgetkazpei.re</a>
+        <div style={{marginTop:16}}>
+          <button type="button" onClick={()=>refreshAdvisorRestriction()}>{isKreol ? "Vérifie mon aksè" : "Vérifier mon accès"}</button>
+        </div>
+      </section>
+    )
+  }
 
   if (modes) {
     return (
