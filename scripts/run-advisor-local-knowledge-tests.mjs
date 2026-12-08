@@ -385,3 +385,87 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  ])assert.equal(ask({question,now}),null,question)
  console.log("OK: 58 verified local topics, 24 communes for transport, water and waste, bilingual routing, source expiration and complex question exclusions.")
 }
+
+
+// REUNION_PROFILE_CROSSING_V1
+{
+ const {selectReunionQuestionReferences:refs,selectReunionProfileOpportunity:tip}=await import("../src/services/ai/reunionVerifiedKnowledge.js")
+ const now=new Date("2026-12-08T12:00:00Z")
+ const base={question:"Comment optimiser mon budget ?",answer:"Voici une analyse de vos dépenses.",now}
+ const cases=[
+  [{situation_professionnelle:"demandeur_emploi"},"employment-mobility",/20 km/],
+  [{situation_professionnelle:"etudiant"},"student-aids-reunion",/première installation/],
+  [{situation_familiale:"parent_isole",nombre_enfants:2},"cmg-childcare",/CMG/],
+  [{commune:"Saint-Leu",nombre_enfants:1},"saint-leu-canteen",/cantine/],
+  [{logement:"proprietaire"},"edf-energy-offers",/Agir Plus/]
+ ]
+ for(const [profile,id,marker] of cases){
+  for(const language of ["fr","kreol"]){
+   const result=tip({...base,profile,language})
+   assert.equal(result?.id,"reunion-profile:"+id,id)
+   assert.match(result.body,marker)
+   assert.match(result.body,/https:\/\//)
+  }
+  assert.equal(tip({...base,profile,now:new Date("2028-01-01")}),null)
+  assert.equal(tip({...base,profile,history:[{},{},{discoveryId:"reunion-profile:"+id}]}),null)
+  assert.equal(tip({...base,profile,history:[{contextualDiscovery:{id:"old"}}]}),null)
+ }
+ for(const profile of [{},{nombre_enfants:null,situation_familiale:"parent_isole"},{nombre_enfants:0,situation_familiale:"parent_isole"},{commune:"Saint-Paul",nombre_enfants:2},{logement:"locataire"}])assert.equal(tip({...base,profile}),null)
+ const charge=(nom,montant,frequency="monthly",extra={})=>({id:nom,nom,montant,frequency,...extra})
+ const chargeCases=[
+  ["Mutuelle",80,"css-reunion",960],
+  ["EDF",95,"edf-options",1140],
+  ["Forfait mobile",15,"mobile-local-plans",180],
+  ["Box internet",40,"fixed-internet",480],
+  ["Frais bancaires",10,"bank-fees-reunion",120]
+ ]
+ for(const [label,amount,id,annual] of chargeCases){
+  const insights={dataAvailability:{recurringCharges:true},recurringCharges:[charge(label,amount)]}
+  for(const language of ["fr","kreol"]){
+   const result=tip({...base,profile:{situation_professionnelle:"demandeur_emploi"},insights,language})
+   assert.equal(result?.id,"reunion-profile:"+id)
+   assert.ok(result.body.replace(/\s/g,"").includes(String(annual)+",00€"),label)
+   assert.match(result.body,/https:\/\//)
+  }
+  assert.equal(tip({...base,insights:{...insights,dataAvailability:{recurringCharges:false}}}),null)
+  assert.equal(tip({...base,insights:{...insights,recurringCharges:[charge(label,amount,"unknown")]}}),null)
+  assert.equal(tip({...base,insights:{...insights,recurringCharges:[charge(label,amount,"monthly",{active:false})]}}),null)
+ }
+ const profile={situation_professionnelle:"demandeur_emploi"}
+ for(const question of ["Quelle est la météo ?","Comment optimiser mon budget courses ?","Comment optimiser mon budget sans changer mes habitudes ?","Comment optimiser mon budget ? Et combien coûte la formation ?","Comment optimiser mon budget de 100 euros ?"]){
+  assert.equal(tip({...base,profile,question}),null,question)
+ }
+ assert.equal(tip({...base,profile,answer:"Pensez à l'aide à la mobilité de France Travail."}),null)
+ assert.equal(tip({...base,profile,history:[{answer:"Il existe une aide au déplacement."}]}),null)
+ assert.equal(tip({...base,profile,unavailable:true}),null)
+ assert.equal(tip({...base,profile,mode:"generer_courrier"}),null)
+ assert.equal(tip({...base,profile:{commune:"Saint-Leu",nombre_enfants:2},question:"Comment optimiser mon budget à Saint-Paul ?"}),null)
+ const direct=[
+  ["Je paie 95 euros d'électricité, puis-je changer mes heures creuses ?","EDF Réunion"],
+  ["Je paye 80 euros de mutuelle, quelles aides selon mes revenus ?","Assurance Maladie"],
+  ["Je vais à un entretien d'embauche, je dois faire 25 km.","France Travail"],
+  ["Je veux une box internet à 25 euros, que comparer ?","Arcep"],
+  ["J'ai des frais de douane sur mon colis de 100 euros.","Douane"]
+ ]
+ for(const [question,label] of direct){
+  const list=refs({question,now})
+  assert.ok(list.some(x=>x.nom.includes(label)),question)
+  for(const x of list){
+   assert.match(x.description,/2026-12-08/)
+   assert.ok(x.description.length<=280)
+   assert.ok(x.lien_officiel.startsWith("https://"))
+   assert.equal(x.confidence,"repere_documentaire_a_confirmer")
+  }
+  assert.equal(refs({question,now:new Date("2028-01-01")}).length,0)
+ }
+ assert.equal(refs({question:"Quelle est la météo ?",now}).length,0)
+ assert.equal(refs({question:"Imagine des frais bancaires fictifs",now}).length,0)
+ assert.equal(refs({question:"EDF et mutuelle et box internet et frais bancaires",now}).length,3)
+ const request=buildAdvisorRequestBody({originalQuestion:direct[0][0],assistantMode:"budget_depenses",referenceDate:now})
+ assert.ok(request.reunionOrientation.some(x=>x.nom.includes("EDF Réunion")))
+ assert.ok(request.reunionOrientation.length<=4)
+ const front=await readFile(new URL("../src/components/conseiller/AssistantConseiller.jsx",import.meta.url),"utf8")
+ assert.match(front,/selectReunionProfileOpportunity\(\{\.\.\.params,profile:currentProfile\}\)/)
+ assert.match(front,/formatAdvisorAnswer\(item.contextualDiscovery.body\)/)
+ console.log("OK: local knowledge + real profile/charges, bounded AI references, bilingual opportunities, stale and duplicate exclusions.")
+}
