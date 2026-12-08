@@ -189,11 +189,11 @@ function buildGroceryAnswer(question, insights) {
     const target = context.budgetTargets?.find(row => row.category === "alimentaire")
     const targetRemaining = target ? Math.max(0, target.amount - grocery.currentSpend) : null
     const factsFr = [
-      context.currentAvailableMargin !== null ? `ta marge actuelle est de ${formatMontant(context.currentAvailableMargin)}` : "",
+      context.currentAvailableMargin !== null ? `ta marge théorique est de ${formatMontant(context.currentAvailableMargin)}` : "",
       targetRemaining !== null ? `il reste ${formatMontant(targetRemaining)} sur ton objectif courses mensuel` : "",
     ].filter(Boolean).join(" et ")
     const factsKr = [
-      context.currentAvailableMargin !== null ? `out marge actuelle lé ${formatMontant(context.currentAvailableMargin)}` : "",
+      context.currentAvailableMargin !== null ? `out marge théorique lé ${formatMontant(context.currentAvailableMargin)}` : "",
       targetRemaining !== null ? `i reste ${formatMontant(targetRemaining)} su out objectif courses du mwa` : "",
     ].filter(Boolean).join(" ek ")
     return response({
@@ -315,11 +315,12 @@ function buildFixedAnswer(insights, subscriptionsOnly = false) {
     return missingResponse(subscriptionsOnly ? ASSISTANT_INTENTS.BUDGET_SUBSCRIPTIONS : ASSISTANT_INTENTS.BUDGET_FIXED_EXPENSES, insights, "fixed")
   }
   const top = context.recurringCharges?.[0]
-  const topFr = top ? ` La charge la plus élevée enregistrée est « ${top.label} » à ${formatMontant(top.amount)} par mois.` : ""
-  const topKr = top ? ` Sarz le plus haut anrezistré lé « ${top.label} » à ${formatMontant(top.amount)} par mwa.` : ""
+  const topMonthly = top?.monthlyAmount ?? (top?.frequency==="monthly"?top.amount:null)
+  const topFr = top && Number.isFinite(topMonthly) ? ` La charge la plus élevée en équivalent mensuel est « ${top.label} » : ${formatMontant(topMonthly)} par mois.` : ""
+  const topKr = top && Number.isFinite(topMonthly) ? ` Sarz le plus haut en équivalent mensuel lé « ${top.label} » : ${formatMontant(topMonthly)} par mwa.` : ""
   return response({
-    fr: `Tes charges fixes enregistrées représentent ${formatMontant(context.expenses.fixed)} par mois.${topFr}`,
-    kr: `Out sarz fix anrezistré i représente ${formatMontant(context.expenses.fixed)} par mwa.${topKr}`,
+    fr: `Tes charges fixes enregistrées représentent ${formatMontant(context.expenses.fixed)} par mois en moyenne.${topFr}`,
+    kr: `Out sarz fix anrezistré i représente ${formatMontant(context.expenses.fixed)} par mwa en moyenne.${topKr}`,
     intent: subscriptionsOnly ? ASSISTANT_INTENTS.BUDGET_SUBSCRIPTIONS : ASSISTANT_INTENTS.BUDGET_FIXED_EXPENSES,
     insights,
     actions: [action("abonnements", "Voir mes charges fixes", "War mon sarz fix")],
@@ -330,6 +331,20 @@ function buildRemainingAnswer(question, insights) {
   const context = contextOf(insights)
   if (!context.income?.available) return missingResponse(ASSISTANT_INTENTS.BUDGET_REMAINING, insights, "income")
   if (context.expenses?.fixed === null || context.expenses?.fixed === undefined) return missingResponse(ASSISTANT_INTENTS.BUDGET_REMAINING, insights, "fixed")
+  // A declared monthly income is a planning input, not cash received.
+  if(context.income.basis==="declared"){
+    const amount=formatMontant(context.income.declaredMonthly)
+    const fr=Number.isFinite(context.currentAvailableMargin)?" En utilisant ce revenu prévu, les charges et dépenses enregistrées donnent une marge théorique de "+formatMontant(context.currentAvailableMargin)+".":""
+    const kr=Number.isFinite(context.currentAvailableMargin)?" Ek sa revenu prévu-la, sarz ek dépans anrezistré i donne in marge théorique de "+formatMontant(context.currentAvailableMargin)+".":""
+    return response({
+      fr:"Ton profil indique "+amount+" de revenus mensuels prévus, mais je ne vois pas de revenu positif enregistré pour cette période."+fr+" Ce n’est pas l’argent dont tu disposes réellement. Quel montant te reste-t-il aujourd’hui, après les paiements indispensables encore à venir ?",
+      kr:"Out profil i indique "+amount+" revenus mensuels prévus, mé mi vois pa revenu positif anrezistré pou sa période-la."+kr+" Sa lé pa larzan ou nana vraiment. Kombyin i reste aou zordi, apré bann paiements indispensables i reste ?",
+      intent:ASSISTANT_INTENTS.BUDGET_REMAINING,insights,actions:[action("solde","Voir le détail du solde","War détail solde")]
+    })
+  }
+  if(context.period?.type && context.period.type!=="current_month_to_date"){
+    return response({fr:"Pour cette période passée ou personnalisée, je peux faire le bilan des transactions enregistrées, mais pas déduire ton reste à vivre actuel à partir des charges fixes d’aujourd’hui.",kr:"Pou sa période-la, mi pé fé bilan bann tranzaksion anrezistré, mé mi pé pa déduire larzan i reste aou zordi ek sarz fixes zordi.",intent:ASSISTANT_INTENTS.BUDGET_REMAINING,insights,actions:[action("depenses","Voir mes dépenses","War mon bann dépans")]})
+  }
   const why = hasAny(normalizeForAssistantMatch(question), ["pourquoi", "pou kosa", "si peu", "ti gin"])
 
   if (
