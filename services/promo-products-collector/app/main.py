@@ -662,6 +662,8 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     args = build_argument_parser().parse_args()
+    if args.benchmark_vision:
+        raise SystemExit("Vision API interdite : collecte sans frais uniquement.")
     parsed_page_numbers = _parse_page_numbers_arg(args.page_numbers)
     settings = Settings.from_env().with_overrides(
         dry_run=False if args.write_metadata else None,
