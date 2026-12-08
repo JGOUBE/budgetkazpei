@@ -540,6 +540,19 @@ const CONTEXT_RULES=[
  ["appliance-takeback",["ancien frigo","ancien appareil","reprise electromenager"],"Lors d'un achat neuf équivalent, reprise sans frais de l'ancien équipement, y compris à distance ; demander dès la commande."]
 ]
 const includesTerm=(q,term)=>(" "+q+" ").includes(" "+norm(term)+" ")
+// Keep the literal spelling used in the question: the existing server filter
+// removes accents but does not normalize punctuation or short acronyms.
+function serverMatchedTerm(question,term){
+ const raw=String(question||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+ const pattern="\\b"+norm(term).split(" ").join("[^a-z0-9]+")+"\\b"
+ const hit=new RegExp(pattern).exec(raw)
+ if(!hit)return ""
+ if(hit[0].length>=5)return hit[0].slice(0,70)
+ const before=raw.slice(0,hit.index).match(/\b[a-z0-9]{2,24}[^a-z0-9]+$/)?.[0]||""
+ const after=raw.slice(hit.index+hit[0].length).match(/^[^a-z0-9]+[a-z0-9]{2,24}\b/)?.[0]||""
+ const extended=(before+hit[0]).length>=5?before+hit[0]:hit[0]+after
+ return extended.length>=5&&extended.length<=70?extended:""
+}
 const isFreshRow=(row,now)=>{const age=(now.getTime()-Date.parse(row.checkedAt+"T00:00:00Z"))/DAY;return Number.isFinite(age)&&age>=-1&&age<=row.reviewDays}
 const rowById=id=>REUNION_VERIFIED_KNOWLEDGE.find(x=>x.id===id)
 export function selectReunionQuestionReferences({question="",mode="general",now=new Date()}={}){
@@ -550,7 +563,9 @@ export function selectReunionQuestionReferences({question="",mode="general",now=
   const row=rowById(id)
   const term=terms.filter(t=>includesTerm(q,t)).sort((a,b)=>b.length-a.length)[0]
   if(!row||!term||!isFreshRow(row,now))return []
-  return [{nom:row.label,organisme:row.label.split(" – ")[0],commune:"La Réunion",category:term,description:description+" Repère vérifié le "+row.checkedAt+".",lien_officiel:row.source,confidence:"repere_documentaire_a_confirmer",score:term.length}]
+  const serverTerm=serverMatchedTerm(question,term)
+  if(!serverTerm)return []
+  return [{nom:row.label,organisme:row.label.split(" – ")[0],commune:"La Réunion",category:serverTerm,description:description+" Repère vérifié le "+row.checkedAt+".",lien_officiel:row.source,confidence:"repere_documentaire_a_confirmer",score:term.length}]
  }).sort((a,b)=>b.score-a.score).slice(0,3).map(({score,...rest})=>rest)
 }
 const AUDIT=/^(?:comment (?:puis je |peux tu |faire pour )?(?:economiser|reduire mes depenses|optimiser mon budget|payer moins)|(?:analyse|optimise|optimiser|ameliore) (?:mon budget|mes charges fixes|mes depenses)|(?:quelles|quels) (?:economies|aides|pistes|conseils) (?:possibles|pour moi|pour mon foyer|selon mon profil)|(?:ou|comment) (?:mi pe |mi peut |mi peux )?(?:ekonomiz|economiz|gagne larzan))(?:\s|$)/
@@ -565,6 +580,8 @@ export function selectReunionProfileOpportunity({question="",answer="",profile={
  const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
  if(unavailable||!["general","budget_depenses"].includes(mode)||!q||!a||!AUDIT.test(q)||!FOCUS.test(q)||RESTRICT.test(q)||SPECIFIC.test(q)||/\d/.test(q)||(String(question).match(/\?/g)||[]).length>1)return null
  if(/\b(?:aucune donnee|pas assez d informations|indisponible|je ne peux pas|hors sujet|mi pe pa)\b/.test(a))return null
+ // Avoid overriding a newly stated personal situation with a saved profile.
+ if(/\b(?:je suis|j ai|je viens de|je ne suis|j habite|je demenage|mi le|mi reste|mi nana)\b/.test(q))return null
  const recent=Array.isArray(history)?history:[]
  if(recent.slice(0,2).some(x=>x?.contextualDiscovery))return null
  const seen=new Set(recent.flatMap(x=>[x?.discoveryId,x?.contextualDiscovery?.id]).filter(Boolean))
