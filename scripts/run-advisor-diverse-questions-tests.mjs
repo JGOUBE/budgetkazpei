@@ -929,7 +929,7 @@ assert.doesNotMatch(advisorEdgeSource,/recordedPurchaseEvidence\(recordedPurchas
 
 // ROUTING_AND_SAVED_LIST_SHARE_V3
 {
- assert.match(frontend,/const groceryKnowHow = !purchaseConstraintFollowUp && !multipleQuestions && !isPersonalPurchaseAnalysisQuestion\(sentQuestion\) \? buildGroceryKnowHow/)
+ assert.match(frontend,/const groceryKnowHow = !purchaseConstraintFollowUp && !needsContextualReasoning && !multipleQuestions && !isPersonalPurchaseAnalysisQuestion\(sentQuestion\) \? buildGroceryKnowHow/)
  const shoppingPage=await readFile(new URL("../src/pages/ShoppingListPage.jsx",import.meta.url),"utf8")
  assert.match(shoppingPage,/currentListTitle = editingSnapshot\?\.title \|\| snapshotTitle\(txt\)/)
  assert.match(shoppingPage,/await navigator\.share\(\{ title: currentListTitle, text: shareText \}\)\s*if \(!editingSnapshot\) \{\s*await saveSnapshot\("native_share"\)/)
