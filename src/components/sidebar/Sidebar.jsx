@@ -18,6 +18,7 @@ const NAV_ITEMS = [
 ]
 
 const ADMIN_ITEMS = [
+  { id: "advisorRestrictionsAdmin", icon: BkIcons.user, label: "Protection du conseiller" },
   {
     id: "goodDealsAdminReview",
     icon: BkIcons.deals,
