@@ -201,7 +201,17 @@ export function buildBudgetAdvisorContext(insights = {}) {
   const remainingAfterFixedExpenses = usesCurrentMonthlyBudget && incomeTotal !== null && fixedExpenses !== null
     ? rounded(incomeTotal - fixedExpenses)
     : null
-  const currentAvailableMargin = remainingAfterFixedExpenses !== null && variableExpenses !== null
+  // A recurring payment may also have been entered as a transaction.
+  // Flag exact matches instead of automatically subtracting or deleting one.
+  const comparableLabel=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
+  const possibleDuplicateCharge = transactionDataAvailable && usesCurrentMonthlyBudget && recurringCharges.some(charge=>{
+    const label=comparableLabel(charge.label)
+    return label.length>=3&&safeArray(insights.currentTransactions).some(t=>{
+      const amount=expenseAmount(t)
+      return amount!==null&&Math.abs(amount-charge.amount)<0.011&&comparableLabel(t.label||t.nom)===label
+    })
+  })
+  const currentAvailableMargin = !possibleDuplicateCharge && remainingAfterFixedExpenses !== null && variableExpenses !== null
     ? rounded(remainingAfterFixedExpenses - variableExpenses)
     : null
   const categoryRows = buildCategoryRows(current, previous)
@@ -248,10 +258,11 @@ export function buildBudgetAdvisorContext(insights = {}) {
     },
     income: { total: incomeTotal, details: incomeDetails(inputs), available: incomeTotal !== null, basis: transactionIncome!==null?"recorded":usesCurrentMonthlyBudget&&profileIncome!==null?"declared":"unknown", recorded: transactionIncome, declaredMonthly: profileIncome },
     expenses: {
-      total: usesCurrentMonthlyBudget && fixedExpenses !== null && variableExpenses !== null ? rounded(fixedExpenses + variableExpenses) : null,
+      total: usesCurrentMonthlyBudget && !possibleDuplicateCharge && fixedExpenses !== null && variableExpenses !== null ? rounded(fixedExpenses + variableExpenses) : null,
       fixed: fixedExpenses,
       variable: variableExpenses,
       fixedPeriodBasis: fixedExpenses === null ? null : "monthly_equivalent_of_recurring_charges",
+      possibleDuplicateCharge,
     },
     remainingAfterFixedExpenses,
     currentAvailableMargin,
