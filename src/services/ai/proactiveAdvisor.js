@@ -165,3 +165,25 @@ export function buildExplicitBudgetNotice(evidence=[],language="fr",now=new Date
     action:kr?"Vérifie sak ou la dépans, ek garde dabor larzan pou bann besoins essentiels.":"Vérifiez les achats de ce poste, puis préservez en priorité les dépenses essentielles. Un objectif dépassé n’est pas forcément un budget global déficitaire.",
     destination:"depenses"}
 }
+
+// Profile fields are optional. A confirmed zero is a value, not missing data.
+// Never infer that a missing income means the household has no income.
+export function buildProfileCompletionNotice(profile,userId,language="fr"){
+  if(!profile||!userId||profile.id!==userId)return null
+  const kr=["kr","cr","kreol"].includes(language)
+  const absent=v=>v===null||v===undefined||String(v).trim()===""
+  const validNumber=(v,min)=>!absent(v)&&Number.isFinite(Number(v))&&Number(v)>=min
+  const fields=[]
+  if(!validNumber(profile.revenus_foyer,0))fields.push(["revenus_foyer","revenus mensuels du foyer","revenus du foyer chaque mwa"])
+  if(absent(profile.commune))fields.push(["commune","commune","commune"])
+  if(absent(profile.logement))fields.push(["logement","situation de logement","situation kaz"])
+  if(absent(profile.situation_familiale))fields.push(["situation_familiale","situation familiale","situation famille"])
+  if(!validNumber(profile.nombre_enfants,0)||!Number.isInteger(Number(profile.nombre_enfants)))fields.push(["nombre_enfants","nombre d’enfants","nombre zanfan"])
+  if(absent(profile.situation_professionnelle))fields.push(["situation_professionnelle","situation professionnelle","situation travay"])
+  if(!fields.length)return null
+  return {kind:"profile_completion",key:"profile_completion:"+fields.map(f=>f[0]).join("|"),score:35,
+    text:kr?"I mank quelques infos dann out profil pou mi pé conseille aou pli bien.":"Il me manque quelques informations dans votre profil pour mieux vous conseiller.",
+    detail:fields.map(f=>f[kr?2:1]).join(" · "),
+    action:kr?"Si ou vé, complète zis bann infos manquantes. Si ou nana poin revenu, ou pé indique 0.":"Si vous le souhaitez, complétez les informations manquantes. Pour les revenus, vous pouvez indiquer 0 si vous n’en avez pas. Cela m’aidera à adapter les conseils et à repérer les aides possibles.",
+    destination:"profil"}
+}
