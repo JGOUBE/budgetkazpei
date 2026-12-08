@@ -737,6 +737,9 @@ export default function AssistantConseiller({
     // The budget engine is for the user's recorded finances, not for every
     // occurrence of "réduire", "course" or "abonnement" in an unusual question.
     const purchaseConstraintFollowUp = isPurchaseConstraintFollowUp(sentQuestion,history || [])
+    const lastAudit = history?.[0]
+    const auditAge = Date.now()-Date.parse(lastAudit?.createdAt||"")
+    const contractDetailFollowUp = lastAudit?.source==="local_budget_audit" && lastAudit.auditContext?.pending==="contract_details" && auditAge>=0 && auditAge<86400000 && /\b(?:forfait|mobile|internet|box|telephone|go|gigas?|options?|illimite|appels?|sms|data|abonnement|contrat|ligne|fibre|streaming)\b/.test(normalizeText(sentQuestion)) && !/^(?:comment|pourquoi|quel|quelle|quels|quelles|ou|quand|est ce|peux tu|je veux comparer|je voudrais comparer)\b/.test(normalizeText(sentQuestion))
     const contextualTip = (answer, previous, language = responseLanguage) => {
       if (!access?.canUseAdvisor || purchaseConstraintFollowUp || multipleQuestions) return {}
       if(previous.slice(0,2).some(item=>item?.contextualDiscovery)) return {}
@@ -745,7 +748,7 @@ export default function AssistantConseiller({
       return discovery ? {discoveryId:discovery.id,contextualDiscovery:discovery} : {}
     }
     const shouldAnswerLocally = (
-      !purchaseConstraintFollowUp &&
+      !purchaseConstraintFollowUp && !contractDetailFollowUp &&
       (currentMode === "budget_depenses" || currentMode === "general") &&
       (isBudgetAssistantIntent(detectedIntent) || detectedIntent === "cheapest_stores") &&
       shouldUseLocalBudgetAnswer({
@@ -766,12 +769,12 @@ export default function AssistantConseiller({
     const auditKind = identifyPersonalBudgetAudit(sentQuestion)
     const explicitBudget = /\b(?:budget|bidze|depenses|depans|economies|economiser|charges fixes)\b/.test(normalizeText(sentQuestion))
     const previousBudget = /\b(?:budget|bidze|depenses|depans|economies|economiser|charges fixes)\b/.test(normalizeText(history?.[0]?.question||"")) && !/\b(?:aides?|caf|rsa|ccas)\b/.test(normalizeText(history?.[0]?.question||""))
-    const realAudit = !multipleQuestions && !purchaseConstraintFollowUp && ["general","budget_depenses"].includes(currentMode) && auditKind && (auditKind!=="priorities"||explicitBudget||previousBudget)
+    const realAudit = !multipleQuestions && !purchaseConstraintFollowUp && !contractDetailFollowUp && ["general","budget_depenses"].includes(currentMode) && auditKind && (auditKind!=="priorities"||explicitBudget||previousBudget)
     const realLocal = !multipleQuestions && !purchaseConstraintFollowUp && buildVerifiedReunionAnswer({question:sentQuestion,language:responseLanguage,mode:currentMode})
     const realAidOverview = !multipleQuestions && buildReunionProfileAidOverview({question:sentQuestion,profile:currentProfile,insights:questionInsights,history,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
     if (access?.canUseAdvisor && (realLocal || realAidOverview || realAudit)) {
       const audit = realAudit && !realLocal && !realAidOverview ? answerAssistantQuestion({question:sentQuestion,insights:loadingInsights||financialContextError?{}:questionInsights,history}) : null
-      const result = realLocal || realAidOverview || {answer:selectAssistantAnswerText(audit,responseLanguage),actions:audit.actions||[],source:"local_budget_audit",mode:"budget_depenses",language:responseLanguage,intent:audit.intent}
+      const result = realLocal || realAidOverview || {answer:selectAssistantAnswerText(audit,responseLanguage),actions:audit.actions||[],source:"local_budget_audit",mode:"budget_depenses",language:responseLanguage,intent:audit.intent,auditContext:audit.auditContext||null}
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...result, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
@@ -858,7 +861,7 @@ export default function AssistantConseiller({
       recentHistory: history,
       language: responseLanguage,
     })
-    const localBudgetFollowUp = (hasExplicitCashEnvelope(sentQuestion) || purchaseConstraintFollowUp || isPersonalPurchaseAnalysisQuestion(sentQuestion)) ? null : budgetConfirmation || budgetNoDataAdvice
+    const localBudgetFollowUp = (hasExplicitCashEnvelope(sentQuestion) || purchaseConstraintFollowUp || contractDetailFollowUp || isPersonalPurchaseAnalysisQuestion(sentQuestion)) ? null : budgetConfirmation || budgetNoDataAdvice
     if (!multipleQuestions && localBudgetFollowUp) {
       setHistory(prev => [
         {
