@@ -515,13 +515,16 @@ function auditPurchaseEvidence(insights,history,referenceDate){
  const dated=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(v)&&Number.isFinite(Date.parse(v))&&now-Date.parse(v)>=-day&&now-Date.parse(v)<=60*day
  const clean=v=>String(v||"").replace(/[<>*_\r\n]/g," ").trim().slice(0,100)
  const previous=(history||[]).slice(0,3).map(x=>auditNorm(x?.answer||"")).join(" ")
- const candidates=(insights.savings.suggestions||[]).filter(r=>r?.wording==="historical_observation"&&r.productKey&&r.product&&r.referenceStore&&r.bestStore&&auditNorm(r.referenceStore)!==auditNorm(r.bestStore)&&r.comparedStoresCount>=2&&r.observationsCount>=2&&dated(r.referenceDate)&&dated(r.lastObservedAt)&&typeof r.potentialSaving==="number"&&r.potentialSaving>=0.1&&r.potentialSaving<=1000&&Number.isFinite(r.referencePrice)&&Number.isFinite(r.alternativePrice)&&r.referencePrice>r.alternativePrice&&r.alternativePrice>0&&(!r.normalizedComparison?Math.abs(r.referencePrice-r.alternativePrice-r.potentialSaving)<0.02:!!r.unitLabel)&&!previous.includes(auditNorm(r.product)))
+ const candidates=(insights.savings.suggestions||[]).filter(r=>r?.wording==="historical_observation"&&r.productKey&&r.product&&r.referenceStore&&r.bestStore&&auditNorm(r.referenceStore)!==auditNorm(r.bestStore)&&r.comparedStoresCount>=2&&r.observationsCount>=2&&dated(r.referenceDate)&&dated(r.lastObservedAt)&&Date.parse(r.lastObservedAt)<=Date.parse(r.referenceDate)&&typeof r.potentialSaving==="number"&&r.potentialSaving>=0.1&&r.potentialSaving<=1000&&Number.isFinite(r.referencePrice)&&Number.isFinite(r.alternativePrice)&&r.referencePrice>r.alternativePrice&&r.alternativePrice>0&&(!r.normalizedComparison?Math.abs(r.referencePrice-r.alternativePrice-r.potentialSaving)<0.02:["€/kg","€/L","€/unité"].includes(r.unitLabel))&&!previous.includes(auditNorm(r.product)))
  const r=candidates.sort((a,b)=>b.potentialSaving-a.potentialSaving)[0]
  if(!r)return null
  const fmt=d=>String(d).slice(0,10).split("-").reverse().join("/")
- const unit=r.normalizedComparison?" "+clean(r.unitLabel):""
- const fr="**"+clean(r.product)+" : "+formatMontant(r.potentialSaving)+" d’écart pour une quantité équivalente.** Dans tes tickets : "+formatMontant(r.referencePrice)+unit+" chez "+clean(r.referenceStore)+" ("+fmt(r.referenceDate)+"), contre "+formatMontant(r.alternativePrice)+unit+" chez "+clean(r.bestStore)+" ("+fmt(r.lastObservedAt)+"). Si ce prix est encore valable et que tu passes déjà dans ce magasin, c’est une piste concrète ; ne fais pas un trajet exprès sans vérifier le gain."
- const kr="**"+clean(r.product)+" : "+formatMontant(r.potentialSaving)+" d’écart pou même quantité.** Dapré out tikés : "+formatMontant(r.referencePrice)+unit+" chez "+clean(r.referenceStore)+" ("+fmt(r.referenceDate)+"), contre "+formatMontant(r.alternativePrice)+unit+" chez "+clean(r.bestStore)+" ("+fmt(r.lastObservedAt)+"). Vérifie si pri lé ankor valable ; fé pa trajet exprès san vérifie gain."
+ const unit=r.normalizedComparison?r.unitLabel.slice(1):""
+ const difference=r.normalizedComparison?r.referencePrice-r.alternativePrice:r.potentialSaving
+ const gap=formatMontant(difference)+unit
+ const format=v=>formatMontant(v)+unit
+ const fr="**"+clean(r.product)+" : "+gap+(unit?" d’écart sur le prix unitaire.**":" d’écart pour le même format.**")+" Dans tes tickets : "+format(r.referencePrice)+" chez "+clean(r.referenceStore)+" ("+fmt(r.referenceDate)+"), contre "+format(r.alternativePrice)+" chez "+clean(r.bestStore)+" ("+fmt(r.lastObservedAt)+"). Si ce prix est encore valable et que tu passes déjà dans ce magasin, c’est une piste concrète ; ne fais pas un trajet exprès sans vérifier le gain."
+ const kr="**"+clean(r.product)+" : "+gap+(unit?" d’écart su pri unitaire.**":" d’écart pou même format.**")+" Dapré out tikés : "+format(r.referencePrice)+" chez "+clean(r.referenceStore)+" ("+fmt(r.referenceDate)+"), contre "+format(r.alternativePrice)+" chez "+clean(r.bestStore)+" ("+fmt(r.lastObservedAt)+"). Vérifie si pri lé ankor valable ; fé pa trajet exprès san vérifie gain."
  return {fr,kr}
 }
 
