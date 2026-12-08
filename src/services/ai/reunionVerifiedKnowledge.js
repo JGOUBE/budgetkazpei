@@ -136,7 +136,79 @@ export const REUNION_VERIFIED_KNOWLEDGE=[
   label:"Météo-France Réunion – pluviométrie et températures",
   fr:"Le climat réunionnais varie fortement avec l'altitude et l'exposition aux alizés. Les Hauts sont généralement plus frais, particulièrement en hiver austral, et les façades exposées au vent sont généralement plus arrosées. Les économies pertinentes diffèrent donc selon le logement : protection solaire et ventilation dans les secteurs chauds, gestion de l'humidité et isolation adaptée dans les secteurs frais. Ne supposez pas que tous les foyers ont besoin de climatisation ou de chauffage.",
   kr:"Climat La Rényon i varie beaucoup selon altitude ek exposition alizés. Dann Hauts lé généralement pli frais, surtout hiver austral, ek bann façades au vent généralement pli arrosées. Bann lékonomies i dépend logement : protection soleil ek ventilation dann secteurs chauds, gestion humidité ek isolation adaptée dann secteurs frais. Crois pa tous foyers nana besoin climatisation ou chauffage.",
-  match:q=>/\b(?:hauts|bas|altitude|cote est|cote ouest)\b/.test(q)&&/\b(?:climat|chauffage|climatisation|humidite|ventilation|consommation|facture)\b/.test(q)&&/\b(?:reunion|renyon)\b/.test(q)&&!/\b(?:aujourd hui|demain|combien|ma facture|mon logement|temperature actuelle)\b/.test(q)}
+  match:q=>/\b(?:hauts|bas|altitude|cote est|cote ouest)\b/.test(q)&&/\b(?:climat|chauffage|climatisation|humidite|ventilation|consommation|facture)\b/.test(q)&&/\b(?:reunion|renyon)\b/.test(q)&&!/\b(?:aujourd hui|demain|combien|ma facture|mon logement|temperature actuelle)\b/.test(q)},
+ {id:"fsl-reunion",
+  domain:"aides",
+  reviewDays:90,
+  source:"https://www.departement974.fr/aide/aide-habitat-fsl-fonds-de-solidarite-pour-logement",
+  label:"Département – Fonds de solidarité pour le logement",
+  fr:"À La Réunion, le Fonds de solidarité pour le logement (FSL) peut, sous conditions, aider à accéder à un logement, à s'y maintenir ou à faire face à des difficultés liées à l'eau, à l'énergie et à certains services de télécommunication. Prenez contact avec un travailleur social pour constituer le dossier. N'inscrivez pas cette aide dans votre budget tant qu'elle n'a pas été accordée.",
+  kr:"La Rényon, Fonds de solidarité pou logement (FSL) pé aide sous conditions pou trouve logement, reste dedans ou fé face difficultés delo, kouran ek certains services télécommunication. Contacte in travailleur social pou monte dossier. Compte pa aide-la dann out bidzé tant li lé pa accordée.",
+  match:q=>/\b(?:fsl|fonds de solidarite (?:pour le |du )?logement)\b/.test(q)&&!/\b(?:combien|montant|plafond|eligib\w*|revenus?|ma dette|coupure|couper|expulsion|demain)\b/.test(q)},
+ {id:"habitat-improvement",
+  domain:"aides",
+  reviewDays:90,
+  source:"https://www.departement974.fr/aide/aide-habitat-logement-amelioration-de-lhabitat",
+  label:"Département – amélioration de l'habitat",
+  fr:"Le Département de La Réunion propose une aide à l'amélioration de l'habitat sous conditions. L'état du logement, le statut d'occupation et les ressources du ménage comptent. Le dispositif prévoit des opérateurs agréés : renseignez-vous avant de signer un devis ou d'engager les travaux. Cette aide ne se confond pas avec les primes EDF.",
+  kr:"Département La Rényon i propose aide amélioration habitat sous conditions. État logement, statut occupation ek ressources ménage i compte. Nana opérateurs agréés : renseigne aou avan signe devis ou commence travaux. Aide-la lé pa pareil que primes EDF.",
+  match:q=>/\b(?:aide|aides|subvention)\b/.test(q)&&/\b(?:amelioration (?:de l |du )?habitat|renovation habitat)\b/.test(q)&&!/\b(?:combien|montant|eligib\w*|plafond|revenus?|mon devis|locataire)\b/.test(q)},
+ {id:"adil-reunion",
+  domain:"logement",
+  reviewDays:180,
+  source:"https://www.departement974.fr/aide/aide-habitat-logement-soutien-financier-lagence-departementale-dinformation-sur-logement-adil",
+  label:"Département – ADIL",
+  fr:"L'ADIL de La Réunion informe gratuitement sur les questions juridiques, financières et fiscales du logement : location, accession, construction ou amélioration de l'habitat. Avant d'accepter des charges nouvelles ou de vous engager dans un projet, vous pouvez faire examiner les règles applicables. Préparez le bail ou le devis et les justificatifs utiles.",
+  kr:"ADIL La Rényon i informe gratuitement su questions juridiques, financières ek fiscales logement : location, achat, construction ou amélioration habitat. Avan accepte nouvelles charges ou engage aou dann projet, ou pé demande quelles règles i applique. Prépare bail ou devis ek justificatifs utiles.",
+  match:q=>/\b(?:adil|agence departementale d information sur le logement)\b/.test(q)&&!/\b(?:litige|expulsion|menace|urgence|horaire|telephone|adresse)\b/.test(q)},
+ {id:"water-bill",
+  domain:"logement",
+  reviewDays:120,
+  source:"https://donnees.eaureunion.fr/",
+  label:"Office de l'eau Réunion – données publiques",
+  fr:"Le prix de l'eau et de l'assainissement varie selon le service local à La Réunion. Pour comparer des factures, distinguez les abonnements, les mètres cubes consommés et l'assainissement collectif lorsqu'il s'applique. Comparez des périodes de même durée : une hausse en euros n'est pas forcément une hausse de consommation. Le portail de l'Office de l'eau présente les données des services locaux.",
+  kr:"Pri delo ek assainissement i varie selon service local La Rényon. Pou compare factures, sépare abonnements, mètres cubes consommés ek assainissement collectif kan li s'applique. Compare périodes même durée : in hausse en euros ve pa dire ou consomme pli. Portail Office de l'eau i présente données services locaux.",
+  match:q=>/\b(?:eau|delo)\b/.test(q)&&/\b(?:factures?|tarifs?|prix|assainissement)\b/.test(q)&&/\b(?:reunion|renyon)\b/.test(q)&&!/\b(?:combien|montant|ma facture|impayes?|fuite|coupure|potable|aujourd hui|prix actuel|commune)\b/.test(q)},
+ {id:"fixed-internet",
+  domain:"consommation",
+  reviewDays:90,
+  source:"https://maconnexioninternet.arcep.fr/",
+  label:"Arcep – Ma connexion internet",
+  fr:"La disponibilité de la fibre se vérifie à l'adresse du logement, pas simplement au nom de la commune. L'outil Ma connexion internet de l'Arcep présente les technologies et débits théoriques, y compris à La Réunion. Comparez ensuite les offres réellement disponibles, avec le prix après promotion, les frais de mise en service et de résiliation. Une remise temporaire n'est pas une économie permanente.",
+  kr:"Disponibilité fibre i vérifie à l'adresse logement, pa zis nom commune. Outil Ma connexion internet Arcep i montre technologies ek débits théoriques, y compris La Rényon. Compare ensuite offres vraiment disponibles, pri après promotion, frais mise en service ek résiliation. In remise temporaire lé pa in lékonomi permanente.",
+  match:q=>/\b(?:fibre|internet fixe|box internet|adsl)\b/.test(q)&&/\b(?:comparer|compare|couverture|disponibilite|eligibilite|operateurs?|arcep)\b/.test(q)&&/\b(?:reunion|renyon|arcep)\b/.test(q)&&!/\b(?:chez moi|mon adresse|ma maison|meilleur|moins cher|combien|aujourd hui)\b/.test(q)},
+ {id:"bank-account-right",
+  domain:"budget",
+  reviewDays:120,
+  source:"https://www.iedom.fr/La-Reunion",
+  label:"IEDOM – agence de La Réunion",
+  fr:"Si une banque refuse de vous ouvrir un compte et que vous remplissez les conditions du droit au compte, l'IEDOM est l'interlocuteur à La Réunion pour la procédure de désignation d'un établissement. Demandez une attestation de refus et consultez les justificatifs nécessaires. Les services bancaires de base du compte désigné sont gratuits, mais des frais d'incident peuvent subsister.",
+  kr:"Si in banque i refuse ouvre compte ek ou remplit conditions droit au compte, IEDOM sé interlocuteur La Rényon pou procédure désignation établissement. Demande attestation refus ek gad justificatifs nécessaires. Services bancaires de base compte désigné lé gratuits, mé frais incident pé reste.",
+  match:q=>/\b(?:droit au compte|refus d ouverture (?:de |d un )?compte bancaire|banque refuse ouverture)\b/.test(q)&&!/\b(?:combien|mon dossier|litige|urgence)\b/.test(q)},
+ {id:"student-aids-reunion",
+  domain:"aides",
+  reviewDays:60,
+  source:"https://www.regionreunion.com/aides/aides_etudiants/",
+  label:"Région Réunion – aides étudiantes 2026/2027",
+  fr:"La Région Réunion présente plusieurs aides étudiantes pour les études sur l'île ou en mobilité, dont un dispositif de première installation. Consultez les conditions et le calendrier de dépôt pour l'année universitaire concernée. Distinguez les aides ponctuelles des ressources mensuelles et vérifiez les règles de cumul avec les autres dispositifs.",
+  kr:"Région La Rényon i présente plusieurs aides étudiants pou études su l'île ou en mobilité, dont dispositif première installation. Gad conditions ek calendrier dépôt pou année universitaire concernée. Sépare aides ponctuelles ek ressources mensuelles, vérifie règles cumul ek autres dispositifs.",
+  match:q=>/\b(?:aide|aides|bourses?)\b/.test(q)&&/\b(?:etudiant|etudiants|etudiante|etudiantes|etudes superieures)\b/.test(q)&&/\b(?:reunion|renyon|region)\b/.test(q)&&!/\b(?:reuni pass|reunipass|bus|transport|combien|montant|eligib\w*|revenus?|mon dossier)\b/.test(q)},
+ {id:"pass-loisirs",
+  domain:"aides",
+  reviewDays:90,
+  source:"https://www.departement974.fr/aide/aide-pass-loisirs",
+  label:"Département – Pass Loisirs",
+  fr:"Le Pass Loisirs du Département de La Réunion est destiné à favoriser l'accès aux activités sportives, culturelles et de loisirs des personnes en situation de handicap. Ce n'est pas une réduction générale pour tous les résidents. Vérifiez les conditions d'attribution et les modalités d'utilisation avant de déduire une aide du coût d'une activité.",
+  kr:"Pass Loisirs Département La Rényon i facilite accès activités sportives, culturelles ek loisirs pou personnes en situation handicap. Sé pa in réduction générale pou tout résidents. Vérifie conditions attribution ek modalités utilisation avan déduire aide su pri activité.",
+  match:q=>/\bpass loisirs\b/.test(q)&&!/\b(?:combien|montant|eligib\w*|mon dossier|revenus?)\b/.test(q)},
+ {id:"fruit-calendar",
+  domain:"courses",
+  reviewDays:180,
+  source:"https://www.reunion.fr/decouvrez/gastronomie/produits-locaux/",
+  label:"Comité Réunionnais du Tourisme – saisons des fruits",
+  fr:"Voici des repères locaux de maturité : mangues d'octobre à février, letchis de novembre à février, longanis en février-mars, goyaviers d'avril à juin et avocats de février à septembre. Ananas, bananes et papayes peuvent être disponibles toute l'année. Ces périodes varient selon les récoltes et les secteurs. Comparez le prix au kilo et évitez d'acheter de grandes quantités si le fruit est déjà très mûr.",
+  kr:"Bann repères maturité La Rényon : mangues octobre à février, letchis novembre à février, longanis février-mars, goyaviers avril à juin, avocats février à septembre. Ananas, bananes ek papayes pé être disponibles toute l'année. Périodes i varie selon récoltes ek secteurs. Compare pri kilo ek évite aste gros quantité si fruit lé déjà bien mûr.",
+  match:q=>/\b(?:fruits?|letchis?|mangues?|goyaviers?|longanis|avocats?)\b/.test(q)&&/\b(?:saison|saisons|calendrier|recolte)\b/.test(q)&&/\b(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/.test(q)&&!/\b(?:prix|combien|aujourd hui|cette semaine)\b/.test(q)}
 ].map(x=>({...x,checkedAt:checked}))
 
 // Commune-level transport authority, not a promise that every street or
@@ -149,6 +221,19 @@ export const REUNION_TRANSPORT_AREAS=[
  {network:"Estival",authority:"CIREST",source:"https://www.cirest.fr/nos-tarifs/",communes:["Saint-André","Saint-Benoît","Bras-Panon","Sainte-Rose","Salazie","La Plaine-des-Palmistes"]}
 ]
 const communeKey=s=>norm(s).replace(/^(?:l |la |le |les )/,"")
+// The organizing authority is not necessarily the company issuing the bill.
+function waterAreaAnswer(q,language,now){
+ if(!/\b(?:eau potable|distribution d eau|service d eau|gestion de l eau|gere l eau|autorite de l eau)\b/.test(q)||/\b(?:prix|tarif|facture|fuite|coupure|qualite|potabilite|boire|contamine|aujourd hui|demain|telephone|adresse)\b/.test(q))return null
+ const locations=REUNION_TRANSPORT_AREAS.flatMap(area=>area.communes.filter(name=>new RegExp("\\b"+communeKey(name)+"\\b").test(q)).map(name=>({area,name})))
+ if(locations.length!==1)return null
+ const {area,name}=locations[0],kr=["kr","kreol","cr"].includes(language)
+ const source="https://donnees.eaureunion.fr/"
+ const age=(now.getTime()-Date.parse(checked+"T00:00:00Z"))/DAY
+ const fresh=Number.isFinite(age)&&age>=-1&&age<=120
+ const answer=fresh?(kr?"Pou "+name+", collectivité organisatrice service delo sé "+area.authority+". Lé pa forcément société i envoie out facture. Gad nom distributeur su facture ou portail Office de l'eau.":"Pour "+name+", l'autorité organisatrice du service d'eau est "+area.authority+". Cela ne désigne pas nécessairement l'entreprise qui vous facture. Retrouvez le distributeur sur votre facture ou le portail de l'Office de l'eau."):(kr?"Mi préfère montre aou source officielle pou vérifie service actuel.":"Pour vérifier le service d'eau actuellement compétent, voici la source officielle.")
+ return {answer:answer+"\n\n[Office de l'eau Réunion]("+source+")",source:"local_reunion_verified",mode:"budget_depenses",language:kr?"kreol":"fr",localKnowledgeId:"water-area",sourceCheckedAt:checked,sourceFresh:fresh}
+}
+
 function transportAreaAnswer(q,language,now){
  if(!/\b(?:quel|quelle|quels|ki|kosa|c est quoi|nom|depend)\b/.test(q)||!/\b(?:reseau|reseaux|bus|transport|transports)\b/.test(q)||/\b(?:horaire|horaires|ligne|lignes|arret|arrets|depart|arrivee|itineraire|trajet|tarif|prix|combien|abonnement|correspondance|demain|aujourd hui)\b/.test(q))return null
  const locations=REUNION_TRANSPORT_AREAS.flatMap(area=>area.communes.filter(name=>new RegExp("\\b"+communeKey(name)+"\\b").test(q)).map(name=>({area,name})))
@@ -166,6 +251,8 @@ export function buildVerifiedReunionAnswer({question="",language="fr",mode="gene
  // Explicit figures, personal cases, complex requests and real-time events
  // belong to the full advisor rather than one fixed fact card.
  if(/\d/.test(q)||/\b(?:et aussi|mais aussi|puis (?:explique|calcule|donne|compare|dis|analyse)|et comment|et combien|et pourquoi|ek osi|sans changer|je ne veux pas|mi ve pa|litige|contester|remboursement|impaye|urgence|accident|mon contrat actuel|mes tickets)\b/.test(q))return null
+ const water=waterAreaAnswer(q,language,now)
+ if(water)return water
  const area=transportAreaAnswer(q,language,now)
  if(area)return area
  const matches=REUNION_VERIFIED_KNOWLEDGE.filter(x=>x.match(q))
