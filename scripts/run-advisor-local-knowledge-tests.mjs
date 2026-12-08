@@ -761,3 +761,60 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  assert.match(front,/buildReunionAidClarification\(\{question:sentQuestion,profile:currentProfile,insights:questionInsights,history/)
  console.log("OK: EDF consumption, insurance coverage, CSS resource basis and recorded profile corrections.")
 }
+
+
+// REUNION_REAL_USER_SCREENSHOTS_V1
+{
+ const {buildVerifiedReunionAnswer:local,buildReunionProfileAidOverview:aid}=await import("../src/services/ai/reunionVerifiedKnowledge.js")
+ const {answerAssistantQuestion:answer,identifyPersonalBudgetAudit:kind}=await import("../src/services/ai/assistantIntentEngine.js")
+ const now=new Date("2026-12-08T12:00:00Z")
+ const fuel="Est-ce vraiment intéressant de faire le plein dans une autre station-service à La Réunion ?"
+ for(const language of ["fr","kreol"]){
+   const got=local({question:fuel,language,now})
+   assert.equal(got.localKnowledgeId,"fuel-regulation")
+   assert.match(got.answer,/124 €/)
+   assert.match(got.answer,/chaque mois|chaque mwa/)
+   assert.match(got.answer,/hypothétique/)
+ }
+ for(const q of ["Imagine une station service fictive à La Réunion moins chère","Quelle station service est ouverte à La Réunion ?","J'ai une panne à une station service à La Réunion"]){
+   assert.equal(local({question:q,now}),null,q)
+ }
+ const auditQuestions=["Analyse mon budget et dis-moi où je pourrais économiser sans changer mon mode de vie.","Quelles sont les dépenses qui te semblent excessives dans mon budget ?","Si tu étais à ma place, quelles seraient les trois premières choses que tu changerais ?"]
+ const fixture={budgetAdvisorContext:{period:{type:"current_month_to_date",label:"1er décembre → 8 décembre"},spendingByCategory:[{category:"alimentaire",amount:278.30}],recurringCharges:[{label:"Loyer",amount:500,category:"logement",frequency:"monthly"}],currentAvailableMargin:1173.76,shoppingHabits:{available:true,products:[{label:"Madeleines x15 340 g",purchaseDays:3},{label:"Pains au chocolat x10",purchaseDays:3}]}}}
+ const results=auditQuestions.map(question=>answer({question,insights:fixture}))
+ assert.equal(kind(auditQuestions[0]),"savings")
+ assert.equal(kind(auditQuestions[1]),"diagnosis")
+ assert.equal(kind(auditQuestions[2]),"priorities")
+ assert.equal(new Set(results.map(r=>r.fr)).size,3)
+ for(const r of results){assert.ok(!/5 %|13,92|Madeleines x15.*Pains au chocolat x10/.test(r.fr))}
+ assert.match(results[1].fr,/ne peux pas qualifier/)
+ assert.match(results[1].fr,/pas nécessairement le loyer brut/)
+ assert.match(results[2].fr,/\*\*3\./)
+ const target={...fixture,dataAvailability:{explicitBudgetTargets:true},budgetAdvisorContext:{...fixture.budgetAdvisorContext,budgetTargets:[{category:"alimentaire",amount:250}]}}
+ assert.match(answer({question:auditQuestions[1],insights:target}).fr,/28,30/)
+ const validBasket={...fixture,budgetAdvisorContext:{...fixture.budgetAdvisorContext,grocery:{historicalBasketEstimate:100,optimizedBasketEstimate:90,reliableSavingsTotal:10,missingPriceCount:0}}}
+ assert.match(answer({question:auditQuestions[0],insights:validBasket}).fr,/10,00/)
+ const invalidBasket={...validBasket,budgetAdvisorContext:{...validBasket.budgetAdvisorContext,grocery:{...validBasket.budgetAdvisorContext.grocery,missingPriceCount:1}}}
+ assert.ok(!answer({question:auditQuestions[0],insights:invalidBasket}).fr.includes("Écart estimé sur ta liste"))
+ const q="Y a-t-il des aides auxquelles je pourrais prétendre compte tenu de mon profil ?"
+ const p={commune:"Saint-Leu",situation_professionnelle:"demandeur_emploi",logement:"locataire",nombre_enfants:2,revenus_details:{aides:[{label:"APL",amount:473}]}}
+ for(const language of ["fr","kreol"]){
+   const r=aid({question:q,profile:p,language,now})
+   assert.match(r.answer,/CSS/)
+   assert.match(r.answer,/France Travail/)
+   assert.match(r.answer,/20 km/)
+   assert.match(r.answer,/Déjà renseigné/)
+   assert.ok(!/Point Conseil Budget|CCAS de Saint-Paul|ALCF/.test(r.answer))
+   assert.ok(!r.answer.includes("473"))
+ }
+ assert.equal(aid({question:"J'ai besoin d'une aide alimentaire d'urgence compte tenu de mon profil",profile:p,now}),null)
+ const front=await readFile(new URL("../src/components/conseiller/AssistantConseiller.jsx",import.meta.url),"utf8")
+ const start=front.indexOf("function cleanAdvisorClosing("),end=front.indexOf("function normalizeText(",start)
+ const clean=new Function(front.slice(start,end)+"\nreturn cleanAdvisorClosing")()
+ const body="À La Réunion, les prix sont réglementés et révisés chaque mois par la préfecture."
+ assert.equal(clean(body+" Je suis là pour vous aider avec votre budget et vos courses.\n\nMon rôle, c'est surtout de vous aider avec votre budget, vos courses, vos aides et vos démarches.",fuel),body)
+ assert.equal(clean("Mon rôle, c'est surtout de vous aider avec votre budget, vos courses, vos aides et vos démarches.","Quel est ton rôle ?"),"Mon rôle, c'est surtout de vous aider avec votre budget, vos courses, vos aides et vos démarches.")
+ assert.ok(!clean("Compte tenu de votre situation de demandeur d'emploi avec un revenu de un montant à vérifier par simulation officielle, voici des pistes à explorer.",q).includes("un revenu de un montant"))
+ assert.ok(front.indexOf("const realLocal")<front.indexOf("const envelopeAnswer"))
+ console.log("OK: actual production screenshots, local fuel, three distinct budget intents, profile benefits and closing boilerplate.")
+}
