@@ -388,6 +388,7 @@ export function buildAssistantInsights({
       shoppingItems: dataAvailability.shoppingItems !== false,
       recurringCharges: dataAvailability.recurringCharges !== false,
       emptyTransactionsKnown: dataAvailability.emptyTransactionsKnown === true,
+      explicitBudgetTargets: Array.isArray(budgetTargets) && budgetTargets.length > 0,
     },
     dataUsed: {
       transactionsCount: currentTransactions.length,
