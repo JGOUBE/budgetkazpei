@@ -1,6 +1,6 @@
 import { ADVISOR_DISCOVERIES } from "./advisorDiscoveries.js"
 
-const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
+const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/[^a-z0-9]+/g," ").trim()
 const catalog = new Map(ADVISOR_DISCOVERIES.map(item => [item.id,item]))
 const rules = [
   { id:"milk-liter", match:/\b(?:lait (?:uht|demi ecreme|entier|ecreme|frais)|(?:brique|bouteille|pack) de lait|lait)\b/, scope:/\b(?:lait|briques? de lait)\b/ },
@@ -31,11 +31,11 @@ const excluded = /\b(?:sans changer|ne veux pas|ne veut pas|pas de|sans cuisson|
 // Recurring expenses are used only when their availability and labels are confirmed.
 const chargeRules = [
  {id:"duplicate-benefits",scope:/\b(?:assurances?|garanties?|mutuelle)\b/,match:/\b(?:assurance|assurances|mutuelle|protection juridique|assistance)\b/,min:2,skip:/doublon|deux fois|protections similaires/},
- {id:"monthly-fee",scope:/\b(?:assurances?|cotisations?)\b/,match:/\b(?:assurance|assurances|mutuelle)\b/,skip:/paiement annuel|payer a l annee|par an/},
- {id:"bank-package",scope:/\b(?:banque|bancaires?|carte bancaire)\b/,match:/\b(?:forfait bancaire|frais bancaires|cotisation carte|carte bancaire)\b/,skip:/services utilises|forfait bancaire/},
+ {id:"monthly-fee",scope:/\b(?:assurances?|cotisations?)\b/,match:/\b(?:assurance|assurances|mutuelle)\b/,skip:/paiement annuel|payer a l annee|par an|douze mois|douz mwa|su in an/},
+ {id:"bank-package",scope:/\b(?:banque|bancaires?|carte bancaire)\b/,match:/\b(?:forfait bancaire|frais bancaires|cotisation carte|carte bancaire)\b/,skip:/services utilises|forfait bancaire|banqu(?:e|es|k) en ligne|carte.{0,35}(?:gratuit|sans cotisation|san cotisation)/},
  {id:"subscription-device-installments",scope:/\b(?:telephone|mobile|forfait|telephonie)\b/,match:/\b(?:telephone|mobile|sosh|orange|sfr|free mobile|bouygues|zeop)\b/,skip:/paiement du telephone|fin du financement/},
  {id:"subscription-free-tier",scope:/\b(?:abonnements?|applications?|logiciels?)\b/,match:/\b(?:application|logiciel|abonnement numerique|stockage cloud)\b/,skip:/formule gratuite|version gratuite/},
- {id:"streaming-rotation",scope:/\b(?:abonnements?|streaming|netflix|disney|prime video)\b/,match:/\b(?:netflix|disney|prime video|paramount|max streaming|canal plus|streaming)\b/,min:2,skip:/alterner|rotation|un seul abonnement/},
+ {id:"streaming-rotation",scope:/\b(?:abonnements?|streaming|netflix|disney|prime video)\b/,match:/\b(?:netflix|disney|prime video|paramount|max streaming|canal plus|streaming)\b/,min:2,skip:/altern(?:er|e|ez)|rotation|un seul abonnement|(?:abonnements?|abonne).{0,80}(?:uniquement|zis).{0,30}(?:mois|mwa)/},
  {id:"subscription-gym-pause",scope:/\b(?:sport|salle de sport|abonnements?)\b/,match:/\b(?:salle de sport|fitness|basic fit|keep cool)\b/,skip:/suspension|mettre en pause/},
  {id:"offpeak",scope:/\b(?:electricite|kouran|edf|factures? d electricite)\b/,match:/\b(?:edf|electricite|kouran)\b/,skip:/heures creuses|heures pleines/},
  {id:"water-fixed-part",scope:/\b(?:eau|delo|factures? d eau)\b/,match:/\b(?:eau|delo|cise|run eo|runeo|veolia eau)\b/,skip:/part fixe|prix de l abonnement/},
@@ -58,15 +58,17 @@ function chargeDiscovery({q,a,insights,recent,language}) {
  }
  return null
 }
+const recentAnswerText = history => (Array.isArray(history) ? history : []).slice(0,3).map(turn=>normalize(turn?.answer)).filter(Boolean).join(" \n ")
 const genericAnswer = /\b(?:pas assez|aucune donnee|aucun ticket|aucun achat|impossible de|ne peux pas|indisponible|pas encore assez|mi pe pa|mi nana pa)\b/
 
 // Deliberately conservative: only explicit savings requests, repeated verified
 // purchases, and a curated topic match. No inference about consumption or savings.
 export function selectContextualDiscovery({question="",answer="",insights={},history=[],language="fr",mode="general",unavailable=false}={}) {
   const q=normalize(question), a=normalize(answer)
+  const discussed = a + " \n " + recentAnswerText(history)
   if (unavailable || !["general","budget_depenses"].includes(mode) || !savings.test(q) || excluded.test(q) || !a || genericAnswer.test(a)) return null
-  const recent=new Set(history.slice(0,20).map(item=>item?.discoveryId).filter(Boolean))
-  const chargeTip=chargeDiscovery({q,a,insights,recent,language})
+  const recent=new Set((Array.isArray(history)?history:[]).slice(0,20).flatMap(item=>[item?.discoveryId,item?.contextualDiscovery?.id]).filter(Boolean))
+  const chargeTip=chargeDiscovery({q,a:discussed,insights,recent,language})
   if(chargeTip)return chargeTip
   if (/\b(?:credit|pret|dette|assurance|loyer)\b/.test(q)) return null
   const h=insights.shoppingHabits
@@ -78,6 +80,7 @@ export function selectContextualDiscovery({question="",answer="",insights={},his
     const label=normalize(p.label)
     if(!rule.match.test(label)||/\b(?:jouet|shampooing|parfum|croquettes|chat|chien|animal|litiere|bonbon|arome artificiel)\b/.test(label))return false
     if(rule.id==="milk-liter")return /^(?:(?:pack|brique|bouteille|lot) (?:de )?)?lait\b|\blait (?:uht|demi ecreme|entier|ecreme|frais)\b/.test(label)&&!/\b(?:infantile|bebe|maternel|croissance|poudre|concentre|coco|amande|soja|avoine|chocolat|chocolate|dessert|corps|demaquillant|toilette|fermente|ribot|chevre|brebis|biscuits?|gateaux?|pain|brioche|creme|confiture|bonbons?|yaourts?)\b/.test(label)
+    if(rule.id==="concentrate")return !/\b(?:medicament|toux|pharmacie|paracetamol|sirop d erable|sirop d agave|sirop de glucose)\b/.test(label)
     if(rule.id==="drained")return /\b(?:conserves?|boites?|egoutte|au naturel|a l huile|thon nature)\b/.test(label)&&!/\b(?:frais|surgeles?|filets? frais)\b/.test(label)
     return true
   }
@@ -88,9 +91,9 @@ export function selectContextualDiscovery({question="",answer="",insights={},his
     // Do not add a generic tip if the answer already discusses the same mechanism.
     const tip=catalog.get(rule.id)
     if(!tip) continue
-    const markers={"milk-liter":/prix au litre|par litre|prix du lait/,drained:/poids egoutte|sans le liquide/, "coffee-prepared":/par tasse|cafe moulu/, dose:/par lavage|par dose/, "shopping-paper-sheets":/nombre de feuilles/, concentrate:/litre prepare|litre de boisson/, pack:/yaourtiere|yaourts? maison|ferments? lactiques?/, "shopping-cleaner-refill":/recharge/, "shopping-bread-frequency":/pain.{0,60}semaine/}
-    const extraMarkers={yield:/sans os|avec os|partie comestible/, "frozen-yield":/surgeles?|epluchage/, lentils:/lentilles seches|poids cuit/, "shopping-drink-small-bottles":/prix au litre|grandes? bouteilles?/, "shopping-snack-unit":/par portion|par gouter/, "shopping-fruit-piece-kilo":/au kilo|poids du fruit/, "condiment-servings":/par utilisation|par repas/, "cooking-oil-use":/huile.{0,60}(?:assaisonnement|cuisson)|(?:assaisonnement|cuisson).{0,60}huile/, "price-per-egg":/calibre|taille des oeufs/, "waste-herbs-quantity":/botte|herbes restantes/, "fruit-ripeness-plan":/maturite|moins mur/, "shopping-trashbag-size":/taille des sacs|volume de la poubelle/}
-    if(markers[rule.id]?.test(a)||extraMarkers[rule.id]?.test(a)) continue
+    const markers={"milk-liter":/prix au litre|par litre|prix du lait|(?:petit|ti) (?:format|brique)|demi litre|50 cl|lait.{0,45}(?:jete|zete|gaspill)/,drained:/poids egoutte|sans le liquide/, "coffee-prepared":/par tasse|cafe moulu|cafe.{0,40}(?:filtre|piston)/, dose:/par lavage|par dose|durete (?:de l eau|delo)|(?:deux|de) capsules/, "shopping-paper-sheets":/nombre de feuilles/, concentrate:/litre prepare|litre de boisson|sirop.{0,60}(?:eau|delo)|(?:eau|delo).{0,60}sirop/, pack:/yaourtiere|yaourts? maison|ferments? lactiques?/, "shopping-cleaner-refill":/recharge/, "shopping-bread-frequency":/(?:pain|baguette).{0,60}congel|congel.{0,60}(?:pain|baguette)/}
+    const extraMarkers={yield:/sans os|avec os|partie comestible/, "frozen-yield":/surgeles?|epluchage/, lentils:/lentilles seches|poids cuit/, "shopping-drink-small-bottles":/prix au litre|grandes? bouteilles?/, "shopping-snack-unit":/par portion|par gouter|boite.{0,25}gouter|sachets? individuels?|emballages? individuels?/, "shopping-fruit-piece-kilo":/au kilo|poids du fruit/, "condiment-servings":/par utilisation|par repas|vinaigrette.{0,40}(?:maison|kaz)|(?:vinaigre|huile).{0,70}moutarde/, "cooking-oil-use":/huile.{0,60}(?:assaisonnement|cuisson)|(?:assaisonnement|cuisson).{0,60}huile/, "price-per-egg":/calibre|taille des oeufs/, "waste-herbs-quantity":/botte|herbes restantes|congel.{0,60}(?:herbes|persil|coriandre)|(?:herbes|persil|coriandre).{0,60}congel/, "fruit-ripeness-plan":/maturite|moins mur|(?:bananes?|fruits?).{0,60}(?:vertes?|mures?)/, "shopping-trashbag-size":/taille des sacs|volume de la poubelle|sacs?.{0,35}(?:specifiques?|speciaux|courants?)/}
+    if(markers[rule.id]?.test(discussed)||extraMarkers[rule.id]?.test(discussed)) continue
     const kr=["kreol","kr","cr"].includes(language)
     return {id:tip.id,title:kr?tip.titleKr:tip.title,body:kr?tip.bodyKr:tip.body,
       reason:kr?"Dapré bann produits repérés plusieurs zour dann out tikés :":"En lien avec vos achats repérés sur plusieurs jours :"}
