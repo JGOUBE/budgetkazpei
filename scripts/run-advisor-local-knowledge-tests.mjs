@@ -873,3 +873,49 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  for(const q of ["Quel est le prix exact du kilo de tomates aujourd'hui sur le marché de Saint-Leu ?","Combien coûte mon abonnement EDF ?","Imagine un tarif de carburant pour un roman","Je paie 100 euros d'électricité, est-ce trop ?"])assert.equal(local({question:q,now}),null,q)
  console.log("OK: actual audit questions, dated comparisons, no fabricated savings, actionable contract clarification, natural local wording and fresh references.")
 }
+
+
+// REUNION_NATURAL_CONVERSATIONS_V2
+{
+ const {buildCashEnvelopeConversation:cash,buildFinancialClarification:finance}=await import("../src/services/ai/budgetPlanning.js")
+ const now=new Date("2026-12-08T12:00:00Z")
+ const scenarios=[
+  [["Comment tenir jusqu'à la fin du mois ?","Il me reste 250 €.","10 jours.","Finalement, seulement 180 €.","Et si je garde 50 € de côté pour une urgence ?"],[/25,00/,/18,00/,/13,00/]],
+  [["Je veux comparer deux forfaits.","Je paie 35 € par mois.","Le nouveau coûte 19,99 €.","Les frais de changement sont de 49 €.","Finalement, le nouveau forfait coûte 24,99 € après six mois."],[/131,12/,/101,12/]],
+  [["Je veux définir un objectif d'épargne.","1 500 €.","J'ai déjà 300 €.","100 € par mois.","Finalement, je peux mettre 150 € par mois."],[/12 (?:mois|mwa)/,/8 (?:mois|mwa)/]],
+  [["Je veux comparer mes factures EDF.","300 kWh.","30 jours.","200 kWh.","20 jours."],[/10 kWh/,/0 %/]]
+ ]
+ for(const [questions,markers] of scenarios)for(const language of ["fr","kreol"]){
+   let history=[]
+   for(const question of questions){
+     const result=cash({question,history,now,language})||finance({question,history,now,language})
+     assert.ok(result?.answer,question)
+     history.unshift({...result,question,createdAt:now.toISOString()})
+   }
+   for(const marker of markers)assert.match(history.map(x=>x.answer).join(" "),marker)
+   assert.ok(!history[0].answer.includes("NaN"))
+   assert.ok(!history[0].answer.includes("Infinity"))
+   if(history[0].planningContext){
+     assert.equal(history[0].planningContext.reserveCents,5000)
+     const changed=cash({question:"Et si je garde 30 € de côté ?",history,now,language})
+     assert.match(changed.answer,/15,00/)
+     assert.equal(changed.planningContext.reserveCents,3000)
+     assert.equal(cash({question:"Et si je garde 200 € de côté ?",history,now,language}),null)
+   }
+   if(history[0].comparisonContext?.kind==="subscription"){
+     assert.equal(history[0].comparisonContext.promoMonths,6)
+     assert.equal(history[0].comparisonContext.afterPrice,2499)
+     assert.equal(history[0].comparisonContext.fees,4900)
+   }
+ }
+ const first=finance({question:"Je veux définir un objectif d'épargne.",now})
+ const history=[{...first,createdAt:now.toISOString()}]
+ for(const amount of ["1 500 €","1 500 €","1 500 euros"]){
+   assert.equal(finance({question:amount,history,now})?.comparisonContext.goal,150000)
+ }
+ assert.equal(finance({question:"1 500,50 €",history,now})?.comparisonContext.goal,150050)
+ for(const q of ["1 50 €","1 500 000 €","-1 500 €","1500 € et 300 €","1500 € par an"]){
+   assert.equal(finance({question:q,history,now}),null,q)
+ }
+ console.log("OK: independently replayed realistic conversations, grouped amounts, corrections, reserves, staged pricing and energy comparisons.")
+}
