@@ -169,22 +169,21 @@ assert.equal(shouldUseLocalBudgetAnswer({question:"Il me reste 180 € pour 12 j
 
 const strategyFixture={budgetAdvisorContext:{period:{label:"1er au 28 novembre"},spendingByCategory:[{category:"alimentaire",amount:455.96}],recurringCharges:[{label:"Loyer",amount:500,category:"logement",frequency:"monthly"}],currentAvailableMargin:996.10,shoppingHabits:{available:true,products:[{label:"Gouda 300 g",purchaseDays:3},{label:"Chocolat noir",purchaseDays:4}]}}}
 const strategy=answerAssistantQuestion({question:"Si tu étais à ma place, que changerais-tu dans mon budget ?",insights:strategyFixture})
-assert.match(strategy.fr,/protégerais le logement/)
+assert.match(strategy.fr,/priorité/)
 assert.match(strategy.fr,/455,96/)
-assert.match(strategy.fr,/22,80/)
-assert.match(strategy.fr,/Gouda 300 g/)
-assert.match(strategy.fr,/objectif d'essai/)
-assert.match(strategy.fr,/ce n'est pas ton solde bancaire/)
+assert.doesNotMatch(strategy.fr,/22,80|5 %|Gouda 300 g et Chocolat noir/)
+assert.match(strategy.fr,/même produit/)
+assert.match(strategy.fr,/solde bancaire/)
 assert.equal(strategy.actions[0].target,"shoppingSavingsOnly")
-assert.match(strategy.kr,/22,80/)
-assert.match(strategy.kr,/pa out solde bancaire/)
+assert.match(strategy.kr,/même produit/)
 assert.match(strategy.fr,/\n\n/)
 const deficit=answerAssistantQuestion({question:"Comment améliorer mon budget ?",insights:{budgetAdvisorContext:{...strategyFixture.budgetAdvisorContext,currentAvailableMargin:-40}}})
 assert.match(deficit.fr,/négative de 40,00/)
 assert.doesNotMatch(deficit.fr,/Je garderais une réserve/)
-const optionalBudget=answerAssistantQuestion({question:"Comment améliorer mon budget ?",insights:{budgetAdvisorContext:{...strategyFixture.budgetAdvisorContext,spendingByCategory:[{category:"alimentaire",amount:455.96},{category:"loisirs",amount:100}]}}})
-assert.match(optionalBudget.fr,/loisirs en premier/)
-assert.doesNotMatch(optionalBudget.fr,/réduire les repas/)
+const optionalBudget=answerAssistantQuestion({question:"Quelles dépenses sont excessives dans mon budget ?",insights:{budgetAdvisorContext:{...strategyFixture.budgetAdvisorContext,spendingByCategory:[{category:"alimentaire",amount:455.96},{category:"loisirs",amount:100}]}}})
+assert.match(optionalBudget.fr,/ne peux pas qualifier/)
+assert.match(optionalBudget.fr,/ne prouve pas/)
+assert.doesNotMatch(optionalBudget.fr,/loisirs en premier|5 %/)
 
 import { buildBudgetAlternativeAnswer } from "../src/services/ai/budgetAlternatives.js"
 const alternativeQuestion="Je ne souhaite pas réduire mes dépenses alimentaires, car je trouve que je fais déjà attention. Quelles autres solutions me proposes-tu ?"
