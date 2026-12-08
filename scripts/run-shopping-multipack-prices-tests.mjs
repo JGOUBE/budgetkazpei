@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getShoppingAutocompleteSuggestions, buildShoppingListItemFromSuggestion, estimateShoppingList, getFrequentShoppingSuggestion } from "../src/services/shoppingList/shoppingListEngine.ts";
+import { getShoppingAutocompleteSuggestions, buildShoppingListItemFromSuggestion, estimateShoppingList, getFrequentShoppingSuggestion, getFrequentShoppingProducts } from "../src/services/shoppingList/shoppingListEngine.ts";
 
 // Ticket réel : produit U3X20CL = trois briques de 20 cl vendues 2,59 €.
 // Une quantité "1" désigne un lot, pas un centilitre.
@@ -96,3 +96,14 @@ assert.equal(skipNext([], new Set()).label, firstHabit.label, "A fresh list sess
 assert.match(page, /data-shopping-skip-suggestion onClick=\{\(\) => setSkippedFrequentProductKeys\(prev => new Set\(\[\.\.\.prev, frequentSuggestion\.normalizedName\]\)\)\}/);
 assert.match(page, /"Suivan" : "Suivant"/);
 console.log("OK: Next skips without changing the list, stays skipped after adding, ends without looping and resets for a fresh session.");
+
+const allHabits = getFrequentShoppingProducts([firstAdded, buildShoppingListItemFromSuggestion(secondHabit)], recurringHistory)
+assert.equal(allHabits.length, 2, "All recurring purchases remain available after all products were added")
+assert.ok(allHabits.every(product => product.inList))
+assert.equal(getFrequentShoppingProducts([], recurringHistory).length, 2, "Skipped products remain available in the independent catalogue")
+assert.equal(getFrequentShoppingProducts([firstAdded], recurringHistory).filter(product => !product.inList).length, 1)
+assert.match(page, /data-shopping-frequent-products/)
+assert.match(page, /frequentProducts\.map\(product =>/)
+assert.match(page, /disabled=\{product\.inList\}/)
+assert.match(page, /Déjà dans la liste/)
+console.log("OK: permanent recurring-product catalogue, skipped and added products remain visible, duplicate additions blocked.")
