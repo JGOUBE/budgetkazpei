@@ -695,6 +695,18 @@ function advisorCostMicroeur(usage: any): number | null {
   if (!Number.isFinite(input) || !Number.isFinite(output) || input < 0 || output < 0) return null
   return Math.ceil((input * 0.15 + output * 0.60) * 1.05)
 }
+function advisorRestrictionContact(language: AssistantLanguage) {
+  return {
+    success: true, restricted: true, contactRequired: true,
+    answer: language === "kreol"
+      ? "Nou la détecté in itilizasyon inhabituel. Out aksè au Konseye lé suspendu pou le moment. Kontakte nout lekip si ou pense sé in erreur : bonjour@budgetkazpei.re. Out bann zot fonctionnalités i reste disponibles."
+      : "Une utilisation inhabituelle du Conseiller a été détectée. Votre accès est temporairement restreint. Si vous pensez qu'il s'agit d'une erreur, contactez notre équipe : bonjour@budgetkazpei.re. Les autres fonctionnalités de votre abonnement restent accessibles.",
+    source: "local_advisor_restriction", language, consumed: false, openAiCallCount: 0,
+    recommendedAidIds: [], recommendedAidNames: [],
+    actions: [{ type: "open_page", target: "contact", label_fr: "Contacter l’équipe", label_kr: "Kontakte nout lekip" }],
+  }
+}
+
 function advisorSafetyContact(language: AssistantLanguage, reason = "") {
   const kr = language === "kreol"
   const pause = ["rate_minute", "rate_hour"].includes(reason)
@@ -956,6 +968,13 @@ Deno.serve(async (req) => {
     }
 
     const context = contextResult.context as AssistantContext
+
+    const { data: restriction, error: restrictionError } = await supabaseAdmin.rpc("advisor_restriction_check", { p_user_id: context.userId })
+    if (restrictionError || !restriction) return jsonResponse({
+      success: false, code: "advisor_guard_unavailable",
+      error: "Le Conseiller est momentanément indisponible. Réessayez plus tard.",
+    }, 503)
+    if (restriction.restricted === true) return jsonResponse(advisorRestrictionContact(context.language))
 
     const localAdministrative = (!context.action ? buildBudgetScenario({question:context.question,mode:context.mode,language:context.language}) : null) || buildLocalAdministrativeAction({question:context.question,mode:context.mode,language:context.language,action:context.action})
     if (localAdministrative) return jsonResponse({success:true,answer:localAdministrative.answer,source:localAdministrative.source,language:context.language,mode:context.mode,consumed:false,openAiCallCount:0,recommendedAidIds:[],recommendedAidNames:[]})
@@ -1393,6 +1412,7 @@ Deno.serve(async (req) => {
       }, 503)
     }
     if (requestReservation.allowed !== true) {
+      if (requestReservation.code === "advisor_restricted") return jsonResponse(advisorRestrictionContact(context.language))
       const isFreeChat = String(requestReservation.code || "").startsWith("offtopic_")
       // Show a friendly advisor answer instead of a technical error or a quota.
       // The server stops here: no OpenAI call, no usage counter increment.
@@ -1438,6 +1458,7 @@ Deno.serve(async (req) => {
         error: "Le Conseiller est momentanément indisponible. Réessayez plus tard." }, 503)
     }
     if (budgetReservation.allowed !== true) {
+      if (budgetReservation.code === "advisor_restricted") return jsonResponse(advisorRestrictionContact(context.language))
       console.info("ADVISOR_API_METER", JSON.stringify({
         type: "local_safety_contact", calls: 0, reason: budgetReservation.code,
       }))
