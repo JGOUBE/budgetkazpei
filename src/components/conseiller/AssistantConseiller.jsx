@@ -769,7 +769,7 @@ export default function AssistantConseiller({
       setAdvisorHandoffContext(null)
       return
     }
-    const groceryKnowHow = buildGroceryKnowHow({question:sentQuestion,language:responseLanguage,mode:currentMode})
+    const groceryKnowHow = !purchaseConstraintFollowUp && !multipleQuestions && !isPersonalPurchaseAnalysisQuestion(sentQuestion) ? buildGroceryKnowHow({question:sentQuestion,language:responseLanguage,mode:currentMode}) : null
     const alternativeAnswer = groceryKnowHow || buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}) || (!purchaseConstraintFollowUp && !multipleQuestions ? buildAdvisorKnowledgeConversation({question:sentQuestion,history,language:responseLanguage,mode:currentMode}) : null)
     if (!multipleQuestions && alternativeAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, ...(alternativeAnswer.source==="local_editorial_knowledge"?{}:contextualTip(alternativeAnswer.answer,prev)), createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
