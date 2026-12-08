@@ -73,3 +73,72 @@ export function buildLocalBudgetPlanningAnswer({question="",insights={},language
   }
   return answer(opening+scenario+daily+caveat,openingKr+scenarioKr+dailyKr+caveatKr)
 }
+
+
+// Short, explicit continuation of a cash-envelope discussion. The state belongs
+// only to the immediately preceding turn and never modifies the saved profile.
+const envelopeAmount=v=>{
+ const n=Number(String(v).replace(",","."))
+ return Number.isFinite(n)&&n>=0&&n<=1000000?cents(n):null
+}
+const envelopeDays=v=>{const n=Number(v);return Number.isInteger(n)&&n>=1&&n<=366?n:null}
+const validEnvelopeState=s=>s?.version===1&&["amount","days","done"].includes(s.pending)&&
+ (s.amountCents===null||(Number.isInteger(s.amountCents)&&s.amountCents>=0&&s.amountCents<=100000000))&&
+ (s.days===null||envelopeDays(s.days)!==null)&&
+ (s.pending==="amount"?s.amountCents===null:s.pending==="days"?s.amountCents!==null&&s.days===null:s.amountCents!==null&&s.days!==null)
+function renderEnvelopeState(s,kr){
+ const result=answer=>({answer,source:"local_cash_envelope_conversation",mode:"budget_depenses",language:kr?"kreol":"fr",planningContext:s})
+ if(s.pending==="amount")return result(kr?"Pou kalkile san konte larzan ou nana pa, kombyin euros i reste aou apré bann factures i reste pou payé ?":"Pour calculer sans compter sur de l'argent que vous n'avez pas, combien d'euros vous reste-t-il après avoir réservé les factures et dépenses indispensables encore à payer ?")
+ if(s.pending==="days")return result(kr?"Dakor, ou nana "+euro(s.amountCents)+". Pou kombyin zour i fo tini ek sa somme-la ?":"D'accord, vous disposez de "+euro(s.amountCents)+". Pour combien de jours cette somme doit-elle vous suffire ?")
+ if(s.amountCents===0)return result(kr?"Ek zéro euro disponible pou "+s.days+" zour, nana poin enveloppe pou réparti. Si ou nana besoin manzé ou payé in dépans indispensable, nou pé regard bann aides adaptées à out situation.":"Avec 0 € disponibles pour "+s.days+" jours, il n'y a pas d'enveloppe à répartir. Si vous devez encore vous nourrir ou couvrir une dépense indispensable, nous pouvons examiner les aides adaptées à votre situation.")
+ const daily=euro(Math.floor(s.amountCents/s.days))
+ return result(kr?"Ek "+euro(s.amountCents)+" pou "+s.days+" zour, ou pé dépans o maximum "+daily+" par zour. Sé d'après somme ou la di, pa out solde bancaire vérifié.":"Avec "+euro(s.amountCents)+" pour "+s.days+" jours, votre enveloppe maximale est de "+daily+" par jour. Ce calcul repose sur le montant que vous avez indiqué, pas sur un solde bancaire vérifié. Si une nouvelle dépense indispensable apparaît, il faudra recalculer.")
+}
+export function buildCashEnvelopeConversation({question="",history=[],insights={},language="fr",mode="general",unavailable=false,now=new Date()}={}){
+ if(!["general","budget_depenses"].includes(mode)||String(question).length>180||(String(question).match(/\?/g)||[]).length>1)return null
+ const q=norm(question),kr=["kr","kreol","cr"].includes(language)
+ if(!q||/\b(?:imagine|invente|fiction|nouveau sujet|autre question|sans rapport)\b/.test(q))return null
+ const latest=Array.isArray(history)?history[0]:null
+ const stamp=Date.parse(latest?.createdAt||"")
+ const age=now.getTime()-stamp
+ const prior=latest?.source==="local_cash_envelope_conversation"&&validEnvelopeState(latest.planningContext)&&Number.isFinite(age)&&age>=0&&age<86400000?latest.planningContext:null
+ const value="(\\d{1,7}(?:[,.]\\d{1,2})?)"
+ const day="(\\d{1,3})"
+ const money="(?:\\s*(?:€|euros?))"
+ const prefix="(?:(?:en fait|finalement|non|je corrige)\\s+)?"
+ let match
+ // An explicit complete envelope is self-contained and wins over old state.
+ match=q.match(new RegExp("^(?:il me reste|j ai|mi nana|je dispose de) "+value+money+" (?:pour|pou) "+day+" (?:jours?|zours?)$"))
+ if(match){
+  const n=envelopeAmount(match[1]),d=envelopeDays(match[2])
+  if(n!==null&&d!==null)return renderEnvelopeState({version:1,pending:"done",amountCents:n,days:d},kr)
+  return null
+ }
+ if(prior){
+  if(/^(?:je ne sais pas|aucune idee|je ne veux pas repondre|je prefere ne pas le dire|mi koné pa|mi kone pa|mi ve pa di|laisse tomber|annule|stop)$/.test(q)&&prior.pending!=="done"){
+   return {answer:kr?"Dakor. Mi préfère pa invente in montant ou in durée. Nou pé reprend kan ou nana info-la.":"D'accord. Je préfère ne pas inventer de montant ou de durée. Nous pourrons reprendre quand vous aurez l'information.",source:"local_cash_envelope_cancelled",mode:"budget_depenses",language:kr?"kreol":"fr"}
+  }
+  const corrected=/^(?:en fait|finalement|non|je corrige)\b/.test(q)
+  if(prior.pending==="amount"||corrected){
+   match=q.match(new RegExp("^"+prefix+"(?:(?:il me reste|j ai|mi nana|je dispose de) )?"+value+(prior.pending==="amount"?money+"?":money)+"$"))
+   if(match){
+    const n=envelopeAmount(match[1])
+    if(n===null)return null
+    return renderEnvelopeState({...prior,amountCents:n,pending:prior.days===null?"days":"done"},kr)
+   }
+  }
+  if(prior.pending==="days"||corrected){
+   match=q.match(new RegExp("^"+prefix+"(?:(?:pour|pou|encore) )?"+day+(prior.pending==="days"?"(?: (?:jours?|zours?))?":" (?:jours?|zours?)")+"$"))
+   if(match){
+    const d=envelopeDays(match[1])
+    if(d===null)return null
+    return renderEnvelopeState({...prior,days:d,pending:prior.amountCents===null?"amount":"done"},kr)
+   }
+  }
+ }
+ // Start only on the exact daily-budget intent, and only if a reliable
+ // existing calculation is not possible. Other planning intents are untouched.
+ if(identifyBudgetPlanningQuestion(question)?.kind!=="daily")return null
+ if(!unavailable&&buildMonthlyPlanningContext(insights))return null
+ return renderEnvelopeState({version:1,pending:"amount",amountCents:null,days:null},kr)
+}
