@@ -951,12 +951,11 @@ export function buildShoppingListShareText({ title = "Liste de courses BudgetKaz
 
 // A habit means purchases on at least three distinct receipts, not three
 // units (or duplicate rows) on the same receipt. Never infer a pairing.
-export function getFrequentShoppingSuggestion(
+export function getFrequentShoppingProducts(
   items: any[] = [],
   shoppingItems: any[] = [],
   promotions: any[] = [],
   resolveIdentity: (item: any, promotions: any[]) => any = item => item,
-  skippedProductKeys: ReadonlySet<string> = new Set<string>(),
 ) {
   const nameKey = (name: string) => shoppingProductGroupingKey({ product_name: name })
   const existingNames = new Set(items.map(item => nameKey(item.name)).filter(Boolean))
@@ -965,12 +964,12 @@ export function getFrequentShoppingSuggestion(
       ...product,
       receiptCount: new Set(product.history.map((row: any) => row.receipt_id).filter(Boolean)).size,
     }))
-    .filter(product => product.receiptCount >= 3 && product.smartSuggestionEligible && product.label &&
-      !skippedProductKeys.has(product.normalizedName))
+    .filter(product => product.receiptCount >= 3 && product.smartSuggestionEligible && product.label)
     .sort((a, b) => b.receiptCount - a.receiptCount || latestTimestamp(b) - latestTimestamp(a) ||
       String(a.label).localeCompare(String(b.label), "fr"))
 
-  return candidates.find(product => {
+  return candidates.map(product => {
+    const isAvailable = (() => {
     const candidate = resolveIdentity(buildShoppingListItemFromSuggestion(product), promotions)
     if (!candidate.name || existingNames.has(nameKey(candidate.name))) return false
     if (findExactShoppingListDuplicate(items, candidate)) return false
@@ -983,5 +982,18 @@ export function getFrequentShoppingSuggestion(
           return check.compatible || check.reason === "package_identity_missing"
         })()))) return false
     return true
-  }) || null
+    })()
+    return { ...product, inList: !isAvailable }
+  })
+}
+
+export function getFrequentShoppingSuggestion(
+  items: any[] = [],
+  shoppingItems: any[] = [],
+  promotions: any[] = [],
+  resolveIdentity: (item: any, promotions: any[]) => any = item => item,
+  skippedProductKeys: ReadonlySet<string> = new Set<string>(),
+) {
+  return getFrequentShoppingProducts(items, shoppingItems, promotions, resolveIdentity)
+    .find(product => !product.inList && !skippedProductKeys.has(product.normalizedName)) || null
 }
