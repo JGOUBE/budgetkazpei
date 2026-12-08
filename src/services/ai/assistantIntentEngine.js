@@ -331,6 +331,9 @@ function buildRemainingAnswer(question, insights) {
   const context = contextOf(insights)
   if (!context.income?.available) return missingResponse(ASSISTANT_INTENTS.BUDGET_REMAINING, insights, "income")
   if (context.expenses?.fixed === null || context.expenses?.fixed === undefined) return missingResponse(ASSISTANT_INTENTS.BUDGET_REMAINING, insights, "fixed")
+  if(context.expenses?.possibleDuplicateCharge===true){
+    return response({fr:"Une charge fixe semble aussi figurer dans tes transactions, avec le même libellé et le même montant. Je risque de la compter deux fois si je calcule ton reste à vivre maintenant. Vérifie si cette opération correspond au paiement de la charge déjà enregistrée. Je ne supprime ni ne corrige automatiquement tes données.",kr:"In sarz fixe i semble osi dann out tranzaksions, ek même nom ek même montant. Mi risque compte ali deux fwa si mi kalkile larzan i reste. Vérifie si sa lé paiement sarz déjà anrezistrée. Mi change rien automatiquement.",intent:ASSISTANT_INTENTS.BUDGET_REMAINING,insights,actions:[action("depenses","Voir mes dépenses","War mon bann dépans")]})
+  }
   // A declared monthly income is a planning input, not cash received.
   if(context.income.basis==="declared"){
     const amount=formatMontant(context.income.declaredMonthly)
@@ -447,6 +450,9 @@ function buildSavingsAnswer(insights) {
 function buildAffordabilityAnswer(insights) {
   const context = contextOf(insights)
   const grocery = context.grocery || {}
+  if(context.expenses?.possibleDuplicateCharge===true||context.income?.basis==="declared"){
+    return response({fr:"Je peux estimer le coût de ta liste, mais pas confirmer qu’elle rentre dans l’argent réellement disponible : "+(context.expenses?.possibleDuplicateCharge?"une charge pourrait être comptée deux fois.":"les revenus du profil ne sont pas des encaissements vérifiés.")+" Combien te reste-t-il après les paiements indispensables ?",kr:"Mi pé estime pri liste, mé mi pé pa confirme larzan réellement disponible. Kombyin i reste aou apré bann paiements indispensables ?",intent:ASSISTANT_INTENTS.BUDGET_SHOPPING_AFFORDABILITY,insights,actions:[action("shoppingList","Voir ma liste de courses","War ma liste courses")]})
+  }
   if (grocery.shoppingListItemsCount === null || grocery.shoppingListItemsCount === undefined) {
     return missingResponse(ASSISTANT_INTENTS.BUDGET_SHOPPING_AFFORDABILITY, insights, "shopping")
   }
