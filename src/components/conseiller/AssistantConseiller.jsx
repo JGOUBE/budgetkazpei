@@ -41,6 +41,7 @@ import { prepareAdvisorAideContext } from "../../services/advisorAideContext"
 import { buildAdvisorRequestBody } from "../../services/advisorRequestPayload"
 import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFormatting"
 import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
+import { buildAdvisorProfileCheck } from "../../services/ai/proactiveAdvisor.js"
 import { buildAdvisorKnowledgeConversation } from "../../services/ai/advisorKnowledgeConversation.js"
 import { selectReunionProfileOpportunity, buildReunionAidClarification, buildReunionProfileAidOverview, buildVerifiedReunionAnswer, buildReunionSourceFollowUp } from "../../services/ai/reunionVerifiedKnowledge.js"
 import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
@@ -775,9 +776,10 @@ export default function AssistantConseiller({
     const realAudit = !multipleQuestions && !purchaseConstraintFollowUp && !contractDetailFollowUp && !needsContextualReasoning && ["general","budget_depenses"].includes(currentMode) && auditKind && (auditKind!=="priorities"||explicitBudget||previousBudget)
     const realLocal = !multipleQuestions && (buildReunionSourceFollowUp({question:sentQuestion,history,language:responseLanguage,mode:currentMode}) || (!purchaseConstraintFollowUp && !needsContextualReasoning && buildVerifiedReunionAnswer({question:sentQuestion,language:responseLanguage,mode:currentMode})))
     const realAidOverview = !multipleQuestions && !needsContextualReasoning && buildReunionProfileAidOverview({question:sentQuestion,profile:currentProfile,insights:questionInsights,history,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
-    if (access?.canUseAdvisor && (realLocal || realAidOverview || realAudit)) {
-      const audit = realAudit && !realLocal && !realAidOverview ? answerAssistantQuestion({question:sentQuestion,insights:loadingInsights||financialContextError?{}:questionInsights,history}) : null
-      const result = realLocal || realAidOverview || {answer:selectAssistantAnswerText(audit,responseLanguage),actions:audit.actions||[],source:"local_budget_audit",mode:"budget_depenses",language:responseLanguage,intent:audit.intent,auditContext:audit.auditContext||null}
+    const realProfile = !multipleQuestions && buildAdvisorProfileCheck({question:sentQuestion,profile:currentProfile,userId:user?.id,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
+    if (access?.canUseAdvisor && (realLocal || realProfile || realAidOverview || realAudit)) {
+      const audit = realAudit && !realLocal && !realProfile && !realAidOverview ? answerAssistantQuestion({question:sentQuestion,insights:loadingInsights||financialContextError?{}:questionInsights,history}) : null
+      const result = realLocal || realProfile || realAidOverview || {answer:selectAssistantAnswerText(audit,responseLanguage),actions:audit.actions||[],source:"local_budget_audit",mode:"budget_depenses",language:responseLanguage,intent:audit.intent,auditContext:audit.auditContext||null}
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...result, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
       setPendingMessage(null)
