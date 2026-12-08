@@ -481,3 +481,79 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  assert.match(front,/formatAdvisorAnswer\(item.contextualDiscovery.body\)/)
  console.log("OK: local knowledge + real profile/charges, bounded AI references, bilingual opportunities, stale and duplicate exclusions.")
 }
+
+
+// REUNION_MULTI_FACTOR_V1
+{
+ const {selectReunionProfileOpportunity:tip}=await import("../src/services/ai/reunionVerifiedKnowledge.js")
+ const now=new Date("2026-12-08T12:00:00Z")
+ const base={question:"Comment optimiser mon budget ?",answer:"Voici une analyse de vos dépenses.",now}
+ const charge=(nom,montant,frequency="monthly",extra={})=>({id:nom,nom,montant,frequency,...extra})
+ const withCharges=rows=>({dataAvailability:{recurringCharges:true},recurringCharges:rows})
+ const edf=withCharges([charge("EDF",100)])
+ for(const language of ["fr","kreol"]){
+   const r=tip({...base,language,profile:{revenus_foyer:"1600,00"},insights:edf})
+   assert.equal(r?.id,"reunion-profile:edf-options")
+   assert.match(r.body,/6 %/)
+   assert.ok(r.body.replace(/\s/g,"").includes("1200,00€"))
+ }
+ for(const profile of [{},{revenus_foyer:null},{revenus_foyer:0},{revenus_foyer:"inconnu"},{revenus_foyer:"1600 euros"},{revenus_foyer:true}]){
+   const r=tip({...base,profile,insights:edf})
+   assert.equal(r?.id,"reunion-profile:edf-options")
+   assert.ok(!r.body.includes("%"))
+ }
+ assert.ok(!tip({...base,profile:{revenus_foyer:1600},insights:{...edf,budgetInputs:{income:1900}}}).body.includes("%"))
+ assert.ok(!tip({...base,profile:{revenus_foyer:1600},insights:{...edf,currentMonth:{incomes:500}}}).body.includes("20 %"))
+ const receives=(label,amount=200)=>({revenus_details:{aides:[{label,amount}]}})
+ const parent={situation_familiale:"parent_isole",nombre_enfants:2}
+ assert.equal(tip({...base,profile:{...parent,...receives("CMG")}}),null)
+ assert.equal(tip({...base,profile:{...parent,...receives("Complément de libre choix du mode de garde")}}),null)
+ assert.equal(tip({...base,profile:{...parent,...receives("CMG",0)}})?.id,"reunion-profile:cmg-childcare")
+ assert.equal(tip({...base,profile:{...parent,...receives("APL")}})?.id,"reunion-profile:cmg-childcare")
+ assert.equal(tip({...base,profile:receives("CSS"),insights:withCharges([charge("Mutuelle",80)])}),null)
+ const job={situation_professionnelle:"demandeur_emploi",...receives("RSA",600)}
+ const transport=withCharges([charge("Carburant",70)])
+ for(const language of ["fr","kreol"]){
+  const r=tip({...base,profile:job,insights:transport,language})
+  assert.equal(r?.id,"reunion-profile:afip-reunion")
+  assert.match(r.body,/AFIP/)
+  assert.match(r.body,/https:\/\//)
+ }
+ assert.equal(tip({...base,profile:job,insights:{}})?.id,"reunion-profile:employment-mobility")
+ assert.equal(tip({...base,profile:{situation_professionnelle:"salarie",...receives("RSA")},insights:transport}),null)
+ assert.equal(tip({...base,profile:{situation_professionnelle:"demandeur_emploi",...receives("RSA",0)},insights:transport})?.id,"reunion-profile:employment-mobility")
+ assert.equal(tip({...base,profile:job,insights:withCharges([charge("Carburant",70,"monthly",{active:false})])})?.id,"reunion-profile:employment-mobility")
+ assert.equal(tip({...base,profile:job,insights:transport,history:[{question:"Je viens de trouver un emploi."}]}),null)
+ assert.equal(tip({...base,profile:job,insights:transport,history:[{question:"Je ne touche plus le RSA."}]}),null)
+ assert.equal(tip({...base,profile:job,insights:transport,answer:"Il me manque des chiffres pour établir ce bilan."}),null)
+ const food={
+   dataAvailability:{transactions:true,shoppingItems:true,explicitBudgetTargets:true},
+   budgetAdvisorContext:{period:{type:"current_month_to_date",end:"2026-12-08"},budgetTargets:[{category:"alimentaire",amount:300}],grocery:{currentSpend:350}},
+   shoppingHabits:{available:true,end:"2026-12-08",products:[{label:"BANANES",purchaseDays:5,purchaseVisits:5}]}
+ }
+ for(const language of ["fr","kreol"]){
+   const r=tip({...base,insights:food,language})
+   assert.equal(r?.id,"reunion-profile:produce-price-monitoring")
+   assert.ok(r.reason.replace(/\s/g,"").includes("50,00€"))
+   assert.match(r.body,/BANANES/)
+   assert.match(r.body,/DAAF/)
+ }
+ for(const change of [
+  {dataAvailability:{...food.dataAvailability,explicitBudgetTargets:false}},
+  {dataAvailability:{...food.dataAvailability,transactions:false}},
+  {dataAvailability:{...food.dataAvailability,shoppingItems:false}},
+  {budgetAdvisorContext:{...food.budgetAdvisorContext,period:{type:"current_month_to_date",end:"2026-12-01"}}},
+  {budgetAdvisorContext:{...food.budgetAdvisorContext,grocery:{currentSpend:310}}},
+  {budgetAdvisorContext:{...food.budgetAdvisorContext,grocery:{currentSpend:250}}},
+  {budgetAdvisorContext:{...food.budgetAdvisorContext,budgetTargets:[{category:"alimentaire",amount:null}]}},
+  {shoppingHabits:{...food.shoppingHabits,end:"2026-11-30"}},
+  {shoppingHabits:{...food.shoppingHabits,products:[{label:"JUS DE BANANES",purchaseDays:8,purchaseVisits:8}]}},
+  {shoppingHabits:{...food.shoppingHabits,products:[{label:"BANANES",purchaseDays:1,purchaseVisits:1}]}}
+ ])assert.equal(tip({...base,insights:{...food,...change}}),null,JSON.stringify(change))
+ assert.equal(tip({...base,insights:food,history:[{},{},{discoveryId:"reunion-profile:produce-price-monitoring"}]}),null)
+ const front=await readFile(new URL("../src/components/conseiller/AssistantConseiller.jsx",import.meta.url),"utf8")
+ assert.match(front,/planningAnswer.source === "local_budget_planning" \? contextualTip\(planningAnswer.answer,prev\)/)
+ const service=await readFile(new URL("../src/services/ai/assistantInsightsService.js",import.meta.url),"utf8")
+ assert.match(service,/explicitBudgetTargets: Array.isArray\(budgetTargets\) && budgetTargets.length > 0/)
+ console.log("OK: combined household evidence, declared income ratios, recorded benefits, real grocery targets and profile corrections.")
+}
