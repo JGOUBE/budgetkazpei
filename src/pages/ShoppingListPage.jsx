@@ -676,7 +676,8 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     [estimate.items, retailObservedOffers, smartRetailPromotions],
   )
 
-  const shareText = useMemo(() => buildShoppingListShareText({ title: snapshotTitle(txt), estimate }), [estimate, txt])
+  const currentListTitle = editingSnapshot?.title || snapshotTitle(txt)
+  const shareText = useMemo(() => buildShoppingListShareText({ title: currentListTitle, estimate }), [estimate, currentListTitle])
   const hasQueryWithoutResult = query.trim().length > 0 &&
     suggestions.historical.length === 0 &&
     suggestions.observed.length === 0 &&
@@ -890,9 +891,11 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: snapshotTitle(txt), text: shareText })
-        await saveSnapshot("native_share")
-        await refreshSnapshots()
+        await navigator.share({ title: currentListTitle, text: shareText })
+        if (!editingSnapshot) {
+          await saveSnapshot("native_share")
+          await refreshSnapshots()
+        }
         setNotice({ message: txt.sharedNative, kind: "success" })
         return
       } catch (error) {
@@ -902,6 +905,8 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
 
     setShareModal({
       text: shareText,
+      title: currentListTitle,
+      snapshot: editingSnapshot,
       items: buildShoppingBasketSnapshotItems(estimate.items),
       totalEstimated: estimate.total,
       missingPriceCount: estimate.missingPriceCount,
@@ -918,7 +923,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     }
 
     if (method === "email") {
-      window.location.href = `mailto:?subject=${encodeURIComponent(snapshotTitle(txt))}&body=${encoded}`
+      window.location.href = `mailto:?subject=${encodeURIComponent(shareModal?.title || currentListTitle)}&body=${encoded}`
       setNotice({ message: txt.emailReady, kind: "success" })
     }
 
@@ -932,13 +937,16 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
       setNotice({ message: txt.whatsappReady, kind: "success" })
     }
 
-    await saveSnapshot(method, shareModal || {})
-    await refreshSnapshots()
+    // Sharing a saved list must not insert a second copy or extend its retention.
+    if (!shareModal?.snapshot && !editingSnapshot) {
+      await saveSnapshot(method, shareModal || {})
+      await refreshSnapshots()
+    }
     setShareModal(null)
   }
 
   async function deleteSnapshot(id) {
-    if (!id || deleteInFlightRef.current.has(id)) return
+    if (!id || editingSnapshot?.id === id || deleteInFlightRef.current.has(id)) return
     if (!window.confirm(txt.deleteConfirm)) return
 
     const previousSnapshot = snapshots.find(row => row.id === id) || null
@@ -957,6 +965,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
 
     try {
       await markShoppingListSnapshotDeleted({ userId: user?.id, id })
+      writePendingShoppingSnapshot({ userId: user?.id, id, items: null })
       deletedSnapshotIdsRef.current.add(id)
       setPreviewSnapshot(prev => prev?.id === id ? null : prev)
 
