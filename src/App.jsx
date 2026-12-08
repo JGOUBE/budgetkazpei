@@ -46,6 +46,7 @@ import RewardsPage from "./pages/RewardsPage"
 import GoodDealsPage from "./pages/GoodDealsPage"
 import GoodDealsReviewPage from "./pages/admin/GoodDealsReviewPage"
 import RetailPriceValidationPage from "./pages/admin/RetailPriceValidationPage"
+import AdvisorRestrictionsPage from "./pages/admin/AdvisorRestrictionsPage"
 import PremiumLandingPage from "./pages/PremiumLandingPage"
 import PublicHomePage from "./pages/PublicHomePage"
 import PrivacyPage from "./pages/PrivacyPage"
@@ -1036,6 +1037,10 @@ function BudgetKazPeiApp({
               navigate(APP_ROUTE, { replace: true })
             }}
           />
+        )}
+
+        {activeNav === "advisorRestrictionsAdmin" && (
+          <AdvisorRestrictionsPage profile={profile} profileLoading={profileLoading} />
         )}
 
         {activeNav === "retailPriceAdminReview" && (
