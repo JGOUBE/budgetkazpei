@@ -41,7 +41,7 @@ import { buildAdvisorRequestBody } from "../../services/advisorRequestPayload"
 import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFormatting"
 import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
 import { buildAdvisorKnowledgeConversation } from "../../services/ai/advisorKnowledgeConversation.js"
-import { selectReunionProfileOpportunity } from "../../services/ai/reunionVerifiedKnowledge.js"
+import { selectReunionProfileOpportunity, buildReunionAidClarification } from "../../services/ai/reunionVerifiedKnowledge.js"
 import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
 import { selectAdvisorInitiative, buildSavingsGoalInitiative, buildNetSavingsAnswer } from "../../services/ai/advisorInitiative.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
@@ -761,7 +761,7 @@ export default function AssistantConseiller({
 
     // Resolve only the immediate structured clarification, never an old topic.
     const envelopeAnswer = access?.canUseAdvisor && !multipleQuestions && !purchaseConstraintFollowUp
-      ? (buildCashEnvelopeConversation({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}) || buildFinancialClarification({question:sentQuestion,history,language:responseLanguage,mode:currentMode}))
+      ? (buildCashEnvelopeConversation({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}) || buildFinancialClarification({question:sentQuestion,history,language:responseLanguage,mode:currentMode}) || buildReunionAidClarification({question:sentQuestion,profile:currentProfile,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}))
       : null
     if (envelopeAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...envelopeAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
