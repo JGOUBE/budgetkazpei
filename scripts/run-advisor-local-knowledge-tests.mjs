@@ -1120,3 +1120,35 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  }
  console.log("OK: complex personal decisions use reasoning rather than a statistic.")
 }
+
+
+// ADVISOR_RECURRING_CHARGES_COVERAGE_V1
+{
+ const {compactBudgetContext:server,compactRecurringChargeContext:compact}=await import("../supabase/functions/assistant-aisupabase/engine/routing/compactAdvisorContext.mjs")
+ const {buildAdvisorRequestBody:payload}=await import("../src/services/advisorRequestPayload.js")
+ const {answerAssistantQuestion:answer}=await import("../src/services/ai/assistantIntentEngine.js")
+ const rows=[["Loyer",950,"logement"],["Assurance A",37.35,"assurances"],["Assurance B",26.96,"assurances"],["Stockage A",25,"divers"],["Stockage B",25,"divers"],["Assurance C",20.84,"assurances"],["Forfait A",15.99,"telephonie"],["Forfait B",9.99,"telephonie"],["Assurance habitation",7.75,"assurances"],["Forfait C",1.99,"telephonie"],["Épargne retraite",50,"divers"]].map(([label,amount,category],i)=>({id:"test-"+i,label,amount,category,monthlyAmount:amount,frequency:"monthly"})).sort((a,b)=>b.amount-a.amount)
+ const b={recurringCharges:rows,expenses:{fixed:1170.87}}
+ for(const c of [compact(b),server(b),server(payload({originalQuestion:"Analyse mon budget",localContext:{financial:{intent:"budget_general",budgetAdvisorContext:{...b,shoppingHabits:{filler:"x".repeat(7000)}}}}}).localContext.financial.budgetAdvisorContext)]){
+   assert.equal(c.recurringCharges.length,11)
+   assert.equal(c.recurringChargeCoverage.complete,true)
+   assert.equal(c.recurringChargeCoverage.categoryTotals.find(r=>r.category==="telephonie").monthlyAmount,27.97)
+   assert.equal(c.recurringChargeCoverage.categoryTotals.find(r=>r.category==="telephonie").count,3)
+   assert.equal(c.recurringChargeCoverage.categoryTotals.find(r=>r.category==="assurances").monthlyAmount,92.9)
+   assert.ok(c.recurringCharges.some(r=>r.label==="Forfait C"))
+   assert.ok(c.recurringCharges.every(r=>!Object.hasOwn(r,"id")))
+ }
+ const large={recurringCharges:Array.from({length:35},(_,i)=>({label:"Contrat "+i,amount:10,monthlyAmount:10,frequency:"monthly",category:"divers"}))}
+ const twice=server(compact(large))
+ assert.equal(twice.recurringCharges.length,24)
+ assert.equal(twice.recurringChargeCoverage.totalCount,35)
+ assert.equal(twice.recurringChargeCoverage.complete,false)
+ assert.equal(twice.recurringChargeCoverage.categoryTotals[0].monthlyAmount,350)
+ const a=answer({question:"Analyse mon budget et dis-moi où je pourrais économiser sans changer mon mode de vie.",insights:{budgetAdvisorContext:b}})
+ assert.match(a.fr,/3 charges de téléphonie/)
+ assert.match(a.fr,/27,97/)
+ assert.match(a.fr,/335,64/)
+ for(const r of ["Forfait A","Forfait B","Forfait C"])assert.ok(a.fr.includes(r))
+ assert.match(a.fr,/pas une économie acquise/)
+ console.log("OK: all ordinary recurring charges, grouped contracts and explicit coverage across client and server.")
+}
