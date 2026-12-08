@@ -919,3 +919,89 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  }
  console.log("OK: independently replayed realistic conversations, grouped amounts, corrections, reserves, staged pricing and energy comparisons.")
 }
+
+
+// REUNION_CONTEXTUAL_QUALITY_V1
+{
+ const {requiresContextualAdvisorReasoning:reason,shouldUseLocalBudgetAnswer:useLocal}=await import("../src/services/advisorQuestionRouter.js")
+ const {buildReunionSourceFollowUp:source,buildVerifiedReunionAnswer:local}=await import("../src/services/ai/reunionVerifiedKnowledge.js")
+ const {buildAdvisorProfileCheck:profileCheck}=await import("../src/services/ai/proactiveAdvisor.js")
+ const {compactAdvisorHistoryText:compact,buildAdvisorRequestBody:payload}=await import("../src/services/advisorRequestPayload.js")
+ const now=new Date("2026-12-08T12:00:00Z")
+ const history=[{question:"Analyse mon budget et dis-moi où je pourrais économiser.",source:"local_budget_audit",mode:"budget_depenses",createdAt:now.toISOString()}]
+ for(const question of [
+  "Je fais déjà tout ce que tu me proposes.",
+  "Ce sont des conseils trop évidents. Trouve-moi autre chose.",
+  "Peux-tu me démontrer concrètement l'économie sur une année ?",
+  "Tu n'as pas tenu compte de ma situation personnelle.",
+  "Je ne veux pas changer mes habitudes alimentaires.",
+  "Es-tu certain que cela fonctionne ainsi à La Réunion ?",
+  "D'où tiens-tu cette information ?",
+  "Je ne veux pas changer de magasin.",
+  "Je préfère garder mes marques.",
+  "Je fais déjà attention à tout. Trouve-moi des économies auxquelles je n'aurais pas pensé."
+ ]){
+  assert.equal(reason(question,history),true,question)
+  assert.equal(useLocal({question,history,intent:"budget_general",mode:"budget_depenses"}),false,question)
+ }
+ for(const question of ["Combien ai-je dépensé en courses ce mois-ci ?","Analyse mon budget et dis-moi où je pourrais économiser sans changer mon mode de vie.","Pourquoi le soleil est-il jaune ?","Quel est le prix du carburant à La Réunion ?","Je veux comparer deux forfaits."]){
+  assert.equal(reason(question,history),false,question)
+ }
+ assert.equal(reason("Je fais déjà tout ce que tu me proposes.",[]),false)
+ assert.equal(reason("Je fais déjà tout ce que tu me proposes.",[{question:"Pourquoi le soleil est-il jaune ?",source:"ai",mode:"general"}]),false)
+ assert.equal(reason("Comment réduire mes dépenses sans investir ?",[]),true)
+ assert.equal(reason("Imagine un conseil pour économiser sans changer de magasin",history),false)
+ const question="Est-ce vraiment intéressant de faire le plein dans une autre station-service à La Réunion ?"
+ for(const language of ["fr","kreol"]){
+   const initial=local({question,language,now})
+   const h=[{...initial,createdAt:now.toISOString(),question}]
+   for(const q of ["D'où tiens-tu cette information ?","Quelle est ta source ?","Es-tu certain que cela fonctionne ainsi à La Réunion ?","Le lien officiel"]){
+     const result=source({question:q,history:h,language,now})
+     assert.equal(result.localKnowledgeId,"fuel-regulation")
+     assert.equal(result.sourceFresh,true)
+     assert.match(result.answer,/08\/12\/2026/)
+     assert.match(result.answer,/reunion\.gouv\.fr/)
+     assert.ok(!result.answer.includes("124 €"))
+   }
+   assert.equal(source({question:"D'où tiens-tu cette information ?",history:h,language,now:new Date("2026-12-10")}),null)
+   assert.equal(source({question:"Quelle est ta source ?",history:[{source:"ai",question:"Météo",createdAt:now.toISOString()},...h],language,now}),null)
+   assert.equal(source({question:"Quel est le prix du carburant aujourd'hui ?",history:h,language,now}),null)
+   const stale=source({question:"Quelle est ta source ?",history:[{...initial,createdAt:"2027-03-01T10:00:00Z"}],language,now:new Date("2027-03-01T12:00:00Z")})
+   assert.equal(stale.sourceFresh,false)
+   assert.match(stale.answer,/reunion\.gouv\.fr/)
+ }
+ const full={id:"test",revenus_foyer:0,nombre_enfants:0,commune:"Saint-Leu",logement:"locataire",situation_familiale:"seul",situation_professionnelle:"demandeur_emploi"}
+ for(const language of ["fr","kreol"]){
+  const q="Quelles informations te manquent dans mon profil pour mieux me conseiller ?"
+  const complete=profileCheck({question:q,profile:full,userId:"test",language})
+  assert.equal(complete.source,"local_profile_check")
+  assert.match(complete.answer,/six/)
+  const incomplete=profileCheck({question:q,profile:{...full,revenus_foyer:null,commune:""},userId:"test",language})
+  assert.match(incomplete.answer,/- revenus/)
+  assert.match(incomplete.answer,/- commune/)
+  assert.ok(!/- (?:nombre d.enfants|nombre zanfan)/.test(incomplete.answer))
+  const denied=profileCheck({question:q,profile:full,userId:"other",language})
+  assert.ok(!denied.answer.includes("Saint-Leu"))
+  assert.ok(!denied.answer.includes("six"))
+  assert.equal(profileCheck({question:"Quels sont mes droits avec mon profil ?",profile:full,userId:"test",language}),null)
+  assert.equal(profileCheck({question:q,profile:full,userId:"test",language,mode:"generer_courrier"}),null)
+ }
+ const long="Voici l'analyse de ton budget. "+"Les postes enregistrés sont présentés avec leur période, sans prétendre qu'ils sont excessifs. ".repeat(20)+"Pour avancer, quel montant paies-tu pour les données mobiles ?"
+ const clipped=compact(long,430)
+ assert.ok(clipped.length<=430)
+ assert.match(clipped,/Voici l'analyse/)
+ assert.match(clipped,/quel montant paies-tu pour les données mobiles/)
+ assert.match(clipped,/passage intermédiaire omis/)
+ assert.equal(compact("Courte réponse",430),"Courte réponse")
+ const body=payload({originalQuestion:"12,45 €",recentHistory:[{question:"Analyse mon budget",answer:long}],referenceDate:now})
+ assert.equal(body.originalQuestion,"12,45 €")
+ assert.ok(body.recentHistory[0].answer.length<=430)
+ assert.match(body.recentHistory[0].answer,/quel montant paies-tu pour les données mobiles/)
+ const front=await readFile(new URL("../src/components/conseiller/AssistantConseiller.jsx",import.meta.url),"utf8")
+ assert.match(front,/const needsContextualReasoning = requiresContextualAdvisorReasoning/)
+ assert.match(front,/const realAudit = [^\n]+!needsContextualReasoning/)
+ assert.match(front,/const habitAnswer = !needsContextualReasoning/)
+ assert.match(front,/buildReunionSourceFollowUp\(\{question:sentQuestion,history/)
+ assert.match(front,/buildAdvisorProfileCheck\(\{question:sentQuestion,profile:currentProfile,userId:user\?\.id/)
+ console.log("OK: contextual objections, evidence requests, fresh source provenance, profile completion and bounded conversational continuity.")
+}
