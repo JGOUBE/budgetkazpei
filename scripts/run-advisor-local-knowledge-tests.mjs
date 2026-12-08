@@ -437,6 +437,7 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  }
  assert.equal(tip({...base,profile,answer:"Pensez à l'aide à la mobilité de France Travail."}),null)
  assert.equal(tip({...base,profile,history:[{answer:"Il existe une aide au déplacement."}]}),null)
+ assert.equal(tip({...base,profile,question:"Comment optimiser mon budget maintenant que je suis salarié ?"}),null)
  assert.equal(tip({...base,profile,unavailable:true}),null)
  assert.equal(tip({...base,profile,mode:"generer_courrier"}),null)
  assert.equal(tip({...base,profile:{commune:"Saint-Leu",nombre_enfants:2},question:"Comment optimiser mon budget à Saint-Paul ?"}),null)
@@ -457,6 +458,17 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
    assert.equal(x.confidence,"repere_documentaire_a_confirmer")
   }
   assert.equal(refs({question,now:new Date("2028-01-01")}).length,0)
+ }
+ // Test the existing server filter itself: it preserves punctuation and rejects
+ // terms shorter than five characters. No Edge Function deployment is required.
+ const serverSource=await readFile(new URL("../supabase/functions/assistant-aisupabase/index.ts",import.meta.url),"utf8")
+ const start=serverSource.indexOf("function selectRelevantAdvisorOrientation(")
+ const end=serverSource.indexOf("\nfunction buildUserPrompt(",start)
+ assert.ok(start>=0&&end>start)
+ const serverFilter=new Function("normalizeText",serverSource.slice(start,end).replace("value: unknown","value")+"\nreturn selectRelevantAdvisorOrientation")(s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""))
+ for(const [question,label] of [["Mon abonnement EDF me coûte trop cher.","EDF Réunion"],["Quel montant CSS avec mes revenus ?","Assurance Maladie"],["Ma facture d’eau a augmenté.","Office de l'eau"],["Quelle aide FSL ?","Département"],["Je dois aller à un entretien d’embauche.","France Travail"]]){
+  const request=buildAdvisorRequestBody({originalQuestion:question,assistantMode:"budget_depenses",referenceDate:now})
+  assert.ok(serverFilter(request.reunionOrientation,question).some(x=>x.nom.includes(label)),question)
  }
  assert.equal(refs({question:"Quelle est la météo ?",now}).length,0)
  assert.equal(refs({question:"Imagine des frais bancaires fictifs",now}).length,0)
