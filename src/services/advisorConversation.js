@@ -425,6 +425,7 @@ export function resolveAdvisorBudgetNoDataAdvice({
   if (!text || text.length > 160 || text.split(" ").length > 31 ||
       !ADVISOR_BUDGET_ADVICE_REQUEST.test(text) ||
       /\d/.test(text) || ADVISOR_BUDGET_ADVICE_EXCLUSIONS.test(text) ||
+      /\b(?:sans|sauf|ne veux pas|ne souhaite pas|je prefere garder|pas envie|impossible|mi ve pa|mi veu pa|pa kapab|allerg\w*|intoler\w*|diabete|regime|et aussi|et combien|et comment|prix du jour|aujourd hui)\b/.test(text) ||
       looksPlayfulOrFictionalQuestion(question)) return null
 
   // The client shows newest turns first. We accept the latest real financial
@@ -459,7 +460,7 @@ export function resolveAdvisorBudgetNoDataAdvice({
   if (!topic) return null
   const priorAdvice = history.slice(0, anchorIndex + 1)
     .some(item => item?.source === "local_budget_advice")
-  const explicitAlternative = /\b(?:autre chose|quoi d autre|et sinon|sinon quoi|alternatives?|autres? (?:solutions?|pistes?|idees?))\b/.test(text)
+  const explicitAlternative = /\b(?:autre chose|quoi d autre|et sinon|sinon quoi|alternatives?|autres? (?:solutions?|pistes?|idees?)|lezot (?:lidees?|lide|solisions?|solutions?|pistes?))\b/.test(text)
   const alternative = priorAdvice || explicitAlternative
   const answers = ADVISOR_NO_DATA_ADVICE[topic.category] || ADVISOR_GENERIC_NO_DATA_ADVICE
   const kr = ["kreol", "kr", "cr"].includes(language)
