@@ -699,16 +699,17 @@ export function selectReunionProfileOpportunity({question="",answer="",profile={
 // Explicit CSS pre-screen: use declared facts, but do not turn a monthly
 // budget income into the legally assessed resource base. No extra collection
 // of medical information or permanent profile changes.
-export function buildReunionAidClarification({question="",profile={},insights={},language="fr",mode="general",unavailable=false,now=new Date()}={}){
+export function buildReunionAidClarification({question="",profile={},insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
  if(!["general","budget_depenses","trouver_aide"].includes(mode)||String(question).length>160||(String(question).match(/\?/g)||[]).length>1)return null
  const q=norm(question),kr=["kr","kreol","cr"].includes(language)
  if(!/^(?:ai je droit a (?:la )?|est ce que j ai droit a (?:la )?|suis je eligible a (?:la )?|comment verifier (?:mon droit|mes droits) a (?:la )?|comment savoir si j ai droit a (?:la )?)(?:css|c2s|complementaire sante solidaire|cmu c)$/.test(q))return null
  const row=rowById("css-reunion")
  if(!row||!isFreshRow(row,now))return null
- const labels=unavailable?[]:recordedAidLabels(profile,insights)
+ const profileUncertain=unavailable||recentProfileCorrection(Array.isArray(history)?history:[])
+ const labels=profileUncertain?[]:recordedAidLabels(profile,insights)
  const css=aidAlreadyRecorded("css-reunion",labels)
  const rsa=labels.some(x=>x==="rsa"||includesTerm(x,"revenu de solidarite active")||includesTerm(x,"rsa socle"))
- const income=unavailable?null:declaredMonthlyBaseline(profile,insights)
+ const income=profileUncertain?null:declaredMonthlyBaseline(profile,insights)
  const opening=css?(kr?"CSS i figure déjà dann out revenus renseignés. Vérifie out attestation ek date fin droits : sa inscription la pa preuve droits actifs. ":"La CSS figure déjà dans les informations renseignées. Vérifiez votre attestation et la date de fin des droits : cette inscription ne prouve pas qu'ils sont encore actifs. "):rsa?(kr?"RSA i figure dann out profil. Si ou bénéficie toujours du RSA, CSS sans participation lé attribuée automatiquement sauf opposition ; vérifie attestation avant change mutuelle. ":"Le RSA figure dans votre profil. Si vous en bénéficiez toujours, la CSS sans participation est attribuée automatiquement sauf opposition ; vérifiez votre attestation avant tout changement de mutuelle. "):income!==null?(kr?"Out revenus mensuels renseignés lé connus, mé sa chiffre seul i suffit pa pou valide CSS. ":"Vos revenus mensuels renseignés sont connus, mais ce chiffre seul ne permet pas de confirmer vos droits à la CSS. "):""
  const body=kr?"La Rényon, plafonds DOM i applique. Pour vérifie droit, faut ressources du foyer pendant bann douze mwa civils avan le mwa ki précède demande, ek composition foyer selon règles CSS. Servi simulateur officiel Ameli ; résilie pa mutuelle avan confirmation.":"À La Réunion, les plafonds des DOM s'appliquent. La vérification porte sur les ressources du foyer pendant les douze mois civils précédant le mois qui précède la demande, et sur la composition du foyer au sens de la CSS. Utilisez le simulateur officiel accessible depuis Ameli. Ne résiliez pas votre mutuelle avant confirmation des droits."
  return {answer:opening+body+"\n\n[Ameli – simulateur et démarche CSS]("+row.source+")",source:"local_reunion_aid_clarification",mode:"trouver_aide",language:kr?"kreol":"fr",localKnowledgeId:row.id,sourceCheckedAt:row.checkedAt,sourceFresh:true}
