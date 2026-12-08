@@ -62,7 +62,27 @@ export function isSelfContainedNewQuestion(question = "") {
   return true
 }
 
-export function shouldUseLocalBudgetAnswer({question = "",mode = "general",intent = "unknown"} = {}) {
+
+// Contextual requests must not be reduced to the same budget summary.
+// Explicit restrictions, rejected suggestions and requests for justification
+// need the full question and the preceding exchange; specialized calculators
+// and verified-source follow-ups may still answer deterministically.
+export function requiresContextualAdvisorReasoning(question="",history=[]){
+ const q=normalizeAidTopicText(question)
+ if(!q||looksPlayfulOrFictionalQuestion(question))return false
+ const prev=Array.isArray(history)?history[0]:null
+ const financial=PERSONAL_BUDGET.test(normalizeAidTopicText(prev?.question||""))||
+  /^(?:local_budget|local_recurring_purchase|local_shopping|local_purchase|local_financial|local_cash|local_reunion)/.test(String(prev?.source||""))||
+  /^(?:budget_depenses|trouver_aide)$/.test(String(prev?.mode||""))
+ const explicit=/\b(?:sans (?:changer (?:de magasin|de marque|mes habitudes alimentaires)|reduire (?:les quantites|la qualite|mes repas)|toucher a|faire plusieurs magasins|trajet supplementaire|investir|cuisiner)|je (?:ne )?(?:veux|souhaite) pas (?:changer|reduire|supprimer|toucher|cuisiner)|je prefere (?:garder|conserver)|je fais deja attention a tout|economies auxquelles je n aurais pas pense)\b/.test(q)
+ const target=/\b(?:economis\w*|economies?|budget|depenses|courses|achats|payer moins|reduire)\b/.test(q)
+ if(explicit&&(financial||target))return true
+ if(!financial)return false
+ return /^(?:je fais deja tout|je fais deja ca|je connais deja|je le sais deja|j ai deja tout|j ai deja optimise|ce sont des conseils trop evidents|c est trop evident|c est trop generique|ce n est pas adapte|tu n as pas tenu compte|tu te repetes|tu me repetes|je t ai deja dit|trouve moi (?:autre chose|quelque chose de moins evident)|propose moi autre chose|peux tu me demontrer|demontre moi|explique moi ton calcul|sur quoi te bases tu|d ou tiens tu|es tu certain|es tu sur|pourquoi ce conseil|et sur une annee|et par an)\b/.test(q)
+}
+
+export function shouldUseLocalBudgetAnswer({question = "",mode = "general",intent = "unknown",history = []} = {}) {
+  if (requiresContextualAdvisorReasoning(question,history)) return false
   if (hasExplicitCashEnvelope(question)) return false
   if (intent === "unknown") return false
   if (looksPlayfulOrFictionalQuestion(question)) return false
