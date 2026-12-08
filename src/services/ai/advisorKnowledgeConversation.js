@@ -14,7 +14,31 @@ const excluded=/\b(?:caf|rsa|apl|ccas|aides?|urgence|allerg\w*|diabete|malade|da
 const explicit=/^(?:donne(?:z)? moi |propose(?:z)? moi |je voudrais |je cherche |une |des |quelles? |quels? |avez vous |as tu )?(?:(?:une |des |quelques |deux |trois )?(?:astuces?|conseils?|idees?|pistes?)|le saviez vous|ou te kone)\b/
 // A short acceptance, rejection or request for another idea can continue only the immediately preceding editorial answer.
 const follow=/^(?:une autre(?: astuce| idee| piste)?|un autre conseil|autre chose|encore une|encore un|et sinon|quoi d autre|in lot lide|in lot solisyon|kosa d ot|(?:tu|vous) en (?:as|avez) (?:une autre|un autre|d autres)|(?:tu|vous) (?:peux|pouvez) m en donner une autre|une de plus|je connais deja(?: ca)?|je le sais deja|c est deja fait|deja fait|j ai deja essaye(?: ca)?|ca ne me convient pas|ce conseil ne me convient pas|ca ne marche pas pour moi|pas cette solution|je prefere autre chose|propose moi autre chose|mi ve pa sa|mi la deja fe sa)(?: et sinon| autre chose)?$/
+// Official local procedures verified 2026-12-08. Keep the scope narrow:
+// no live tariffs, account-specific data or promised billing adjustments.
+export function buildReunionMeterAnswer({question="",language="fr",mode="general"}={}){
+ const q=norm(question)
+ if(!["general","budget_depenses"].includes(mode)||!q||q.length>180||/\d/.test(q)||(String(question).match(/\?/g)||[]).length>1||/\b(?:et aussi|puis|et combien|et comment|prix|tarifs?|remboursement|litige|contester|impaye|coupure|urgence|sans|sauf|demain)\b/.test(q))return null
+ const meter=/\b(?:releve|relever|relevement|index|auto releve|releve confiance|facture estimee|facturation estimee|compteur numerique|compteur communicant|tele releve|telereleve)\b/
+ if(!meter.test(q))return null
+ const electricity=/\b(?:edf|electricite|kouran)\b/.test(q)
+ const water=/\b(?:runeo|cise|eau|delo)\b/.test(q)
+ if(electricity===water)return null
+ const kr=["kr","kreol","cr"].includes(language)
+ let fr,k
+ if(electricity){
+  fr="À La Réunion, EDF relève normalement les compteurs numériques communicants à distance : vous n'avez rien à transmettre. Avec un ancien compteur et des factures tous les deux mois, le service gratuit Relevé Confiance vous permet de communiquer vos index avant les factures estimées, dans les 9 jours suivant la réception du coupon, sur l'espace client EDF ou par courrier. En cas d'absence lors du passage du releveur, le coupon Auto-Relevé permet également de transmettre vos index sous 9 jours. Si vous êtes mensualisé, le montant prélevé reste un échéancier : une régularisation reste possible.\n\n[EDF Réunion – relever mon compteur](https://reunion.edf.fr/particulier/gerer-mon-contrat/je-releve-mon-compteur-3)"
+  k="La Rényon, EDF i relève normalement bann compteurs numériques communicants à distance : ou nana rien pou transmet. Ek in ansien compteur ek factures tous les dé mwa, service gratuit Relevé Confiance i permet transmet out index avan factures estimées, dann 9 zour apré réception coupon, dann espace client EDF ou par courrier. Si ou té absent kan releveur la passé, coupon Auto-Relevé i permet osi transmet index dann 9 zour. Si ou lé mensualisé, prélèvement sé in échéancier : in régularisation reste possible.\n\n[EDF La Rényon – relevé compteur](https://reunion.edf.fr/particulier/gerer-mon-contrat/je-releve-mon-compteur-3)"
+ }else{
+  fr="Si votre eau est gérée par runéo, vous pouvez transmettre votre index depuis votre espace client. Lorsque le releveur n'a pas pu accéder au compteur, runéo indique un délai de 3 jours pour le faire. Cise Réunion propose également la transmission du relevé depuis son espace client. Si vous avez un compteur télérelevé, le relevé peut déjà être effectué à distance. Le service dépend de votre commune : le nom de votre distributeur figure sur votre facture.\n\n[runéo – transmettre mon relevé](https://www.runeo.re/pages/je-transmets-le-releve-de-mon-compteur) · [Cise Réunion – facture et relève](https://www.cise-reunion.re/facture-et-releve)"
+  k="Si runéo i gère out delo, ou pé transmet index dann out espace client. Kan releveur la pa pu accéder compteur, runéo i donne in délai 3 zour. Cise La Rényon i propose osi transmet relevé dann espace client. Si ou nana compteur télérelevé, relevé pé déjà fé à distance. Service i dépend commune : nom distributeur lé su out facture.\n\n[runéo – transmet relevé](https://www.runeo.re/pages/je-transmets-le-releve-de-mon-compteur) · [Cise La Rényon – facture ek relève](https://www.cise-reunion.re/facture-et-releve)"
+ }
+ return {answer:kr?k:fr,source:"local_reunion_meter",mode:"budget_depenses",language:kr?"kreol":"fr"}
+}
+
 export function buildAdvisorKnowledgeConversation({question="",history=[],language="fr",mode="general"}={}){
+ const localMeter=buildReunionMeterAnswer({question,language,mode})
+ if(localMeter)return localMeter
  const q=norm(question),prev=Array.isArray(history)?history[0]:null
  if(!["general","budget_depenses"].includes(mode)||!q||q.length>180||excluded.test(q)||/\d/.test(q)||(String(question).match(/\?/g)||[]).length>1||/\b(?:et aussi|puis|et comment|et pourquoi|et combien)\b/.test(q))return null
  const continuation=follow.test(q)&&prev?.source==="local_editorial_knowledge"&&typeof prev.knowledgeContext?.query==="string"
