@@ -1,3 +1,4 @@
+import { compactRecurringChargeContext } from "../../supabase/functions/assistant-aisupabase/engine/routing/compactAdvisorContext.mjs"
 import { normalizeAidTopicText } from "./aidTopics.js"
 import { selectReunionQuestionReferences } from "./ai/reunionVerifiedKnowledge.js"
 
@@ -93,7 +94,7 @@ function compactFinancial(financial) {
     grocery: source.grocery,
     shoppingHabits: source.shoppingHabits,
     spendingByCategory: list(source.spendingByCategory).slice(0, 8),
-    recurringCharges: list(source.recurringCharges).slice(0, 8),
+    ...compactRecurringChargeContext(source),
     budgetTargets: list(source.budgetTargets).slice(0, 5),
     recentSignificantTransactions: list(source.recentSignificantTransactions).slice(0, 5),
   }
