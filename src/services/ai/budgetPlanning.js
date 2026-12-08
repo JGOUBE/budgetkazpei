@@ -142,3 +142,76 @@ export function buildCashEnvelopeConversation({question="",history=[],insights={
  if(!unavailable&&buildMonthlyPlanningContext(insights))return null
  return renderEnvelopeState({version:1,pending:"amount",amountCents:null,days:null},kr)
 }
+
+
+// Explicit monthly-price comparisons and savings goals. No assumed tariffs,
+// return on investment, borrowing, eligibility, or ability to save.
+const comparisonKeys={subscription:["old","new","fees"],saving:["goal","saved","monthly"]}
+const validComparisonState=s=>s?.version===1&&Object.hasOwn(comparisonKeys,s.kind)&&
+ comparisonKeys[s.kind].every(k=>s[k]===null||(Number.isInteger(s[k])&&s[k]>=0&&s[k]<=100000000))&&
+ (s.kind==="subscription"||s.goal===null||s.goal>0)&&
+ (s.pending===(comparisonKeys[s.kind].find(k=>s[k]===null)||"done"))
+function renderComparison(s,kr){
+ const result=answer=>({answer,source:"local_financial_clarification",mode:"budget_depenses",language:kr?"kreol":"fr",comparisonContext:s})
+ const asked={
+  old:["Combien payez-vous actuellement par mois, toutes taxes comprises ?","Kombyin ou i paye par mwa actuellement, tout taxes comprises ?"],
+  new:["Quel serait le prix mensuel de la nouvelle offre, hors promotion temporaire ?","Kosa sé pri mensuel nouvelle offre, hors promo temporaire ?"],
+  fees:["Quels seraient les frais ponctuels au total (résiliation, activation, matériel ou livraison) ? Indiquez 0 € si aucun.","Kombyin bann frais in sèl fwa au total (résiliation, activation, matériel ou livraison) ? Di 0 € si nana poin."],
+  goal:["Quel montant souhaitez-vous mettre de côté au total ?","Kombyin ou vé mette de koté au total ?"],
+  saved:["Combien avez-vous déjà mis de côté pour cet objectif ? Indiquez 0 € si vous partez de zéro.","Kombyin ou la déjà mis de koté pou sa objectif-la ? Di 0 € si ou commence à zéro."],
+  monthly:["Combien pouvez-vous mettre de côté chaque mois, après les dépenses indispensables ?","Kombyin ou pé mette de koté chaque mwa, apré bann dépans indispensables ?"]
+ }
+ if(s.pending!=="done")return result(asked[s.pending][kr?1:0])
+ if(s.kind==="subscription"){
+  const monthly=s.old-s.new,net=monthly*12-s.fees
+  const difference=monthly>0?(kr?"Baisse mensuelle : ":"Baisse mensuelle : ")+euro(monthly)+". ":monthly<0?(kr?"Surcoût mensuel : ":"Surcoût mensuel : ")+euro(-monthly)+". ":""
+  const first=(net>0?(kr?"Lékonomi nette première année : ":"Économie nette la première année : ")+euro(net):net<0?(kr?"Surcoût première année : ":"Surcoût la première année : ")+euro(-net):(kr?"Aucune lékonomi nette première année":"Aucune économie nette la première année"))+". "
+  const payback=monthly>0&&s.fees>0?(kr?"Bann frais lé compensés après ":"Les frais sont compensés après ")+Math.ceil(s.fees/monthly)+(kr?" mwa. ":" mois. "):""
+  return result(difference+first+payback+(kr?"Calcul ek bann pri ou la donné : suppose mêmes services ek prix stables su douze mwa. Vérifie durée engagement ek conditions avan change.":"Calcul basé sur les montants indiqués, à services équivalents et tarifs stables pendant douze mois. Vérifiez l'engagement et les conditions du contrat avant de changer."))
+ }
+ const remaining=Math.max(0,s.goal-s.saved)
+ if(remaining===0)return result(kr?"Out objectif lé déjà atteint d'après somme ou la indiqué.":"Votre objectif est déjà atteint d'après les montants indiqués.")
+ if(s.monthly===0)return result(kr?"I reste "+euro(remaining)+" à mette de koté. Ek zéro euro par mwa, mi pé pa kalkile in délai.":"Il reste "+euro(remaining)+" à épargner. Avec 0 € par mois, aucun délai ne peut être calculé.")
+ const months=Math.ceil(remaining/s.monthly)
+ return result((kr?"I reste ":"Il reste ")+euro(remaining)+(kr?" à mette de koté. Ek ":" à épargner. En mettant ")+euro(s.monthly)+(kr?" par mwa, objectif atteint dann ":" par mois, vous atteindriez votre objectif en ")+months+(kr?" mwa, sans intérêts ni frais, si ou pé garde sa rythme-la.":" mois, sans intérêts ni frais, si vous pouvez maintenir ce rythme."))
+}
+export function buildFinancialClarification({question="",history=[],language="fr",mode="general",now=new Date()}={}){
+ if(!["general","budget_depenses"].includes(mode)||String(question).length>180||(String(question).match(/\?/g)||[]).length>1)return null
+ const q=norm(question),kr=["kr","kreol","cr"].includes(language)
+ if(!q||/\b(?:imagine|invente|fiction|nouveau sujet|autre question|sans rapport|credit|pret|placement|rendement|investissement|assurance)\b/.test(q))return null
+ const latest=Array.isArray(history)?history[0]:null
+ const age=now.getTime()-Date.parse(latest?.createdAt||"")
+ const prior=latest?.source==="local_financial_clarification"&&validComparisonState(latest.comparisonContext)&&Number.isFinite(age)&&age>=0&&age<86400000?latest.comparisonContext:null
+ const v="(\\d{1,7}(?:[,.]\\d{1,2})?)",unit="(?:\\s*(?:€|euros?))",month="(?: par (?:mois|mwa)| mensuels?)?"
+ const update=(s,key,n)=>{
+  if(n===null||(key==="goal"&&n===0))return null
+  const next={...s,[key]:n}
+  next.pending=comparisonKeys[next.kind].find(k=>next[k]===null)||"done"
+  return renderComparison(next,kr)
+ }
+ // Explicitly named starts only. Do not hijack a general provider question.
+ const startsSubscription=/^(?:est ce que ca vaut le coup de changer (?:d abonnement|de forfait|de box)|est ce rentable de changer (?:d abonnement|de forfait|de box)|(?:je veux|je voudrais|peux tu|pouvez vous) comparer (?:mes|deux|ces|mon|les) (?:abonnements?|forfaits?|offres internet)|comment savoir si (?:je dois|ca vaut le coup de) changer (?:d abonnement|de forfait|de box)|mi ve compare de forfaits)$/
+ const startsSaving=/^(?:aide moi a atteindre mon objectif d epargne|je veux definir un objectif d epargne|je veux calculer mon objectif d epargne|comment atteindre mon objectif d epargne|aide moi a epargner pour un projet|mi ve kalkile mon objectif epargne)$/
+ if(startsSubscription.test(q))return renderComparison({version:1,kind:"subscription",pending:"old",old:null,new:null,fees:null},kr)
+ if(startsSaving.test(q))return renderComparison({version:1,kind:"saving",pending:"goal",goal:null,saved:null,monthly:null},kr)
+ if(!prior)return null
+ if(prior.pending!=="done"&&/^(?:je ne sais pas|aucune idee|je prefere ne pas le dire|je ne veux pas repondre|mi kone pa|mi ve pa di|laisse tomber|annule|stop)$/.test(q))return {answer:kr?"Dakor. Nou pé reprend kan ou nana info-la, san invente montant.":"D'accord. Nous pourrons reprendre lorsque vous aurez cette information, sans inventer de montant.",source:"local_financial_clarification_cancelled",mode:"budget_depenses",language:kr?"kreol":"fr"}
+ // Corrections specify the field; bare numbers are accepted only in the
+ // immediate question for that field, never after a completed calculation.
+ const corrections=prior.kind==="subscription"?[
+  ["old","(?:ancien prix|prix actuel|abonnement actuel|ancien forfait)"],
+  ["new","(?:nouveau prix|nouvel abonnement|nouveau forfait|nouvelle offre)"],
+  ["fees","(?:frais|frais de changement|frais de resiliation)"]
+ ]:[["goal","(?:objectif|montant cible)"],["saved","(?:epargne actuelle|deja epargne|deja mis de cote)"],["monthly","(?:versement mensuel|epargne mensuelle|montant mensuel)"]]
+ for(const [key,term] of corrections){
+  const m=q.match(new RegExp("^(?:(?:en fait|finalement|non|je corrige) )?"+term+"(?: est de| a| c est| de)? "+v+unit+(key==="old"||key==="new"||key==="monthly"?month:"")+"$"))
+  if(m)return update(prior,key,envelopeAmount(m[1]))
+ }
+ if(prior.pending==="done")return null
+ const key=prior.pending
+ if(key==="fees"&&/^(?:aucun|aucuns frais|pas de frais|zero|rien|gratuit)$/.test(q))return update(prior,key,0)
+ if(key==="saved"&&/^(?:rien|zero|je pars de zero)$/.test(q))return update(prior,key,0)
+ const lead=key==="old"?"(?:(?:je paie|je paye|mi paye) )?":key==="new"?"(?:(?:elle coute|il coute|la nouvelle offre coute) )?":key==="saved"?"(?:(?:j ai deja|j ai mis de cote|mi nana) )?":key==="monthly"?"(?:(?:je peux mettre|je mets de cote|mi pe mette) )?":""
+ const m=q.match(new RegExp("^"+lead+v+unit+"?"+(key==="old"||key==="new"||key==="monthly"?month:"")+"$"))
+ return m?update(prior,key,envelopeAmount(m[1])):null
+}
