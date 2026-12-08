@@ -887,3 +887,25 @@ assert.doesNotMatch(concise,/simulation officielle|10,53|5,53/)
 assert.ok(concise.length<950)
 assert.match(renderLocalPurchaseAction(conciseFixture,improveAction,"kreol"),/out bann tiké/)
 assert.doesNotMatch(advisorEdgeSource,/recordedPurchaseEvidence\(recordedPurchases, context.language\) \+ "\\n\\n" \+/)
+
+// NO_DATA_HOUSING_ENERGY_INSURANCE_V2
+{
+ const cases=[
+  ["Mon loyer coûte cher","logement",/650 €/,/internet/],
+  ["Ma facture d'électricité augmente","energie",/kWh/,/climatisation|clim/],
+  ["Mes assurances coûtent cher","assurances",/96 €/,/protection juridique/]
+ ]
+ for(const [question,category,firstPattern,nextPattern] of cases){
+  for(const language of ["fr","kreol"]){
+   const observation={question,answer:"",source:"local_budget_observation"}
+   const first=resolveAdvisorBudgetNoDataAdvice({question:"Des conseils ?",recentHistory:[observation],language})
+   assert.equal(first?.budgetAdviceContext?.category,category,question)
+   assert.match(first.answer,firstPattern)
+   const next=resolveAdvisorBudgetNoDataAdvice({question:"Autre chose ?",recentHistory:[{question:"Des conseils ?",...first},observation],language})
+   assert.equal(next?.budgetAdviceContext?.stage,"alternative")
+   assert.match(next.answer,nextPattern)
+   assert.notEqual(next.answer,first.answer)
+  }
+ }
+ console.log("OK: practical housing, electricity and insurance advice, FR/KR and distinct follow-ups.")
+}
