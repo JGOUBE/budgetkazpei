@@ -77,6 +77,14 @@ export function buildLocalBudgetPlanningAnswer({question="",insights={},language
 
 // Short, explicit continuation of a cash-envelope discussion. The state belongs
 // only to the immediately preceding turn and never modifies the saved profile.
+// Normalize ordinary French number grouping and punctuation in clarification
+// turns, without joining two independent numbers or changing other routes.
+function clarificationText(question){
+ return norm(question)
+  .replace(/(?<![\d.,-])\d{1,3}(?: \d{3})+(?=(?:[,.]\d{1,2})?(?:\s*(?:€|euros?|kwh|par (?:mois|mwa)|mensuels?)\b|\s*€|$))/g,m=>m.replace(/ /g,""))
+  .replace(/^(en fait|finalement|non|je corrige)[,:]\s*/,"$1 ")
+}
+
 const envelopeAmount=v=>{
  const n=Number(String(v).replace(",","."))
  return Number.isFinite(n)&&n>=0&&n<=1000000?cents(n):null
@@ -85,18 +93,21 @@ const envelopeDays=v=>{const n=Number(v);return Number.isInteger(n)&&n>=1&&n<=36
 const validEnvelopeState=s=>s?.version===1&&["amount","days","done"].includes(s.pending)&&
  (s.amountCents===null||(Number.isInteger(s.amountCents)&&s.amountCents>=0&&s.amountCents<=100000000))&&
  (s.days===null||envelopeDays(s.days)!==null)&&
+ (s.reserveCents===undefined||(Number.isInteger(s.reserveCents)&&s.reserveCents>=0&&s.amountCents!==null&&s.reserveCents<=s.amountCents))&&
  (s.pending==="amount"?s.amountCents===null:s.pending==="days"?s.amountCents!==null&&s.days===null:s.amountCents!==null&&s.days!==null)
 function renderEnvelopeState(s,kr){
  const result=answer=>({answer,source:"local_cash_envelope_conversation",mode:"budget_depenses",language:kr?"kreol":"fr",planningContext:s})
  if(s.pending==="amount")return result(kr?"Pou kalkile san konte larzan ou nana pa, kombyin euros i reste aou apré bann factures i reste pou payé ?":"Pour calculer sans compter sur de l'argent que vous n'avez pas, combien d'euros vous reste-t-il après avoir réservé les factures et dépenses indispensables encore à payer ?")
  if(s.pending==="days")return result(kr?"Dakor, ou nana "+euro(s.amountCents)+". Pou kombyin zour i fo tini ek sa somme-la ?":"D'accord, vous disposez de "+euro(s.amountCents)+". Pour combien de jours cette somme doit-elle vous suffire ?")
  if(s.amountCents===0)return result(kr?"Ek zéro euro disponible pou "+s.days+" zour, nana poin enveloppe pou réparti. Si ou nana besoin manzé ou payé in dépans indispensable, nou pé regard bann aides adaptées à out situation.":"Avec 0 € disponibles pour "+s.days+" jours, il n'y a pas d'enveloppe à répartir. Si vous devez encore vous nourrir ou couvrir une dépense indispensable, nous pouvons examiner les aides adaptées à votre situation.")
- const daily=euro(Math.floor(s.amountCents/s.days))
+ const reserve=s.reserveCents||0
+ const daily=euro(Math.floor((s.amountCents-reserve)/s.days))
+ if(reserve>0)return result(kr?"Si ou garde "+euro(reserve)+" de koté, i reste "+euro(s.amountCents-reserve)+" pou "+s.days+" zour, soit "+daily+" par zour. Sé d’après bann montants ou la indiqué.":"En réservant "+euro(reserve)+", il reste "+euro(s.amountCents-reserve)+" pour "+s.days+" jours, soit **"+daily+" par jour** au maximum. Cette réserve est incluse dans les "+euro(s.amountCents)+" de départ, pas une dépense supplémentaire.")
  return result(kr?"Ek "+euro(s.amountCents)+" pou "+s.days+" zour, ou pé dépans o maximum "+daily+" par zour. Sé d'après somme ou la di, pa out solde bancaire vérifié. Si nana ankor bann factures pou déduire, retire zot avan recalkile.":"Avec "+euro(s.amountCents)+" pour "+s.days+" jours, votre enveloppe maximale est de "+daily+" par jour. Ce calcul repose sur le montant que vous avez indiqué, pas sur un solde bancaire vérifié. Si des factures ou dépenses indispensables restent à déduire, retirez-les d’abord de cette somme, puis recalculez.")
 }
 export function buildCashEnvelopeConversation({question="",history=[],insights={},language="fr",mode="general",unavailable=false,now=new Date()}={}){
  if(!["general","budget_depenses"].includes(mode)||String(question).length>180||(String(question).match(/\?/g)||[]).length>1)return null
- const q=norm(question),kr=["kr","kreol","cr"].includes(language)
+ const q=clarificationText(question),kr=["kr","kreol","cr"].includes(language)
  if(!q||/\b(?:imagine|invente|fiction|nouveau sujet|autre question|sans rapport)\b/.test(q))return null
  const latest=Array.isArray(history)?history[0]:null
  const stamp=Date.parse(latest?.createdAt||"")
@@ -118,12 +129,16 @@ export function buildCashEnvelopeConversation({question="",history=[],insights={
   if(/^(?:je ne sais pas|aucune idee|je ne veux pas repondre|je prefere ne pas le dire|mi koné pa|mi kone pa|mi ve pa di|laisse tomber|annule|stop)$/.test(q)&&prior.pending!=="done"){
    return {answer:kr?"Dakor. Mi préfère pa invente in montant ou in durée. Nou pé reprend kan ou nana info-la.":"D'accord. Je préfère ne pas inventer de montant ou de durée. Nous pourrons reprendre quand vous aurez l'information.",source:"local_cash_envelope_cancelled",mode:"budget_depenses",language:kr?"kreol":"fr"}
   }
+  if(prior.pending==="done"){
+   const reserve=q.match(new RegExp("^(?:(?:et )?si |(?:je veux|je voudrais|finalement) )?(?:je )?(?:garde|garder|mets|mettre|reserve|reserver) "+value+money+" (?:de cote|en reserve)(?: pour (?:une urgence|les urgences|un imprevu|les imprevus))?$"))
+   if(reserve){const amount=envelopeAmount(reserve[1]);if(amount!==null&&amount<=prior.amountCents)return renderEnvelopeState({...prior,reserveCents:amount},kr);return null}
+  }
   const corrected=/^(?:en fait|finalement|non|je corrige)\b/.test(q)
   if(prior.pending==="amount"||corrected){
-   match=q.match(new RegExp("^"+prefix+"(?:(?:il me reste|j ai|mi nana|je dispose de) )?"+value+(prior.pending==="amount"?money+"?":money)+"$"))
+   match=q.match(new RegExp("^"+prefix+"(?:(?:il me reste|j ai|mi nana|je dispose de) )?(?:(?:seulement|juste) )?"+value+(prior.pending==="amount"?money+"?":money)+"$"))
    if(match){
     const n=envelopeAmount(match[1])
-    if(n===null)return null
+    if(n===null||(prior.reserveCents||0)>n)return null
     return renderEnvelopeState({...prior,amountCents:n,pending:prior.days===null?"days":"done"},kr)
    }
   }
@@ -150,6 +165,7 @@ const comparisonKeys={subscription:["old","new","fees"],insurance:["old","new","
 const validComparisonState=s=>s?.version===1&&Object.hasOwn(comparisonKeys,s.kind)&&
  comparisonKeys[s.kind].every(k=>s[k]===null||(Number.isInteger(s[k])&&s[k]>=0&&s[k]<=100000000))&&
  (s.kind!=="saving"||s.goal===null||s.goal>0)&&
+ (s.kind!=="subscription"||((s.promoMonths===undefined&&s.afterPrice===undefined)||(Number.isInteger(s.promoMonths)&&s.promoMonths>=1&&s.promoMonths<=12&&Number.isInteger(s.afterPrice)&&s.afterPrice>=0&&s.afterPrice<=100000000&&s.new!==null)))&&
  (s.kind!=="energy"||["oldDays","newDays"].every(k=>s[k]===null||(s[k]%100===0&&s[k]>=100&&s[k]<=36600)))&&
  (s.pending===(comparisonKeys[s.kind].find(k=>s[k]===null)||"done"))
 function renderComparison(s,kr){
@@ -179,6 +195,12 @@ function renderComparison(s,kr){
   const change=pct===null?"":(kr?" Variation : ":" Variation : ")+(pct>0?"+":"")+fmt(pct)+" %.";
   return result((kr?"Première facture : ":"Première facture : ")+fmt(a)+" kWh/"+(kr?"zour":"jour")+". "+(kr?"Deuxième facture : ":"Deuxième facture : ")+fmt(b)+" kWh/"+(kr?"zour":"jour")+"."+change+" "+(kr?"Compare périodes similaires, météo ek appareils utilisés. Sa i mesure consommation, pa in économie en euros. Vérifie tarifs, abonnement ek relevés réels dann EDF DOM & Corse.":"Comparez aussi la météo, les équipements utilisés et le caractère réel ou estimé du relevé. Il s’agit d’une variation de consommation, pas d’une économie en euros. Vérifiez le tarif et l’abonnement dans EDF DOM & Corse.")+"\n\n[EDF Réunion – suivi conso](https://reunion.edf.fr/particulier/decouvrir-nos-tarifs-prestations/l-application-edf-dom-corse)")
  }
+ if(s.kind==="subscription"&&s.promoMonths!==undefined){
+  const firstYear=s.new*s.promoMonths+s.afterPrice*(12-s.promoMonths)+s.fees
+  const net=s.old*12-firstYear
+  const resultLine=net>0?(kr?"Lékonomi nette première année : ":"Économie nette la première année : ")+euro(net):net<0?(kr?"Surcoût première année : ":"Surcoût la première année : ")+euro(-net):(kr?"Aucune lékonomi nette première année.":"Aucune économie nette la première année.")
+  return result((kr?"Premiers ":"Pendant les ")+s.promoMonths+(kr?" mwa : ":" premiers mois : ")+euro(s.new)+(kr?" par mwa, puis ":" par mois, puis ")+euro(s.afterPrice)+(kr?" par mwa. ":" par mois. ")+resultLine+". "+(kr?"Frais changement compris, à services équivalents. Vérifie durée promo ek engagement.":"Frais de changement inclus. À prestations équivalentes, vérifiez la durée de la promotion et l’engagement ; l’économie des années suivantes peut être différente."))
+ }
  if(s.kind==="subscription"||s.kind==="insurance"){
   const monthly=s.old-s.new,net=monthly*12-s.fees
   const difference=monthly>0?(kr?"Baisse mensuelle : ":"Baisse mensuelle : ")+euro(monthly)+". ":monthly<0?(kr?"Surcoût mensuel : ":"Surcoût mensuel : ")+euro(-monthly)+". ":""
@@ -195,7 +217,7 @@ function renderComparison(s,kr){
 }
 export function buildFinancialClarification({question="",history=[],language="fr",mode="general",now=new Date()}={}){
  if(!["general","budget_depenses"].includes(mode)||String(question).length>180||(String(question).match(/\?/g)||[]).length>1)return null
- const q=norm(question),kr=["kr","kreol","cr"].includes(language)
+ const q=clarificationText(question),kr=["kr","kreol","cr"].includes(language)
  if(!q||/\b(?:imagine|invente|fiction|nouveau sujet|autre question|sans rapport|credit|pret|placement|rendement|investissement)\b/.test(q))return null
  const latest=Array.isArray(history)?history[0]:null
  const age=now.getTime()-Date.parse(latest?.createdAt||"")
@@ -218,6 +240,14 @@ export function buildFinancialClarification({question="",history=[],language="fr
  if(startsSaving.test(q))return renderComparison({version:1,kind:"saving",pending:"goal",goal:null,saved:null,monthly:null},kr)
  if(!prior)return null
  if(prior.pending!=="done"&&/^(?:je ne sais pas|aucune idee|je prefere ne pas le dire|je ne veux pas repondre|mi kone pa|mi ve pa di|laisse tomber|annule|stop)$/.test(q))return {answer:kr?"Dakor. Nou pé reprend kan ou nana info-la, san invente montant.":"D'accord. Nous pourrons reprendre lorsque vous aurez cette information, sans inventer de montant.",source:"local_financial_clarification_cancelled",mode:"budget_depenses",language:kr?"kreol":"fr"}
+ if(prior.kind==="subscription"&&prior.new!==null){
+  const promo=q.match(new RegExp("^(?:(?:en fait|finalement|non|je corrige) )?(?:le |la )?(?:nouveau forfait|nouvel abonnement|nouvelle offre|nouveau prix|tarif|prix|le prix)(?: coute| passe a| sera de| est de| devient| a)? "+v+unit+" apres (\\d{1,2}|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze) mois$"))
+  if(promo){const words=["un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze"],months=Number(promo[2])||words.indexOf(promo[2])+1,price=envelopeAmount(promo[1]);if(months>=1&&months<=12&&price!==null)return renderComparison({...prior,promoMonths:months,afterPrice:price},kr);return null}
+ }
+ if(prior.kind==="saving"){
+  const monthlyCorrection=q.match(new RegExp("^(?:en fait|finalement|non|je corrige) (?:(?:je peux mettre|je mets de cote|je peux epargner|mi pe mette) )"+v+unit+"? par (?:mois|mwa)$"))
+  if(monthlyCorrection)return update(prior,"monthly",envelopeAmount(monthlyCorrection[1]))
+ }
  // Corrections specify the field; bare numbers are accepted only in the
  // immediate question for that field, never after a completed calculation.
  const corrections=(prior.kind==="subscription"||prior.kind==="insurance")?[
@@ -227,7 +257,7 @@ export function buildFinancialClarification({question="",history=[],language="fr
  ]:prior.kind==="energy"?[["oldKwh","(?:premiere consommation|ancienne consommation)"],["oldDays","(?:premiere duree|ancienne duree)"],["newKwh","(?:deuxieme consommation|nouvelle consommation)"],["newDays","(?:deuxieme duree|nouvelle duree)"]]:[["goal","(?:objectif|montant cible)"],["saved","(?:epargne actuelle|deja epargne|deja mis de cote)"],["monthly","(?:versement mensuel|epargne mensuelle|montant mensuel)"]]
  for(const [key,term] of corrections){
   const suffix=key.endsWith("Kwh")?"\\s*kwh":key.endsWith("Days")?" (?:jours?|zours?)":unit+(key==="old"||key==="new"||key==="monthly"?month:"")
-  const m=q.match(new RegExp("^(?:(?:en fait|finalement|non|je corrige) )?"+term+"(?: est de| a| c est| de)? "+v+suffix+"$"))
+  const m=q.match(new RegExp("^(?:(?:en fait|finalement|non|je corrige) )?(?:le |la |les )?"+term+"(?: est de| sont de| coute| a| c est| de)? "+v+suffix+"$"))
   if(m)return update(prior,key,envelopeAmount(m[1]))
  }
  if(prior.pending==="done")return null
@@ -238,7 +268,7 @@ export function buildFinancialClarification({question="",history=[],language="fr
  }
  if(key==="fees"&&/^(?:aucun|aucuns frais|pas de frais|zero|rien|gratuit)$/.test(q))return update(prior,key,0)
  if(key==="saved"&&/^(?:rien|zero|je pars de zero)$/.test(q))return update(prior,key,0)
- const lead=key==="old"?"(?:(?:je paie|je paye|mi paye) )?":key==="new"?"(?:(?:elle coute|il coute|la nouvelle offre coute) )?":key==="saved"?"(?:(?:j ai deja|j ai mis de cote|mi nana) )?":key==="monthly"?"(?:(?:je peux mettre|je mets de cote|mi pe mette) )?":""
+ const lead=key==="old"?"(?:(?:je paie|je paye|mi paye) )?":key==="new"?"(?:(?:elle coute|il coute|le nouveau coute|la nouvelle coute|le nouveau forfait coute|la nouvelle offre coute|le nouvel abonnement coute) )?":key==="saved"?"(?:(?:j ai deja|j ai mis de cote|mi nana) )?":key==="monthly"?"(?:(?:je peux mettre|je mets de cote|mi pe mette) )?":""
  const m=q.match(new RegExp("^"+lead+v+unit+"?"+(key==="old"||key==="new"||key==="monthly"?month:"")+"$"))
  return m?update(prior,key,envelopeAmount(m[1])):null
 }
