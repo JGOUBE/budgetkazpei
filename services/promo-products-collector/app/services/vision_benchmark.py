@@ -566,78 +566,8 @@ class OpenAiVisionClient:
         self.output_price_eur_per_1m_tokens = output_price_eur_per_1m_tokens
 
     def extract_offers(self, *, image_path: Path, prompt: str) -> VisionClientResponse:
-        started = time.perf_counter()
-        mime_type = _guess_mime_type(image_path)
-        image_b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
-        request_payload = {
-            "model": self.model,
-            "input": [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "input_text", "text": prompt},
-                        {
-                            "type": "input_image",
-                            "image_url": f"data:{mime_type};base64,{image_b64}",
-                            "detail": "high",
-                        },
-                    ],
-                }
-            ],
-            "text": {
-                "format": {
-                    "type": "json_schema",
-                    "name": "promo_catalog_offers",
-                    "strict": True,
-                    "schema": _vision_response_schema(),
-                }
-            },
-        }
-        body = json.dumps(request_payload).encode("utf-8")
-        request = urllib.request.Request(
-            "https://api.openai.com/v1/responses",
-            data=body,
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=120) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:  # pragma: no cover - network path
-            detail = exc.read().decode("utf-8", errors="ignore")
-            raise RuntimeError(f"openai_http_error:{exc.code}:{detail[:240]}") from exc
-        except urllib.error.URLError as exc:  # pragma: no cover - network path
-            raise RuntimeError(f"openai_request_failed:{exc.reason}") from exc
-
-        output_text = str(payload.get("output_text") or "").strip()
-        if not output_text:
-            output_text = _extract_openai_output_text(payload)
-        if not output_text:
-            raise RuntimeError("openai_missing_output_text")
-        response_payload = json.loads(output_text)
-        usage = payload.get("usage") or {}
-        input_tokens = _coerce_int(usage.get("input_tokens"))
-        output_tokens = _coerce_int(usage.get("output_tokens"))
-        total_tokens = _coerce_int(usage.get("total_tokens"))
-        estimated_cost = _estimate_openai_cost(
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            input_price_eur_per_1m_tokens=self.input_price_eur_per_1m_tokens,
-            output_price_eur_per_1m_tokens=self.output_price_eur_per_1m_tokens,
-        )
-        return VisionClientResponse(
-            payload=response_payload,
-            duration_seconds=round(time.perf_counter() - started, 3),
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            total_tokens=total_tokens,
-            estimated_cost_eur=estimated_cost,
-            model=self.model,
-            provider="openai",
-        )
+        # Collection must never generate paid AI requests, even with an API key.
+        raise RuntimeError("paid_vision_disabled_by_zero_cost_policy")
 
 
 class SubprocessImageRuntime:
@@ -1033,21 +963,7 @@ def run_vision_benchmark(
 
 
 def build_vision_client(settings: Settings) -> VisionModelClient:
-    if settings.vision_provider != "openai":
-        raise RuntimeError(f"unsupported_vision_provider:{settings.vision_provider or 'missing'}")
-    if not settings.vision_model:
-        raise RuntimeError("missing_vision_model")
-    api_key = (Path.cwd(),)  # keep static analyzers honest about side effects
-    del api_key
-    openai_api_key = _load_env_value("OPENAI_API_KEY")
-    if not openai_api_key:
-        raise RuntimeError("missing_openai_api_key")
-    return OpenAiVisionClient(
-        api_key=openai_api_key,
-        model=settings.vision_model,
-        input_price_eur_per_1m_tokens=settings.vision_input_price_eur_per_1m_tokens,
-        output_price_eur_per_1m_tokens=settings.vision_output_price_eur_per_1m_tokens,
-    )
+    raise RuntimeError("paid_vision_disabled_by_zero_cost_policy")
 
 
 def _build_checkpoint_store(settings: Settings) -> CheckpointStore:
@@ -1056,13 +972,7 @@ def _build_checkpoint_store(settings: Settings) -> CheckpointStore:
     if backend == "local":
         return LocalCheckpointStore(root_dir=settings.vision_checkpoint_local_root, run_id=run_id)
     if backend == "gcs":
-        if not settings.vision_checkpoint_bucket:
-            raise RuntimeError("missing_vision_checkpoint_bucket")
-        return GcsCheckpointStore(
-            bucket=settings.vision_checkpoint_bucket,
-            prefix=settings.vision_checkpoint_prefix,
-            run_id=run_id,
-        )
+        raise RuntimeError("billable_cloud_storage_disabled_by_zero_cost_policy")
     raise RuntimeError(f"unsupported_vision_checkpoint_backend:{backend}")
 
 
