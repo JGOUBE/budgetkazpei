@@ -909,3 +909,20 @@ assert.doesNotMatch(advisorEdgeSource,/recordedPurchaseEvidence\(recordedPurchas
  }
  console.log("OK: practical housing, electricity and insurance advice, FR/KR and distinct follow-ups.")
 }
+
+// NO_DATA_EXPLICIT_CONSTRAINTS_V3
+{
+ const prior=[{question:"Mes courses coûtent cher",answer:"",source:"local_budget_observation"}]
+ for(const question of [
+  "Des conseils pour économiser sans cuisiner ?",
+  "Des astuces sauf les goûters maison ?",
+  "Je ne veux pas changer mes habitudes, des conseils ?",
+  "Des idées avec une allergie au lait ?",
+  "Des conseils, mi ve pa sanz magasin ?",
+  "Des conseils et aussi le prix du jour ?"
+ ])assert.equal(resolveAdvisorBudgetNoDataAdvice({question,recentHistory:prior}),null,question)
+ const kr=resolveAdvisorBudgetNoDataAdvice({question:"Donn a moin lezot lide pou mazout",recentHistory:[{question:"Lo mazout lé tro ser",source:"local_budget_observation"}],language:"kreol"})
+ assert.equal(kr?.budgetAdviceContext?.stage,"alternative")
+ assert.match(kr.answer,/pression bann pneus/)
+ console.log("OK: explicit constraints bypass generic suggestions; Creole alternatives recognized.")
+}
