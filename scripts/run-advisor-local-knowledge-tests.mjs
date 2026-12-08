@@ -294,10 +294,18 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   ["Comment fonctionne la cantine au lycée à La Réunion ?","lycee-canteen",/1 euro/],
   ["Comment fonctionne la cantine des écoles à Saint-Leu ?","saint-leu-canteen",/progressifs/],
   ["À quoi sert Ékipaou ?","ekipaou",/équipement professionnel/],
-  ["Comment fonctionne le Pass Culture régional pour les lycéens à La Réunion ?","regional-school-culture",/établissements/]
+  ["Comment fonctionne le Pass Culture régional pour les lycéens à La Réunion ?","regional-school-culture",/établissements/],
+  ["Comment fonctionne l’aide à la mobilité de France Travail ?","employment-mobility",/20 km/],
+  ["Comment fonctionne le Pass Formation ?","regional-pass-training",/métiers en tension/],
+  ["À quoi sert l’AFIP ?","afip-reunion",/RSA/],
+  ["Comment fonctionne le RSA plus à La Réunion ?","rsa-return-employment",/RSA/],
+  ["Comment fonctionne la rémunération des stagiaires de la Région Réunion ?","trainee-pay-reunion",/ARE/],
+  ["Peut-on demander la reprise de son ancien frigo ?","appliance-takeback",/sans frais/],
+  ["Comment demander un bac à compost à Bras-Panon ?","east-compost",/CIREST/],
+  ["À quoi sert la météo des déchèteries du TCO ?","west-bin-capacity",/remplissage/]
  ]
- assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,50)
- assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,50)
+ assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,58)
+ assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,58)
  for(const [question,id,marker] of rows){
    for(const language of ["fr","kreol"]){
     const result=ask({question,language,now})
@@ -325,6 +333,13 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
    assert.ok(water.answer.includes(area.authority))
    assert.ok(water.answer.includes("https://donnees.eaureunion.fr/"))
    assert.equal(water.sourceFresh,true)
+   const waste=ask({question:"Où déposer les encombrants à "+commune+" ?",language,now})
+   assert.equal(waste?.localKnowledgeId,"waste-area",commune)
+   assert.ok(waste.answer.includes(area.authority))
+   assert.equal(waste.language,language)
+   assert.equal(waste.sourceFresh,true)
+   assert.match(waste.answer,/https:\/\//)
+   assert.equal(ask({question:"Où déposer les encombrants à "+commune+" ?",language,now:new Date("2028-01-01")})?.sourceFresh,false)
    assert.equal(ask({question:"Qui gère l’eau potable à "+commune+" ?",language,now:new Date("2028-01-01")})?.sourceFresh,false)
  }
  for(const question of [
@@ -360,7 +375,13 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   "Quel est mon quotient pour les aides CAF vacances ?",
   "Quel montant du Pass Colo ?",
   "Transfert sanitaire urgent demain ?",
-  "Comment fonctionne la cantine du collège à Saint-Leu ?"
+  "Comment fonctionne la cantine du collège à Saint-Leu ?",
+  "Quand passe la collecte des encombrants à Saint-Leu ?",
+  "Quelle déchèterie est ouverte demain à Saint-Pierre ?",
+  "Où déposer les encombrants à Saint-Leu et Saint-Paul ?",
+  "Suis-je éligible au Pass Formation ?",
+  "Quel est le montant de l’AFIP ?",
+  "Combien coûte la reprise de mon ancien frigo ?"
  ])assert.equal(ask({question,now}),null,question)
- console.log("OK: 50 verified local topics, 24 communes for transport and water, bilingual routing, source expiration and complex question exclusions.")
+ console.log("OK: 58 verified local topics, 24 communes for transport, water and waste, bilingual routing, source expiration and complex question exclusions.")
 }
