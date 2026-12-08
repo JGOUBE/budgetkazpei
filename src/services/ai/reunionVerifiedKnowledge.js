@@ -576,6 +576,45 @@ const safeLabel=s=>String(s||"").replace(/[<>*_\r\n]/g," ").trim().slice(0,65)
 const finitePositive=v=>v!==null&&v!==""&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>0
 const MONTH_FACTOR={monthly:12,mensuel:12,mensuelle:12,mois:12,annual:1,yearly:1,annuel:1,annuelle:1,quarterly:4,trimestriel:4,trimestrielle:4,weekly:52,hebdomadaire:52}
 const cash=v=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(v)
+
+// Profile income is a declared monthly budget baseline, not a received
+// payment, taxable income, CAF quotient, or proof of eligibility.
+const declaredNumber=v=>{
+ if(typeof v!=="number"&&typeof v!=="string")return null
+ if(typeof v==="string"&&!/^\s*\d+(?:[.,]\d{1,2})?\s*$/.test(v))return null
+ const n=Number(String(v).replace(",","."))
+ return Number.isFinite(n)&&n>=0&&n<=1000000?n:null
+}
+const KNOWN_AID_MARKERS={
+ "css-reunion":["css","c2s","complementaire sante solidaire","cmu c"],
+ "cmg-childcare":["cmg","complement de libre choix du mode de garde","complement libre choix mode de garde"],
+ "employment-mobility":["aide a la mobilite","aide mobilite","aide au deplacement"],
+ "student-aids-reunion":["aide regionale etudiante","aides regionales etudiantes","aide premiere installation"],
+ "edf-energy-offers":["agir plus","prime agir plus"],
+ "afip-reunion":["afip","aide financiere a l insertion professionnelle"],
+ "rsa-return-employment":["r plus","rsa plus"]
+}
+function recordedAidLabels(profile,insights){
+ const sets=[profile?.revenus_details?.aides,insights?.budgetInputs?.incomeDetails?.aides]
+ return [...new Set(sets.flatMap(rows=>Array.isArray(rows)?rows:[]).filter(row=>{
+  const amount=declaredNumber(row?.amount??row?.montant)
+  return row&&amount!==null&&amount>0
+ }).map(row=>norm(String(row.label||row.nom||"").replace(/\bR\s*\+/gi,"R plus"))).filter(Boolean))]
+}
+function aidAlreadyRecorded(id,labels){
+ return (KNOWN_AID_MARKERS[id]||[]).some(term=>labels.some(label=>includesTerm(label,term)))
+}
+function declaredMonthlyBaseline(profile,insights){
+ const value=declaredNumber(profile?.revenus_foyer),other=declaredNumber(insights?.budgetInputs?.income)
+ if(value===null||value<=0)return null
+ if(other!==null&&Math.abs(value-other)>0.01)return null
+ return value
+}
+function recentProfileCorrection(history){
+ // Only explicit user-side statements, never assistant speculation.
+ return history.slice(0,4).some(x=>/\b(?:je ne suis plus|je ne touche plus|je ne percois plus|j ai demenage|je viens de demenager|j ai change de travail|je viens de trouver un emploi|je n ai plus de|je suis maintenant|mon salaire a change|mes revenus ont change|mi la demenaze|mi le pu)\b/.test(norm(x?.question)))
+}
+
 export function selectReunionProfileOpportunity({question="",answer="",profile={},insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
  const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
  if(unavailable||!["general","budget_depenses"].includes(mode)||!q||!a||!AUDIT.test(q)||!FOCUS.test(q)||RESTRICT.test(q)||SPECIFIC.test(q)||/\d/.test(q)||(String(question).match(/\?/g)||[]).length>1)return null
@@ -583,13 +622,15 @@ export function selectReunionProfileOpportunity({question="",answer="",profile={
  // Avoid overriding a newly stated personal situation with a saved profile.
  if(/\b(?:je suis|j ai|je viens de|je ne suis|j habite|je demenage|mi le|mi reste|mi nana)\b/.test(q))return null
  const recent=Array.isArray(history)?history:[]
- if(recent.slice(0,2).some(x=>x?.contextualDiscovery))return null
+ if(recent.slice(0,2).some(x=>x?.contextualDiscovery)||recentProfileCorrection(recent))return null
+ const aidLabels=recordedAidLabels(profile,insights)
+ const incomeBaseline=declaredMonthlyBaseline(profile,insights)
  const seen=new Set(recent.flatMap(x=>[x?.discoveryId,x?.contextualDiscovery?.id]).filter(Boolean))
  const previous=recent.slice(0,20).map(x=>norm(x?.answer||"")).join(" ")
  const candidates=[]
  const push=(id,score,reason,body,markers)=>{
   const row=rowById(id),key="reunion-profile:"+id
-  if(!row||!isFreshRow(row,now)||seen.has(key)||markers.some(m=>includesTerm(a,m)||includesTerm(previous,m)))return
+  if(!row||!isFreshRow(row,now)||seen.has(key)||aidAlreadyRecorded(id,aidLabels)||markers.some(m=>includesTerm(a,m)||includesTerm(previous,m)))return
   candidates.push({score,id:key,title:row.label,reason,body:body+"\n\n["+row.label+"]("+row.source+")"})
  }
  const charges=insights?.dataAvailability?.recurringCharges===true&&Array.isArray(insights.recurringCharges)?insights.recurringCharges:[]
@@ -605,7 +646,10 @@ export function selectReunionProfileOpportunity({question="",answer="",profile={
   if(!c)continue
   const annual=Number(c.montant??c.amount)*MONTH_FACTOR[norm(c.frequency||c.frequence)]
   if(!Number.isFinite(annual)||annual<24||annual>1000000)continue
-  push(id,85+Math.min(20,annual/120),kr?"Dapré in sarz enregistrée : "+safeLabel(c.nom||c.label):"D'après une charge enregistrée : "+safeLabel(c.nom||c.label),(kr?"Au tarif enregistré, sa i fé "+cash(annual)+" par an si pri i reste pareil. ":"Au tarif enregistré, cela représente "+cash(annual)+" par an si le tarif reste identique. ")+(kr?k:fr),markers)
+  const ratio=incomeBaseline?annual/12/incomeBaseline*100:null
+  // Only a comparison with declared income, never an eligibility threshold.
+  const share=ratio!==null&&ratio>=1&&ratio<=100?(kr?"Sa i représente environ "+Math.round(ratio)+" % bann revenus mensuels renseignés. ":"Cela représente environ "+Math.round(ratio)+" % des revenus mensuels renseignés. "):""
+  push(id,85+Math.min(20,annual/120)+(ratio!==null&&ratio<=100?Math.min(10,ratio):0),kr?"Dapré in sarz enregistrée : "+safeLabel(c.nom||c.label):"D'après une charge enregistrée : "+safeLabel(c.nom||c.label),(kr?"Au tarif enregistré, sa i fé "+cash(annual)+" par an si pri i reste pareil. ":"Au tarif enregistré, cela représente "+cash(annual)+" par an si le tarif reste identique. ")+share+(kr?k:fr),markers)
  }
  const job=norm(profile?.situation_professionnelle),home=norm(profile?.logement),family=norm(profile?.situation_familiale)
  const kids=profile?.nombre_enfants
@@ -617,6 +661,33 @@ export function selectReunionProfileOpportunity({question="",answer="",profile={
  const commune=norm(profile?.commune)
  const explicitElsewhere=REUNION_TRANSPORT_AREAS.some(x=>x.communes.some(c=>norm(c)!==commune&&includesTerm(q,norm(c))))
  if(!explicitElsewhere&&commune==="saint leu"&&hasKids)push("saint-leu-canteen",50,kr?"Out profil indique Saint-Leu ek marmay.":"Votre profil indique Saint-Leu et la présence d'enfants.",kr?"Si marmay lé scolarisé dann in école communale, vérifie grille cantine selon ressources. Niveau scolarité lé pa connu.":"Si vos enfants fréquentent une école communale, vérifiez la grille de cantine liée aux ressources. Leur niveau de scolarité n'est pas connu.",["restauration scolaire","cantine"])
+ // A recurring cost and an existing benefit can jointly justify a specific
+ // local lead. No benefit amount is inferred or added to expected income.
+ const receivesRSA=aidLabels.some(label=>label==="rsa"||includesTerm(label,"revenu de solidarite active")||includesTerm(label,"rsa socle"))
+ if(job==="demandeur emploi"&&receivesRSA){
+  const mobility=charges.some(c=>c?.active!==false&&c?.actif!==false&&/\b(?:carburant|essence|transport|abonnement bus|car jaune)\b/.test(norm(c?.nom||c?.label))&&finitePositive(c?.montant??c?.amount)&&MONTH_FACTOR[norm(c?.frequency||c?.frequence)])
+  if(mobility)push("afip-reunion",91,kr?"RSA lé renseigné dann out profil, ek ou nana bann sarz transport enregistrées.":"Le RSA figure dans vos revenus renseignés et vous avez des frais de déplacement enregistrés.",kr?"Si ou nana in projet insertion validé, demande out référent si AFIP pé participe bann frais mobilité ou matériel professionnel. Compte pa aide-la avan accord.":"Si vous avez un projet d'insertion, demandez à votre référent si l'AFIP peut prendre en charge certains frais de mobilité ou de matériel professionnel. N'intégrez aucune aide à votre budget avant accord.",["afip","aide financiere a l insertion professionnelle"])
+ }
+ // Only compare an explicit current-month grocery target with actual recorded
+ // spend. The target must be exceeded already, not predicted from a partial month.
+ const context=insights?.budgetAdvisorContext||{}
+ const month=now.toISOString().slice(0,7)
+ const current=context.period?.type==="current_month_to_date"&&String(context.period?.end||"").slice(0,7)===month
+ const goal=Array.isArray(context.budgetTargets)?context.budgetTargets.find(x=>x?.category==="alimentaire"):null
+ const cap=declaredNumber(goal?.amount),spent=declaredNumber(context.grocery?.currentSpend)
+ const habits=insights?.shoppingHabits
+ const recentDay=typeof habits?.end==="string"?Date.parse(habits.end):NaN
+ const age=(now.getTime()-recentDay)/DAY
+ const freshProducts=insights?.dataAvailability?.shoppingItems===true&&habits?.available===true&&Number.isFinite(age)&&age>=-1&&age<=2?[
+  ...(Array.isArray(habits.products)?habits.products:[]),
+  ...(Array.isArray(habits.recentProducts)?habits.recentProducts:[])
+ ].filter(p=>Number(p?.purchaseDays)>=4&&Number(p?.purchaseVisits)>=4&&/\b(?:bananes?|mangues?|letchis?|lychees?|ananas|papayes?|tomates?|carottes?|courgettes?|concombres?|avocats?|salades?)\b/.test(norm(p?.label))&&!/\b(?:jus|nectar|conserve|surgele\w*|yaourt|biscuit|gateau|chips|arome|compote|sauce|shampooing|savon)\b/.test(norm(p?.label))):[]
+ const produce=freshProducts.sort((x,y)=>Number(y.purchaseDays)-Number(x.purchaseDays))[0]
+ if(current&&insights?.dataAvailability?.transactions===true&&cap!==null&&cap>0&&spent!==null&&spent-cap>=Math.max(20,cap*0.1)&&produce){
+  const over=Math.round((spent-cap)*100)/100
+  push("produce-price-monitoring",96,kr?"Out dépenses alimentaires enregistrées i dépasse objectif de "+cash(over)+".":"Vos dépenses alimentaires enregistrées dépassent déjà votre objectif de "+cash(over)+".",kr?"Out tikés i montre achats répétés de "+safeLabel(produce.label)+". Gad relevés DAAF pou comparer pri local au kilo, selon type point vente ek date. Compare ek pri out derniers tickets. Déduis frais trajet ; mi koné pa pri marché zordi.":"Vos tickets montrent des achats répétés de "+safeLabel(produce.label)+". Consultez les relevés DAAF, puis comparez les prix au kilo avec vos derniers tickets, à qualité et quantité comparables. Déduisez le coût d'un détour éventuel : je ne connais pas le prix du marché aujourd'hui.",["daaf","mercuriales","releves de prix agricoles"])
+ }
+
  const chosen=candidates.sort((x,y)=>y.score-x.score)[0]
  if(!chosen)return null
  const {score,...tip}=chosen
