@@ -1,6 +1,7 @@
 // Conservative editorial retrieval for explicit requests for general tips.
 // Never treats editorial examples as personal observations or live prices.
 import { ADVISOR_DISCOVERIES } from "./advisorDiscoveries.js"
+import { buildVerifiedReunionAnswer } from "./reunionVerifiedKnowledge.js"
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
 const stop=new Set("une des les dans pour avec sur comment quels quelles quelle quel astuce astuces conseil conseils idee idees economiser economie economies budget prix cout moins cher savoir donne donnez moi peux pouvez vous mon mes votre vos plus faire bien mieux autre autres pratique pratiques utile utiles explique expliquer comparer acheter achat achats produit produits vraiment est ce que kreol francais voudrais cherche propose proposez avoir aurais auriez serait possible pourrait reduire diminuer limiter depenser payer eviter gaspiller consommation consommer utiliser trouver gagner aider aide astuces truc trucs moyen moyens facon maniere existe existe t il".split(" "))
 const aliases={frigo:"refrigerateur",kouran:"electricite",courant:"electricite",delo:"eau",loto:"voiture",auto:"voiture",automobile:"voiture",telefon:"telephone",portable:"telephone",smartphone:"telephone",bidze:"budget",lekonomi:"economies",reparasyon:"reparation",assirans:"assurance",manze:"alimentation",clim:"climatisation",congel:"congelateur",ampoules:"ampoule",dosettes:"capsule",dosette:"capsule",essence:"carburant",gazole:"carburant",diesel:"carburant",gigaoctets:"gigaoctet",go:"gigaoctet",box:"internet"}
@@ -39,6 +40,8 @@ export function buildReunionMeterAnswer({question="",language="fr",mode="general
 export function buildAdvisorKnowledgeConversation({question="",history=[],language="fr",mode="general"}={}){
  const localMeter=buildReunionMeterAnswer({question,language,mode})
  if(localMeter)return localMeter
+ const verified=buildVerifiedReunionAnswer({question,language,mode})
+ if(verified)return verified
  const q=norm(question),prev=Array.isArray(history)?history[0]:null
  if(!["general","budget_depenses"].includes(mode)||!q||q.length>180||excluded.test(q)||/\d/.test(q)||(String(question).match(/\?/g)||[]).length>1||/\b(?:et aussi|puis|et comment|et pourquoi|et combien)\b/.test(q))return null
  const continuation=follow.test(q)&&prev?.source==="local_editorial_knowledge"&&typeof prev.knowledgeContext?.query==="string"
