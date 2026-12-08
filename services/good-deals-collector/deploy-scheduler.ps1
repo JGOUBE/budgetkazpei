@@ -9,6 +9,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Politique BudgetKazPei : aucune collecte ne doit engendrer de frais.
+# Cloud Build, Cloud Run, Artifact Registry et Scheduler peuvent etre factures.
+# Un dry-run applicatif ne rend pas les ressources cloud gratuites.
+throw "Deploiement cloud suspendu : garantie de cout nul non verifiee. Utiliser une collecte locale sans service payant."
+
 $activeProject = gcloud config get-value project 2>$null
 if ($activeProject -ne $ProjectId) {
   throw "Projet Google Cloud actif inattendu: '$activeProject'. Attendu: '$ProjectId'."
