@@ -10,7 +10,7 @@ export const REUNION_VERIFIED_KNOWLEDGE=[
   fr:"À La Réunion, les prix maximums des carburants et du gaz sont réglementés et révisés chaque mois par arrêté préfectoral. Ce n'est donc pas le même fonctionnement qu'en métropole. Avant de faire un détour pour chercher une station moins chère, vérifiez les prix réellement affichés et le coût du trajet. La préfecture publie les tarifs applicables chaque mois : consultez le dernier arrêté plutôt qu'un ancien tarif.",
   kr:"La Rényon, bann pri maximum carburant ek gaz lé réglementés ek révisés chaque mwa par arrêté préfectoral. Lé pa minm fonctionnement qu'en métropole. Avan fé in détour pou rod station moins chère, vérifie bann pri affichés ek coût trajet. Préfecture i publie bann tarifs chaque mwa : gad dernier arrêté plutôt in ancien tarif."},
  {id:"bus-network-pass",domain:"transport",reviewDays:60,
-  match:q=>/\b(?:reuni pass|reunipass|car jaune|kar ouest|karouest|alterneo|citalis|estival|carsud|car sud)\b/.test(q)&&/\b(?:abonnement|abonnements|abo|pass|reseaux?|correspondances?|ticket|tickets|bus|transport|economis\w*|lekonomi)\b/.test(q)&&!/\b(?:horaire|horaires|ligne|lignes|arret|arrets|depart|arrivee|itineraire|trajet de|a quelle heure|quel bus|ki bus)\b/.test(q),
+  match:q=>/\b(?:reuni pass|reunipass|car jaune|kar ouest|karouest|alterneo|citalis|estival|carsud|car sud)\b/.test(q)&&/\b(?:abonnement|abonnements|abo|pass|reuni pass|reunipass)\b/.test(q)&&!/\b(?:horaire|horaires|ligne|lignes|arret|arrets|depart|arrivee|itineraire|trajet de|a quelle heure|quel bus|ki bus)\b/.test(q),
   source:"https://www.carjaune.re/fr/assistant-tarifaire/7/Fare/abo-mensuel-reunipass-tout-public/45",label:"Car Jaune – Réuni’Pass mensuel",
   fr:"Si vous utilisez plusieurs réseaux de bus à La Réunion, comparez un abonnement Car Jaune seul avec le Réuni’Pass. Ce dernier permet de voyager sur Car Jaune et les réseaux locaux Citalis (hors navette aéroport), Kar’Ouest, Alternéo, Estival et CarSud. Un seul abonnement peut donc éviter de payer plusieurs abonnements séparés. Il existe aussi des formules selon le profil du voyageur. Vérifiez la formule et le tarif actuellement proposés avant de souscrire.",
   kr:"Si ou servi plusieurs réseaux bus La Rényon, compare abonnement Car Jaune tout seul ek Réuni’Pass. Réuni’Pass i permet voyage su Car Jaune ek réseaux locaux Citalis (hors navette aéroport), Kar’Ouest, Alternéo, Estival ek CarSud. In seul abonnement pé évite paye plusieurs abonnements séparés. Nana osi bann formules selon profil voyageur. Gad formule ek tarif en vigueur avan abonne aou."},
@@ -51,12 +51,35 @@ export const REUNION_VERIFIED_KNOWLEDGE=[
   kr:"Saison cyclonique La Rényon i dure novembre à avril. Prépare petit à petit in kit urgence avan alertes, ek delo potable, manzé i conserve, médicaments habituels, lampe, piles ek papiers importants. Servi ek renouvelle régulièrement out réserves pou évite gaspillage. Fé pa stock excessif dernier moment. Si nana in alerte, suiv consignes officielles préfecture."}
 ].map(x=>({...x,checkedAt:checked}))
 
+// Commune-level transport authority, not a promise that every street or
+// itinerary is served. Interurban Car Jaune is a separate regional network.
+export const REUNION_TRANSPORT_AREAS=[
+ {network:"Citalis",authority:"CINOR",source:"https://www.citalis.re/fr/qui-sommes-nousnbsp/8",communes:["Saint-Denis","Sainte-Marie","Sainte-Suzanne"]},
+ {network:"Kar’Ouest",authority:"Territoire de l’Ouest",source:"https://www.karouest.re/fr/plans/71/telechargez-vos-plans-en-format-pdf/25",communes:["Saint-Paul","Le Port","La Possession","Trois-Bassins","Saint-Leu"]},
+ {network:"Alternéo",authority:"CIVIS",source:"https://www.alterneo.re/fr/qui-sommes-nousnbsp/8",communes:["Saint-Pierre","Saint-Louis","Petite-Île","L'Étang-Salé","Cilaos","Les Avirons"]},
+ {network:"CarSud",authority:"CASUD",source:"https://www.carsud.re/fr/qui-sommes-nous-/74",communes:["Le Tampon","Saint-Joseph","Saint-Philippe","Entre-Deux"]},
+ {network:"Estival",authority:"CIREST",source:"https://www.cirest.fr/nos-tarifs/",communes:["Saint-André","Saint-Benoît","Bras-Panon","Sainte-Rose","Salazie","La Plaine-des-Palmistes"]}
+]
+const communeKey=s=>norm(s).replace(/^(?:l |la |le |les )/,"")
+function transportAreaAnswer(q,language,now){
+ if(!/\b(?:quel|quelle|quels|ki|kosa|c est quoi|nom|depend)\b/.test(q)||!/\b(?:reseau|reseaux|bus|transport|transports)\b/.test(q)||/\b(?:horaire|horaires|ligne|lignes|arret|arrets|depart|arrivee|itineraire|trajet|tarif|prix|combien|abonnement|correspondance|demain|aujourd hui)\b/.test(q))return null
+ const locations=REUNION_TRANSPORT_AREAS.flatMap(area=>area.communes.filter(name=>new RegExp("\\b"+communeKey(name)+"\\b").test(q)).map(name=>({area,name})))
+ if(locations.length!==1)return null
+ const {area,name}=locations[0],kr=["kr","kreol","cr"].includes(language)
+ const age=(now.getTime()-Date.parse(checked+"T00:00:00Z"))/DAY
+ const fresh=Number.isFinite(age)&&age>=-1&&age<=180
+ const answer=fresh?(kr?"Pou "+name+", réseau bus local sé "+area.network+" ("+area.authority+"). Pou bann déplacements entre secteurs, Car Jaune pé osi servi selon trajet. Gad horaires ek lignes su site officiel avan parti.":"À "+name+", le réseau local de bus est "+area.network+" ("+area.authority+"). Pour les déplacements entre secteurs, Car Jaune peut aussi être utile selon le trajet. Consultez le réseau officiel pour les lignes et horaires."):(kr?"Mi préfère montre aou la source officielle pou vérifie réseau actuel.":"Pour vérifier le réseau actuellement compétent, voici la source officielle.")
+ return {answer:answer+"\n\n["+area.network+"]("+area.source+")",source:"local_reunion_verified",mode:"budget_depenses",language:kr?"kreol":"fr",localKnowledgeId:"transport-area",sourceCheckedAt:checked,sourceFresh:fresh}
+}
+
 export function buildVerifiedReunionAnswer({question="",language="fr",mode="general",now=new Date()}={}){
  const q=norm(question)
  if(!["general","budget_depenses"].includes(mode)||!q||q.length>180||(String(question).match(/\?/g)||[]).length>1)return null
  // Explicit figures, personal cases, complex requests and real-time events
  // belong to the full advisor rather than one fixed fact card.
  if(/\d/.test(q)||/\b(?:et aussi|mais aussi|puis|et comment|et combien|et pourquoi|ek osi|sans changer|je ne veux pas|mi ve pa|litige|contester|remboursement|impaye|urgence|accident|mon contrat actuel|mes tickets)\b/.test(q))return null
+ const area=transportAreaAnswer(q,language,now)
+ if(area)return area
  const matches=REUNION_VERIFIED_KNOWLEDGE.filter(x=>x.match(q))
  if(matches.length!==1)return null
  const row=matches[0],kr=["kr","kreol","cr"].includes(language)
