@@ -317,7 +317,8 @@ export function buildAssistantInsights({
     shoppingItems: previousShoppingItems,
   })
 
-  const configuredIncome = optionalMoney(profile?.revenus_foyer ?? stats.revenus)
+  // The dashboard total is derived from transactions, not a declared salary.
+  const configuredIncome = optionalMoney(profile?.revenus_foyer)
   const revenusFoyer = currentMonth.incomes > 0 ? currentMonth.incomes : configuredIncome
   const estimatedRemaining = optionalMoney(stats.resteAVivre ?? stats.solde)
   const budgetUse = revenusFoyer > 0 ? Math.round((currentMonth.expenses / revenusFoyer) * 100) : 0
@@ -378,7 +379,8 @@ export function buildAssistantInsights({
       availableBalance: optionalMoney(stats.resteAVivre ?? stats.solde),
     },
     recurringCharges,
-    budgetTargets: budgetTargets.length > 0 ? budgetTargets : byCategory,
+    // Do not expose default category budgets to the advisor as personal goals.
+    budgetTargets: Array.isArray(budgetTargets) ? budgetTargets : [],
     shoppingBasket,
     currentTransactions,
     historyTransactions: allTransactions,
