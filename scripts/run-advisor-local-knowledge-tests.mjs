@@ -818,3 +818,58 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  assert.ok(front.indexOf("const realLocal")<front.indexOf("const envelopeAnswer"))
  console.log("OK: actual production screenshots, local fuel, three distinct budget intents, profile benefits and closing boilerplate.")
 }
+
+
+// REUNION_INDEPENDENT_QUALITY_V1
+{
+ const {answerAssistantQuestion:answer}=await import("../src/services/ai/assistantIntentEngine.js")
+ const {buildVerifiedReunionAnswer:local,selectReunionQuestionReferences:refs}=await import("../src/services/ai/reunionVerifiedKnowledge.js")
+ const now=new Date("2026-12-08T12:00:00Z")
+ const question="Analyse mon budget et dis-moi où je pourrais économiser sans changer mon mode de vie."
+ const fixture={dataAvailability:{shoppingItems:true,transactions:true,recurringCharges:true},budgetAdvisorContext:{period:{label:"1er au 8 décembre"},spendingByCategory:[{category:"alimentaire",amount:278.30}],recurringCharges:[{id:"a",label:"Only",amount:12.45,frequency:"monthly",category:"telecom"},{id:"b",label:"Loyer",amount:500,frequency:"monthly",category:"logement"}]}}
+ const plain=answer({question,insights:fixture,now})
+ assert.match(plain.fr.slice(0,200),/que comprend la charge « Only »/)
+ assert.match(plain.fr,/149,40/)
+ assert.equal(plain.auditContext.pending,"contract_details")
+ assert.equal(plain.auditContext.monthlyAmount,12.45)
+ assert.match(plain.kr.slice(0,200),/Only/)
+ assert.ok(!plain.fr.includes("forfait mobile"))
+ const row={wording:"historical_observation",productKey:"p",product:"Riz 1 kg",referenceStore:"Magasin A",bestStore:"Magasin B",referencePrice:3.20,alternativePrice:2.40,potentialSaving:.8,referenceDate:"2026-12-07",lastObservedAt:"2026-12-01",observationsCount:2,comparedStoresCount:2,normalizedComparison:false}
+ const withRow=(r,available=true)=>({...fixture,dataAvailability:{...fixture.dataAvailability,shoppingItems:available},savings:{hasReliableComparison:true,suggestions:[r]}})
+ const found=answer({question,insights:withRow(row),now})
+ assert.match(found.fr,/Riz 1 kg/)
+ assert.match(found.fr,/0,80/)
+ assert.match(found.fr,/07\/12\/2026/)
+ assert.match(found.fr,/01\/12\/2026/)
+ assert.match(found.fr,/trajet exprès/)
+ assert.equal(found.auditContext,undefined)
+ assert.match(found.kr,/Riz 1 kg/)
+ for(const bad of [{...row,lastObservedAt:"2026-01-01"},{...row,referenceDate:"2027-01-01"},{...row,bestStore:"Magasin A"},{...row,potentialSaving:5},{...row,wording:"unverified"},{...row,comparedStoresCount:1}]){
+  assert.ok(!answer({question,insights:withRow(bad),now}).fr.includes("Riz 1 kg"),JSON.stringify(bad))
+ }
+ assert.ok(!answer({question,insights:withRow(row,false),now}).fr.includes("Riz 1 kg"))
+ assert.ok(!answer({question,insights:withRow(row),history:[{answer:found.fr}],now}).fr.includes("Riz 1 kg"))
+ const localCases=[
+ ["Est-ce vraiment intéressant de faire le plein dans une autre station-service à La Réunion ?","fuel-regulation",/arrêté préfectoral/],
+ ["Pourquoi le prix de l'essence est-il le même partout sur l'île ?","fuel-regulation",/arrêté préfectoral/],
+ ["Comment savoir si mon abonnement EDF est adapté à ma consommation ?","edf-options",/kVA/],
+ ["Puis-je choisir mes heures creuses EDF ?","edf-options",/gratuitement/],
+ ["Est-il plus intéressant de commander sur Internet en métropole ou d'acheter directement à La Réunion ?","online-orders",/115 €/],
+ ["Quels frais pour un colis à La Réunion ?","online-orders",/octroi de mer/],
+ ["Quelles banques me permettraient de réduire mes frais bancaires à La Réunion ?","bank-fees-reunion",/IEDOM/],
+ ["Comment suivre ma consommation EDF ?","edf-consumption",/EDF DOM & Corse/],
+ ["Comment fonctionne l'abonnement Réuni'Pass ?","bus-network-pass",/CarSud/],
+ ["Comment fonctionne le Bouclier qualité prix ?","bqp",/annuel/]
+ ]
+ for(const [q,id,marker] of localCases)for(const language of ["fr","kreol"]){
+   const r=local({question:q,language,now})
+   assert.equal(r?.localKnowledgeId,id,q)
+   assert.match(r.answer,marker)
+   assert.match(r.answer,/https:\/\//)
+ }
+ for(const [q,label] of [["Quels sont les fruits et légumes à privilégier en décembre pour réduire mon budget alimentaire ?","saisons des fruits"],["Je dois remplacer mon chauffe-eau. Existe-t-il des aides à La Réunion ?","Agir Plus"],["Comment réduire mes dépenses d'électricité sans investir dans de nouveaux équipements ?","EDF Réunion"],["Je veux commander sur Internet en métropole pour 200 euros","Douane"]]){
+   assert.ok(refs({question:q,now}).some(r=>r.nom.includes(label)),q)
+ }
+ for(const q of ["Quel est le prix exact du kilo de tomates aujourd'hui sur le marché de Saint-Leu ?","Combien coûte mon abonnement EDF ?","Imagine un tarif de carburant pour un roman","Je paie 100 euros d'électricité, est-ce trop ?"])assert.equal(local({question:q,now}),null,q)
+ console.log("OK: actual audit questions, dated comparisons, no fabricated savings, actionable contract clarification, natural local wording and fresh references.")
+}
