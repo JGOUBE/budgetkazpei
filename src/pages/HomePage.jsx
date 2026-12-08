@@ -77,7 +77,7 @@ export default function HomePage({
         </div>}
       </header>
 
-      <ProactiveAdvisorNotice userId={user?.id} language={language} enabled={isPremium} onNavigate={onNavigate} budgetEvidence={budgetEvidence} />
+      <ProactiveAdvisorNotice userId={user?.id} language={language} enabled={isPremium} onNavigate={onNavigate} budgetEvidence={budgetEvidence} profile={profile} />
 
       <nav className="bkp-home-action-grid" aria-label={isKreol ? "Bann aksyon rapides" : "Accès rapides"}>
         {ACTIONS.map(action => {
