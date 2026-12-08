@@ -77,6 +77,14 @@ export function requiresContextualAdvisorReasoning(question="",history=[]){
  const explicit=/\b(?:sans (?:changer (?:de magasin|de marque|mes habitudes alimentaires)|reduire (?:les quantites|la qualite|mes repas)|toucher a|faire plusieurs magasins|trajet supplementaire|investir|cuisiner)|je (?:ne )?(?:veux|souhaite) pas (?:changer|reduire|supprimer|toucher|cuisiner)|je prefere (?:garder|conserver)|je fais deja attention a tout|economies auxquelles je n aurais pas pense)\b/.test(q)
  const target=/\b(?:economis\w*|economies?|budget|depenses|courses|achats|payer moins|reduire)\b/.test(q)
  if(explicit&&(financial||target))return true
+ // A judgement or a plan is not a request for a statistic. Route the full
+ // question to the reasoning engine even if a budget keyword matches locally.
+ const novel=/\b(?:auxquelles? je n aurais (?:probablement |jamais |peut etre )?pas pense|moins evident\w*|inattendu\w*|insoupconne\w*|je fais deja attention|que peux tu (?:reellement |vraiment )?m apporter de plus)\b/.test(q)
+ const judgement=/\b(?:raisonnable|realiste|realisable|excessif|adapt[eé]|rentable|gagnant|faisable)\b/.test(q)&&/\b(?:foyer|profil|budget alimentaire|mon budget|mes courses|plusieurs magasins|plusieurs enseignes|sans changer|reprends? un travail|reprise d emploi)\b/.test(q)
+ const tradeoff=/\b(?:sans (?:changer|perdre|sacrifier|toucher|reduire)|tout en (?:gardant|conservant))\b/.test(q)&&/\b(?:optimis\w*|economis\w*|economies?|realisable|budget|charges|abonnements)\b/.test(q)&&!/\bsans changer mon mode de vie\b/.test(q)
+ const horizon=/\b(?:anticiper|prevoir|planifier)\b/.test(q)&&/\b(?:depenses?|factures?|charges?|budget|mois|imprevus)\b/.test(q)
+ const transition=/\b(?:reprends? (?:un travail|un emploi|une activite)|reprise d emploi|retrouve un emploi)\b/.test(q)&&/\b(?:aides?|allocations?|revenus?|salaire|gagnant|caf|rsa|chomage)\b/.test(q)
+ if((novel&&(target||financial))||judgement||tradeoff||horizon||transition)return true
  if(!financial)return false
  return /^(?:je fais deja tout|je fais deja ca|je connais deja|je le sais deja|j ai deja tout|j ai deja optimise|ce sont des conseils trop evidents|c est trop evident|c est trop generique|ce n est pas adapte|tu n as pas tenu compte|tu te repetes|tu me repetes|je t ai deja dit|trouve moi (?:autre chose|quelque chose de moins evident)|propose moi autre chose|peux tu me demontrer|demontre moi|explique moi ton calcul|sur quoi te bases tu|d ou tiens tu|es tu certain|es tu sur|pourquoi ce conseil|et sur une annee|et par an)\b/.test(q)
 }
