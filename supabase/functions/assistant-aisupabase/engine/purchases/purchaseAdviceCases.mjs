@@ -15,8 +15,6 @@ export function buildPurchaseAdviceCases(summary={},preferences={}) {
   return (summary.adviceFamilies||[])
     .filter(f=>CASES[f.key] && !(preferences.excludedFamilies||[]).includes(f.key) && f.purchaseDays>=2 && Number.isFinite(f.observedSpend) && f.observedSpend>0)
     .map(f=>({...f, advice:preferences.noCooking&&["cakes","prepared_meals"].includes(f.key)?{fr:"Comparez les formats et les prix par portion de produits qui vous conviennent, sans augmenter le temps passé en cuisine.",kr:"Compare bann formats ek pri par portion san passe plis tan dann la kwizine."}:CASES[f.key],
-      // A hypothetical decrease in spending, not a guaranteed net saving.
-      scenario25: f.key==="plain_preserves"||f.key==="bottled_water"?null:round(f.observedSpend*.25),
     }))
     .sort((a,b)=>b.observedSpend-a.observedSpend)
 }
@@ -25,5 +23,5 @@ export function renderPurchaseAdviceCases(summary={},language="fr",{limit=2,pref
   const cases=buildPurchaseAdviceCases(summary,preferences).slice(0,limit)
   if (!cases.length) return ""
   const heading=kr?"Bann pistes dapré out achats :":"Pistes à partir de vos achats enregistrés :"
-  return heading+"\n\n"+cases.map(f=>"- **"+f.label+"** : "+money(f.observedSpend)+(kr?" su la période, ":" sur la période, ")+f.purchaseVisits+(kr?" passages. ":" passages d'achat. ")+(kr?f.advice.kr:f.advice.fr)+(f.scenario25!==null?(kr?" Si ou baisse sa dépans-la de 25 %, sa fé ":" Une baisse de 25 % de ce poste représenterait ")+money(f.scenario25)+(kr?" de dépans en moins, avan pri remplacement.":" de dépenses en moins, avant le coût d'éventuels remplacements."):"")).join("\n\n")
+  return heading+"\n\n"+cases.map(f=>"- **"+f.label+"** : "+money(f.observedSpend)+(kr?" su la période, ":" sur la période, ")+f.purchaseVisits+(kr?" passages. ":" passages d'achat. ")+(kr?f.advice.kr:f.advice.fr)).join("\n\n")
 }
