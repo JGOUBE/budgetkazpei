@@ -267,7 +267,8 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
    }
    const stale=ask({question,now:new Date("2028-01-01T12:00:00Z")})
    assert.equal(stale?.sourceFresh,false)
-   assert.doesNotMatch(stale.answer,marker)
+   assert.match(stale.answer,/dernière vérification date un peu/)
+   assert.ok(!stale.answer.includes(REUNION_VERIFIED_KNOWLEDGE.find(x=>x.id===id).fr),"A stale source must not reproduce its old facts; its official link remains available")
  }
  const communes=REUNION_TRANSPORT_AREAS.flatMap(area=>area.communes)
  assert.equal(communes.length,24)
