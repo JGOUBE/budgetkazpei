@@ -264,10 +264,19 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   ["Où consulter les mercuriales de la DAAF à La Réunion ?","produce-price-monitoring",/DAAF/],
   ["Où trouver les réparateurs à La Réunion ?","repair-reuse-reunion",/ADEME/],
   ["Quelles sorties gratuites à La Réunion ?","outdoor-leisure",/ONF/],
-  ["Comment varie le climat dans les Hauts à La Réunion ?","climate-energy-reunion",/altitude/]
+  ["Comment varie le climat dans les Hauts à La Réunion ?","climate-energy-reunion",/altitude/],
+  ["Comment fonctionne le FSL ?","fsl-reunion",/travailleur social/],
+  ["Quelle aide à l’amélioration de l’habitat ?","habitat-improvement",/opérateurs agréés/],
+  ["À quoi sert l’ADIL ?","adil-reunion",/gratuitement/],
+  ["Comment comparer les factures d’eau à La Réunion ?","water-bill",/mètres cubes/],
+  ["Comment comparer la couverture fibre à La Réunion ?","fixed-internet",/Arcep/],
+  ["Comment fonctionne le droit au compte ?","bank-account-right",/IEDOM/],
+  ["Quelles aides aux étudiants à La Réunion ?","student-aids-reunion",/installation/],
+  ["Comment fonctionne le Pass Loisirs ?","pass-loisirs",/handicap/],
+  ["Quels fruits sont de saison en février ?","fruit-calendar",/longanis/]
  ]
- assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,20)
- assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,20)
+ assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,29)
+ assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,29)
  for(const [question,id,marker] of rows){
    for(const language of ["fr","kreol"]){
     const result=ask({question,language,now})
@@ -290,6 +299,12 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
    assert.equal(answer?.localKnowledgeId,"transport-area",commune)
    assert.ok(answer.answer.includes(area.network))
    assert.ok(answer.answer.includes(area.source))
+   const water=ask({question:"Qui gère l’eau potable à "+commune+" ?",language,now})
+   assert.equal(water?.localKnowledgeId,"water-area",commune)
+   assert.ok(water.answer.includes(area.authority))
+   assert.ok(water.answer.includes("https://donnees.eaureunion.fr/"))
+   assert.equal(water.sourceFresh,true)
+   assert.equal(ask({question:"Qui gère l’eau potable à "+commune+" ?",language,now:new Date("2028-01-01")})?.sourceFresh,false)
  }
  for(const question of [
   "Quels horaires de bus à Saint-Leu demain ?",
@@ -303,7 +318,13 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   "Quelle sortie gratuite à La Réunion demain ?",
   "Quel montant du bonus réparation à La Réunion ?",
   "Quel est le prix actuel des fruits à La Réunion ?",
-  "Quelle est la meilleure couverture mobile chez moi à La Réunion ?"
+  "Quelle est la meilleure couverture mobile chez moi à La Réunion ?",
+  "Puis-je boire l’eau potable à Saint-Leu aujourd’hui ?",
+  "Combien coûte l’eau potable à Saint-Pierre ?",
+  "Qui gère l’eau potable à Saint-Leu et Saint-Paul ?",
+  "Quel est le montant du FSL ?",
+  "Suis-je éligible au Pass Loisirs ?",
+  "Quelle fibre est disponible chez moi à La Réunion ?"
  ])assert.equal(ask({question,now}),null,question)
- console.log("OK: 20 verified local topics, 24 communes, bilingual routing, source expiration and complex question exclusions.")
+ console.log("OK: 29 verified local topics, 24 communes for transport and water, bilingual routing, source expiration and complex question exclusions.")
 }
