@@ -1055,3 +1055,44 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  assert.equal(build({...base,recurringCharges:[{nom:"Service",montant:12,frequency:"weekly"}]}).expenses.fixed,52)
  console.log("OK: distinguish declared/recorded income, monthly equivalent costs, inactive contracts, unknown periods and theoretical margins.")
 }
+
+
+// ADVISOR_DUPLICATION_AND_UNIT_QUALITY_V1
+{
+ const {buildBudgetAdvisorContext:build}=await import("../src/services/ai/budgetAdvisorContext.js")
+ const {answerAssistantQuestion:answer}=await import("../src/services/ai/assistantIntentEngine.js")
+ const {buildLocalShoppingHabitAnswer:habit}=await import("../src/services/ai/shoppingHabitSummary.js")
+ const base={ranges:{current:{type:"current_month_to_date",label:"1er au 8 décembre"}},currentMonth:{transactionsCount:2,incomes:1600,expenses:500},budgetInputs:{income:1600},dataAvailability:{transactions:true,recurringCharges:true},recurringCharges:[{nom:"Loyer",montant:500,frequency:"monthly"}],currentTransactions:[{label:"Loyer",amount:-500}]}
+ const overlap=build(base)
+ assert.equal(overlap.expenses.possibleDuplicateCharge,true)
+ assert.equal(overlap.currentAvailableMargin,null)
+ assert.equal(overlap.expenses.total,null)
+ assert.equal(overlap.expenses.fixed,500)
+ assert.equal(overlap.expenses.variable,500)
+ const answerOverlap=answer({question:"Combien me reste-t-il ce mois-ci ?",insights:{budgetAdvisorContext:overlap}})
+ assert.match(answerOverlap.fr,/deux fois/)
+ assert.match(answerOverlap.fr,/Je ne supprime ni ne corrige automatiquement/)
+ assert.match(answerOverlap.kr,/deux fwa/)
+ assert.equal(build({...base,currentTransactions:[{label:"Courses",amount:-500}]}).expenses.possibleDuplicateCharge,false)
+ assert.equal(build({...base,currentTransactions:[{label:"Loyer",amount:-250}]}).expenses.possibleDuplicateCharge,false)
+ assert.equal(build({...base,recurringCharges:[{...base.recurringCharges[0],active:false}]}).expenses.possibleDuplicateCharge,false)
+ const comparison={wording:"historical_observation",productKey:"lessive-2l",product:"LESSIVE LIQUIDE 2 L",referenceStore:"Magasin A",bestStore:"Magasin B",referencePrice:5.5,alternativePrice:4.5,potentialSaving:2,referenceDate:"2026-12-07",lastObservedAt:"2026-12-01",observationsCount:2,comparedStoresCount:2,normalizedComparison:true,unitLabel:"€/L"}
+ const shoppingHabits={available:true,end:"2026-12-08",products:[{label:comparison.product,purchaseDays:5,purchaseVisits:5}]}
+ const fixture={budgetAdvisorContext:{period:{label:"1er au 8 décembre"},spendingByCategory:[{category:"alimentaire",amount:278.30}]},shoppingHabits,dataAvailability:{shoppingItems:true},savings:{hasReliableComparison:true,suggestions:[comparison]}}
+ const audit=answer({question:"Analyse mon budget et dis-moi où je pourrais économiser",insights:fixture,now:new Date("2026-12-08T12:00:00Z")})
+ assert.match(audit.fr,/1,00\s*€\/L/)
+ assert.match(audit.fr,/5,50\s*€\/L/)
+ assert.match(audit.fr,/4,50\s*€\/L/)
+ assert.doesNotMatch(audit.fr,/€\s+€\/L/)
+ assert.doesNotMatch(audit.fr,/2,00\s*€\/L/)
+ const recurrent=habit({question:"Quels sont les produits que j'achète régulièrement et sur lesquels je pourrais économiser ?",insights:fixture})
+ assert.match(recurrent.answer,/1,00\s*€\/L/)
+ assert.match(recurrent.answer,/5,50\s*€\/L/)
+ assert.doesNotMatch(recurrent.answer,/€\s+€\/L/)
+ assert.doesNotMatch(recurrent.answer,/2,00\s*€\/L/)
+ for(const change of [{unitLabel:"inconnu"},{lastObservedAt:"2026-12-08"}]){
+  const result=answer({question:"Analyse mon budget et dis-moi où je pourrais économiser",insights:{...fixture,savings:{hasReliableComparison:true,suggestions:[{...comparison,...change}]}},now:new Date("2026-12-08T12:00:00Z")})
+  assert.doesNotMatch(result.fr,/Magasin A|Magasin B/)
+ }
+ console.log("OK: possible double counting and correct unit-price explanations without fabricated savings.")
+}
