@@ -787,3 +787,41 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  assert.equal(tip({...bank,answer:"In bank en ligne pé propose in carte san cotisation.",language:"kreol"}),null)
  console.log("OK: semantic anti-repetition FR/KR, past answers and stored tips, ligatures and non-food exclusions.")
 }
+
+// GROCERY_ADVERSARIAL_V4
+{
+ const cases=[
+  "Ma lessive coûte 15 € pour 30 lavages, est-ce intéressant ?",
+  "Comment économiser sur le café à 12 euros le kilo ?",
+  "Comment économiser sur le lait sans lactose ?",
+  "Comment économiser sur la lessive avec une allergie cutanée ?",
+  "Comment économiser sur le riz et les yaourts ?",
+  "Comment économiser sur la lessive et le café ?",
+  "Quelle lessive est en promotion cette semaine ?",
+  "Quel magasin propose le meilleur prix pour le riz ?",
+  "Comment économiser sur mon café chez Leclerc ?",
+  "Comment économiser sur le thon pendant ma grossesse ?",
+  "Comment économiser sur les légumes frais sans congélateur ?",
+  "Comment réduire mon budget café et mon loyer ?",
+  "Comment économiser sur le riz sans changer de marque ?",
+  "Comment économiser sur les pâtes si je suis végétalien ?",
+  "Comment économiser sur la lessive et combien coûte le riz ?",
+  "Koman fé lékonomi su lessive ek osi mon café ?",
+  "Koman fé lékonomi su café, mi ve pa sanz marque ?",
+  "Le café i coûte 5 €, koman fé lékonomi ?",
+  "Ki magasin i vend riz moins cher ?",
+  "La promo 3 pour 2 à 7 euros vaut-elle le coup ?"
+ ]
+ for(const question of cases){
+  for(const language of ["fr","kreol"])assert.equal(buildGroceryKnowHow({question,language}),null,question+" "+language)
+ }
+ for(const question of [
+  "Comment économiser sur le café ?",
+  "Comment réduire mon budget café sans boire moins de café ?",
+  "Comment réduire le gaspillage alimentaire chez moi sans bouleverser mes habitudes ?",
+  "Une offre 3 pour 2 est-elle intéressante ?",
+  "Comment économiser sur les trajets de courses ?",
+  "Comment comparer les promotions par lots ?"
+ ])for(const language of ["fr","kreol"])assert.ok(buildGroceryKnowHow({question,language}),question+" "+language)
+ console.log("OK: 52 adversarial grocery routing checks, specific amounts, medical needs, current prices, multi-topic and safe positive cases.")
+}
