@@ -41,6 +41,7 @@ import { buildAdvisorRequestBody } from "../../services/advisorRequestPayload"
 import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFormatting"
 import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
 import { buildAdvisorKnowledgeConversation } from "../../services/ai/advisorKnowledgeConversation.js"
+import { selectReunionProfileOpportunity } from "../../services/ai/reunionVerifiedKnowledge.js"
 import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
 import { selectAdvisorInitiative, buildSavingsGoalInitiative, buildNetSavingsAnswer } from "../../services/ai/advisorInitiative.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
@@ -737,7 +738,7 @@ export default function AssistantConseiller({
       if (!access?.canUseAdvisor || purchaseConstraintFollowUp || multipleQuestions) return {}
       if(previous.slice(0,2).some(item=>item?.contextualDiscovery)) return {}
       const params={question:sentQuestion,answer,insights:questionInsights,history:previous,language,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}
-      const discovery = selectAdvisorInitiative(params) || selectContextualDiscovery(params)
+      const discovery = selectAdvisorInitiative(params) || selectReunionProfileOpportunity({...params,profile:currentProfile}) || selectContextualDiscovery(params)
       return discovery ? {discoveryId:discovery.id,contextualDiscovery:discovery} : {}
     }
     const shouldAnswerLocally = (
@@ -1156,7 +1157,7 @@ export default function AssistantConseiller({
                   {formatAdvisorAnswer(item.answer)}
                   {item.contextualDiscovery && access?.canUseAdvisor && <aside className="bkp-advisor-contextual-tip" aria-label={item.language === "kreol" ? "In lide pou ekonomiz" : "Une piste pour économiser"}>
                     <div className="bkp-advisor-contextual-tip-heading"><Lightbulb size={17} aria-hidden="true"/><strong>{item.language === "kreol" ? "In lide pou ekonomiz" : "Une piste pour économiser"}</strong></div>
-                    <p>{item.contextualDiscovery.reason}</p><strong>{item.contextualDiscovery.title}</strong><p>{item.contextualDiscovery.body}</p>
+                    <p>{item.contextualDiscovery.reason}</p><strong>{item.contextualDiscovery.title}</strong><p>{formatAdvisorAnswer(item.contextualDiscovery.body)}</p>
                   </aside>}
                   {item.creditScenario && access?.canUseAdvisor && <div className="bkp-advisor-answer-actions"><button type="button" onClick={()=>{setCreditPreset(item.creditScenario);setShowCredit(true)}}>{isKreol ? "Simile ek mon bidzé" : "Simuler avec mon budget"}<ChevronRight size={15}/></button></div>}
                   {Array.isArray(item.actions) && item.actions.length > 0 && (
