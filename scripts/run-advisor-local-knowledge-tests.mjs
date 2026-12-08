@@ -284,10 +284,20 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   ["Quand se tient le marché forain de Saint-Leu ?","market-saint-leu",/samedi/],
   ["Quand se tient le marché forain de Saint-Paul ?","market-saint-paul",/vendredi/],
   ["Quand se tient le marché forain de Saint-Pierre ?","market-saint-pierre",/samedi/],
-  ["Quand se tient le marché de l’Hermitage ?","market-ermitage",/dimanche/]
+  ["Quand se tient le marché de l’Hermitage ?","market-ermitage",/dimanche/],
+  ["Comment fonctionne la complémentaire santé solidaire ?","css-reunion",/CGSS/],
+  ["Quelles aides de la CGSS pour les soins dentaires ?","cgss-health-aid",/action sanitaire/],
+  ["Comment fonctionne un transfert sanitaire depuis La Réunion ?","medical-travel",/accord préalable/],
+  ["Comment fonctionnent les aides aux vacances de la CAF ?","caf-holiday-reunion",/partenaire/],
+  ["C’est quoi le Pass’Colo ?","pass-colo",/Jeunesse au Plein Air/],
+  ["Comment fonctionne le CMG ?","cmg-childcare",/emploi direct/],
+  ["Comment fonctionne la cantine au lycée à La Réunion ?","lycee-canteen",/1 euro/],
+  ["Comment fonctionne la cantine des écoles à Saint-Leu ?","saint-leu-canteen",/progressifs/],
+  ["À quoi sert Ékipaou ?","ekipaou",/équipement professionnel/],
+  ["Comment fonctionne le Pass Culture régional pour les lycéens à La Réunion ?","regional-school-culture",/établissements/]
  ]
- assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,40)
- assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,40)
+ assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,50)
+ assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,50)
  for(const [question,id,marker] of rows){
    for(const language of ["fr","kreol"]){
     const result=ask({question,language,now})
@@ -343,7 +353,14 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   "Quel est le meilleur forfait mobile à La Réunion ?",
   "J’ai un forfait 4G à 15 euros à La Réunion, quel autre forfait mobile choisir ?",
   "Quels forfaits mobiles à La Réunion pour mon foyer ?",
-  "Comment choisir une offre mobile selon mon budget à La Réunion ?"
+  "Comment choisir une offre mobile selon mon budget à La Réunion ?",
+  "Suis-je éligible à la complémentaire santé solidaire ?",
+  "Combien coûte la cantine au lycée ?",
+  "Quel est le montant du CMG ?",
+  "Quel est mon quotient pour les aides CAF vacances ?",
+  "Quel montant du Pass Colo ?",
+  "Transfert sanitaire urgent demain ?",
+  "Comment fonctionne la cantine du collège à Saint-Leu ?"
  ])assert.equal(ask({question,now}),null,question)
- console.log("OK: 40 verified local topics, 24 communes for transport and water, bilingual routing, source expiration and complex question exclusions.")
+ console.log("OK: 50 verified local topics, 24 communes for transport and water, bilingual routing, source expiration and complex question exclusions.")
 }
