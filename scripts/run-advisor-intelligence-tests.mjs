@@ -825,3 +825,34 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  ])for(const language of ["fr","kreol"])assert.ok(buildGroceryKnowHow({question,language}),question+" "+language)
  console.log("OK: 52 adversarial grocery routing checks, specific amounts, medical needs, current prices, multi-topic and safe positive cases.")
 }
+
+// PROFILE_AND_REUNION_METERS_V1
+{
+ const {buildProfileCompletionNotice}=await import("../src/services/ai/proactiveAdvisor.js")
+ const {buildReunionMeterAnswer}=await import("../src/services/ai/advisorKnowledgeConversation.js")
+ const complete={id:"test-user",revenus_foyer:0,commune:"Saint-Leu",logement:"locataire",situation_familiale:"seul",nombre_enfants:0,situation_professionnelle:"sans emploi"}
+ assert.equal(buildProfileCompletionNotice(complete,"test-user"),null)
+ assert.equal(buildProfileCompletionNotice(null,"test-user"),null)
+ assert.equal(buildProfileCompletionNotice(complete,"other-user"),null)
+ for(const language of ["fr","kreol"]){
+   const notice=buildProfileCompletionNotice({...complete,revenus_foyer:null,logement:""},"test-user",language)
+   assert.equal(notice.destination,"profil")
+   assert.match(notice.key,/revenus_foyer/)
+   assert.match(notice.key,/logement/)
+   assert.doesNotMatch(notice.key,/nombre_enfants/)
+   const edf=buildReunionMeterAnswer({question:"Comment transmettre mon relevé EDF ?",language})
+   assert.equal(edf.source,"local_reunion_meter")
+   assert.match(edf.answer,/Relevé Confiance/)
+   assert.match(edf.answer,/9 (?:jours|zour)/)
+   assert.match(edf.answer,/reunion\.edf\.fr/)
+   assert.match(edf.answer,/régularisation/)
+   const water=buildReunionMeterAnswer({question:"Comment transmettre mon relevé d'eau ?",language})
+   assert.match(water.answer,/runéo/)
+   assert.match(water.answer,/Cise/)
+   assert.match(water.answer,/3 (?:jours|zour)/)
+ }
+ assert.equal(buildReunionMeterAnswer({question:"Quel est le prix EDF de mon compteur numérique ?"}),null)
+ assert.equal(buildReunionMeterAnswer({question:"Mon relevé EDF est de 500 kWh, combien dois-je payer ?"}),null)
+ assert.equal(buildReunionMeterAnswer({question:"Comment transmettre mon relevé EDF et aussi demander une aide ?"}),null)
+ console.log("OK: incomplete profile notice, explicit zero, account isolation and official local meter procedures FR/KR.")
+}
