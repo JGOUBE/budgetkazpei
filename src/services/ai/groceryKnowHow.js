@@ -1,5 +1,5 @@
 // Local, bilingual educational answers; never claims live stock or coupons.
-const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/[^a-z0-9]+/g," ").trim()
 const topics=[
  // practical_household_v2: direct, non-personal questions only; actual amounts and constraints go to the full advisor.
  {match:/^(?=.*\b(?:yaourts?|yogourts?)\b)(?=.*\b(?:economis\w*|ekonomiz\w*|lekonomi\w*|reduire|moins cher|economique|budget|cout|rentable)\b)(?!.*\b(?:\d+|lait infantile|allerg\w*|intoler\w*|regime|sans|pas de|pas envie|pa envie|mi ve pa|et aussi|puis|mes tickets|mes achats enregistres|j ai paye|combien ai je depense)\b).{1,160}$/,fr:"Si vous aimez les yaourts nature, vous pouvez les acheter nature et ajouter vous-même un fruit mûr ou un peu de compote plutôt que de payer davantage pour plusieurs parfums. Si vous avez déjà une yaourtière, un litre de lait et des ferments permettent de préparer environ huit pots selon leur taille, en suivant sa notice. Par exemple, avec 2 € d'ingrédients contre 3,50 € pour huit yaourts achetés, l'écart est de 1,50 € avant l'électricité. Ce sont des prix d'exemple. Inutile d'acheter une machine si vous ne comptez pas l'utiliser régulièrement.",kr:"Si ou i aime yaourts nature, ou pé azoute ou-même in fruit mûr ou in peu compote plutôt paye plis pou plusieurs parfums. Si ou nana déjà in yaourtière, in litre lait ek ferments i permet prépare environ huit pots selon zot taille, en suivant notice. Par exemple, ek 2 € ingrédients contre 3,50 € pou huit yaourts astés, différence sé 1,50 € avan kouran. Sé bann prix d'exemple. Inutile aste machine si ou compte pa servi ali régulièrement."},
@@ -34,10 +34,32 @@ const topics=[
 export function buildGroceryKnowHow({question="",language="fr",mode="general"}={}){
  if(!["general","budget_depenses"].includes(mode)||String(question).length>180||(String(question).match(/\?/g)||[]).length>1)return null
  const q=norm(question)
+ // The quick educational route is intentionally narrow. When a user gives
+ // actual numbers, health constraints, live shopping questions or several
+ // independent requests, let the full advisor reason about the whole request.
+ const raw=String(question)
+ const numericInput= /\d/.test(q)
+ const offerDefinition=/\b(?:3|trois) (?:pour|au prix de) (?:2|deux)\b/.test(q) && !/\b\d+\s*(?:euros?|kg|g|ml|cl|litres?|l|paquets?|boites?|capsules?|lavages?|jours?|semaines?)\b/.test(q) && !/[€%]/.test(raw) && (q.match(/\d+/g)||[]).every(n=>n==="3"||n==="2")
+ if(numericInput&&!offerDefinition)return null
+ if(/\b(?:allerg\w*|intoler\w*|diab\w*|coelia\w*|celia\w*|enceinte|grossesse|nourrisson|insuffisance renale|medicament|traitement medical|symptomes?|malade|empoisonn\w*|intoxication|urticaire|vomis\w*|sans gluten|sans lactose|sans sucre|vegetalien\w*|vegan|vegetarien\w*|halal|casher)\b/.test(q))return null
+ if(/\b(?:aujourd hui|ce matin|cette semaine|en ce moment|prix actuel|prix du jour|en stock|disponible chez|quel magasin|quelle enseigne|ou acheter|ou trouver|quel supermarche|chez leclerc|chez carrefour|chez super u|chez jumbo|chez score|chez leader price|chez lidl|chez intermarche|chez auchan|chez casino|chez netto|chez aldi|pri zordi|ki magasin)\b/.test(q))return null
+ if(/\b(?:et aussi|ainsi que|en plus|mais aussi|puis|ainsi qu|ek osi|et combien|et comment|et pourquoi|et ou|ek koman|ek kombien|loyer|assurance|credit|caf|rsa|electricite|carburant|impots?)\b/.test(q) && !/\b(?:trajets? de courses|deplacements? pour les courses)\b/.test(q))return null
+ if(/\b(?:ne (?:veux|souhaite) pas|je (?:veux|prefere|souhaite) (?:garder|conserver)|pas envie|pas possible|impossible|mi ve pa|mi veu pa|pa kapab|pa envie|sans changer|sans machine|sans congelateur|sans frigo|sans cuisson|sans cuisiner|sans acheter|sans reduire|sans diminuer|sans lait|sans oeuf|sans farine|pas de|sauf|a condition|je n ai pas|mi nana pa)\b/.test(q))return null
  // Never substitute generic advice for a request about actual recorded spending or prices.
  if(/\b(?:mes tickets|mes achats enregistres|mon historique|dans mes achats|out bann tik[eé]s|mon bann tik[eé]s|combien (?:j ai|ai je|nous avons|on a) (?:paye|depense|achete|economise)|prix (?:que j ai|reellement) paye)\b/.test(q))return null
- const topic=topics.find(t=>t.match.test(q))
- if(!topic)return null
+ const matching=topics.filter(t=>t.match.test(q))
+ if(!matching.length)return null
+ // Several broad rules may match one question. Avoid answering the first
+ // product arbitrarily; two explicit product families need contextual reasoning.
+ const families=[
+  /\b(?:yaourts?|yogourts?)\b/, /\b(?:huile(?:s)?|dilwil)\b/, /\b(?:gouters?|pancakes?|biscuits? industriels)\b/,
+  /\b(?:sodas?|colas?|limonades?|boissons? gazeuses?)\b/, /\b(?:shampooing|shampoing|gel douche|savon liquide)\b/,
+  /\b(?:riz|pates)\b/, /\b(?:papier toilette|papier hygienique)\b/, /\b(?:poulet entier|filets? de poulet|cuisses? de poulet)\b/,
+  /\b(?:thon|sardines?|conserves?)\b/, /\b(?:legumes? surgeles?|legumes? frais)\b/, /\b(?:lessive|dosettes? de lessive)\b/,
+  /\b(?:cafe|capsules? de cafe|dosettes? de cafe)\b/, /\b(?:lait|briques? de lait)\b/
+ ]
+ if(families.filter(pattern=>pattern.test(q)).length>1)return null
+ const topic=matching[0]
  const kr=["kr","cr","kreol"].includes(language)
  return {answer:(kr?topic.kr:topic.fr),source:"local_grocery_knowledge",mode:"budget_depenses",language:kr?"kreol":"fr"}
 }
