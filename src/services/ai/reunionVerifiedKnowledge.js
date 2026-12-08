@@ -338,7 +338,7 @@ export function buildVerifiedReunionAnswer({question="",language="fr",mode="gene
  if(!["general","budget_depenses"].includes(mode)||!q||q.length>180||(String(question).match(/\?/g)||[]).length>1)return null
  // Explicit figures, personal cases, complex requests and real-time events
  // belong to the full advisor rather than one fixed fact card.
- if(/\d/.test(q.replace(/\b[2345]g\b/g,""))||/\b(?:et aussi|mais aussi|puis (?:explique|calcule|donne|compare|dis|analyse)|et comment|et combien|et pourquoi|ek osi|sans changer|je ne veux pas|mi ve pa|litige|contester|remboursement|impaye|urgence|accident|mon contrat actuel|mes tickets)\b/.test(q))return null
+ if(/\d/.test(q.replace(/\b[2345]g\b/g,""))||/\b(?:quel est le prix|quels sont les prix|combien coute|combien coutent|a quel prix|mon budget|mes revenus|mon salaire|mes depenses|mes factures|ma situation|pour mon foyer|pour ma famille|mi gagne|mon bidze)\b/.test(q)||/\b(?:et aussi|mais aussi|puis (?:explique|calcule|donne|compare|dis|analyse)|et comment|et combien|et pourquoi|ek osi|sans changer|je ne veux pas|mi ve pa|litige|contester|remboursement|impaye|urgence|accident|mon contrat actuel|mes tickets)\b/.test(q))return null
  const water=waterAreaAnswer(q,language,now)
  if(water)return water
  const area=transportAreaAnswer(q,language,now)
