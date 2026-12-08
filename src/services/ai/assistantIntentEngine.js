@@ -135,6 +135,7 @@ function missingResponse(intent, insights, field) {
 
 export function detectAssistantIntent(question = "") {
   const text = normalizeForAssistantMatch(question)
+  if (identifyPersonalBudgetAudit(question)) return ASSISTANT_INTENTS.BUDGET_GENERAL
   const grocery = hasAny(text, ["course", "courses", "aliment", "manze", "panier"])
   const list = hasAny(text, ["liste", "list", "panier"])
   const compare = hasAny(text, ["augmente", "augmentation", "ogmant", "hausse", "baisse", "plus que", "depense plus", "depenses plus", "depans plis", "compare", "evolution"])
@@ -474,64 +475,72 @@ function buildUnusualAnswer(insights) {
   return response({ fr, kr, intent: ASSISTANT_INTENTS.BUDGET_UNUSUAL_EXPENSE, insights, actions: [action("depenses", "Voir mes dépenses", "War mon bann dépans")] })
 }
 
-// An advice request needs an ordered decision, not a ranking of expenses.
-// Use observed amounts only; the trial percentage is explicitly hypothetical.
-function buildBudgetPriorityAnswer(insights) {
-  const c=contextOf(insights)
-  const valid=n=>typeof n==="number"&&Number.isFinite(n)
-  const rows=(c.spendingByCategory||[]).filter(r=>valid(r.amount)&&r.amount>0)
-  const charges=(c.recurringCharges||[]).filter(r=>valid(r.amount)&&r.amount>0)
-  const period=c.period?.label||"la période enregistrée"
-  const optional=rows.find(r=>r.category==="loisirs")
-  const food=rows.find(r=>r.category==="alimentaire")
-  const essential=charges.find(r=>r.category==="logement"||/\b(?:loyer|credit immobilier|loye)\b/.test(normalizeForAssistantMatch(r.label)))
-  const optionalCharge=charges.find(r=>["loisirs","telecom"].includes(r.category)&&!/\b(?:loyer|assurance|sante|mutuelle|credit|energie|eau)\b/.test(normalizeForAssistantMatch(r.label)))
-  if(!rows.length||(!charges.length&&!valid(c.currentAvailableMargin)))return null
-  const fr=["À ta place, je commencerais par les dépenses que tu peux ajuster, pas par celles dont tu as besoin."],kr=["A out place, mi commenceré par bann dépans ou pé ajusté, pa bann dépans indispensables."]
-  const actions=[]
-  if(essential){
-    fr.push("**Je protégerais le logement.** "+essential.label+" : "+formatMontant(essential.amount)+" par mois"+(["monthly","mensuel",undefined].includes(essential.frequency)?".":" (montant enregistré à vérifier).")+" Je ne compterais pas sur une baisse de cette charge pour équilibrer le budget.")
-    kr.push("**Mi garderé lo logement en priorité.** "+essential.label+" : "+formatMontant(essential.amount)+". Mi compteré pa su in baisse de sa sarz-la pou équilibre out bidzé.")
-  }
-  if(optional){
-    const trial=Math.round(optional.amount*5)/100
-    fr.push("**Je regarderais les loisirs en premier.** "+formatMontant(optional.amount)+" enregistrés ("+period+"). Un objectif d'essai de 5 % sur un montant comparable représenterait "+formatMontant(trial)+", si tu trouves des achats que tu souhaites vraiment espacer.")
-    kr.push("**Mi regarderé bann loizir en premier.** "+formatMontant(optional.amount)+" anrezistré ("+period+"). In essai de 5 % su minm montant i fé "+formatMontant(trial)+", si ou trouve bann achats ou vé espacé.")
-    actions.push(action("depenses","Revoir mes dépenses","Revoir mon bann dépans"))
-  }else if(food){
-    const trial=Math.round(food.amount*5)/100
-    const h=c.shoppingHabits
-    const examples=(h?.available&&!h?.truncated?(h.products||[]):[]).filter(p=>p.purchaseDays>=2&&p.label).slice(0,2).map(p=>String(p.label).slice(0,80)).join(" et ")
-    fr.push("**Je commencerais par les courses, sans réduire les repas.** Tu as enregistré "+formatMontant(food.amount)+" ("+period+"). "+(examples?"Compare d'abord les prix unitaires de "+examples+", à format comparable. ":"Compare d'abord les prix unitaires des produits que tu achètes souvent. ")+"À titre de repère, 5 % de ce montant représente "+formatMontant(trial)+". C'est un objectif d'essai, pas une économie constatée.")
-    kr.push("**Mi commenceré par bann courses, san diminié bann repas.** Ou la anrezistré "+formatMontant(food.amount)+" ("+period+"). "+(examples?"Compare dabor pri "+examples+", minm format. ":"Compare dabor pri à l'unité bann produits ou aste souvan. ")+"Pou in essai, 5 % de sa montant-la i fé "+formatMontant(trial)+". Sa lé pa in lékonomi garanti.")
-    actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))
-  }else if(optionalCharge){
-    fr.push("**Je vérifierais les contrats ajustables.** "+optionalCharge.label+" représente "+formatMontant(optionalCharge.amount)+" sur le relevé des charges. Compare les offres et les services réellement utilisés, sans résilier avant de vérifier les conditions.")
-    kr.push("**Mi vérifieré bann kontra ou pé ajusté.** "+optionalCharge.label+" i représente "+formatMontant(optionalCharge.amount)+" dann bann sarz. Compare bann offres ek services ou i utilise avan résilié.")
-    actions.push(action("abonnements","Revoir mes charges fixes","Revoir mon bann sarz fixes"))
-  }else{
-    fr.push("**Je vérifierais les achats reportables.** Je ne vois pas de poste clairement facultatif à réduire dans ces relevés. Je ne te proposerais donc pas une baisse chiffrée au hasard.")
-    kr.push("**Mi vérifieré bann achats ou pé reporte.** Mi trouve poin poste clairement facultatif dann relevés-la. Mi préfère pa invente in montant lékonomi.")
-  }
-  if(valid(c.currentAvailableMargin)){
-    if(c.currentAvailableMargin>0){
-      fr.push("**Je garderais une réserve.** La marge estimée est de "+formatMontant(c.currentAvailableMargin)+". Avant de mettre de côté, déduis les paiements qui restent à venir : ce n'est pas ton solde bancaire.")
-      kr.push("**Mi garderé in réserve.** Out marge estimé lé "+formatMontant(c.currentAvailableMargin)+". Avan mèt de koté, enlève sak reste pou payé : sa lé pa out solde bancaire.")
-    }else{
-      fr.push("**Je sécuriserais les prochaines dépenses.** La marge estimée "+(c.currentAvailableMargin<0?"est négative de "+formatMontant(-c.currentAvailableMargin):"est nulle")+". Vérifie les revenus et paiements attendus avant d'engager d'autres achats.")
-      kr.push("**Mi sécuriseré bann prochaines dépans.** Out marge estimé "+(c.currentAvailableMargin<0?"lé négative de "+formatMontant(-c.currentAvailableMargin):"lé à zéro")+". Vérifie sak i doi rentré ek sak reste pou payé.")
-    }
-  }else{
-    fr.push("Avant de fixer un objectif d'épargne, je vérifierais le montant qu'il te reste réellement après les dépenses prévues.")
-    kr.push("Avan fixe in objectif d'épargne, mi vérifieré kombyin i reste aou vraiment apré bann dépans prévues.")
-  }
-  if(!actions.length)actions.push(action("depenses","Voir mes dépenses","War mon bann dépans"))
-  // Preserve paragraphs for this structured conversational answer.
-  return {...response({fr:fr.join(" "),kr:kr.join(" "),intent:ASSISTANT_INTENTS.BUDGET_GENERAL,insights,actions}),fr:fr.join("\n\n"),kr:kr.join("\n\n")}
+// Separate spending diagnosis from savings and priorities. No arbitrary
+// savings percentage; a high recorded amount is not proof of overspending.
+const auditNorm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
+export function identifyPersonalBudgetAudit(question=""){
+ const q=auditNorm(question)
+ if(!q||q.length>240||/\b(?:imagine|fiction|invente|caf|rsa|aides?|urgence|expulsion|plus de quoi manger|credit|pret|placement|investissement|sauf|ne veux pas|sans toucher|sans reduire|et aussi|et combien|et comment)\b/.test(q))return null
+ if(/\b(?:depenses?|postes?)\b/.test(q)&&/\b(?:excessiv\w*|trop eleve\w*|abusiv\w*|anormalement eleve\w*|trop cher\w*)\b/.test(q)&&/\b(?:mon budget|mes depenses|mes postes|mon bidze)\b/.test(q))return "diagnosis"
+ if(/\b(?:si tu etais a ma place|si vous etiez a ma place|a ma place)\b/.test(q)&&/\b(?:changer\w*|priorit\w*|premier\w*|commencer\w*|faire)\b/.test(q))return "priorities"
+ if(/\b(?:mon budget|mes depenses|mon bidze)\b/.test(q)&&/\b(?:analyse\w*|optimis\w*|economis\w*|reduire|faire des economies)\b/.test(q)&&!/\b(?:alimentaire|courses|loyer|electricite|edf|carburant|assurance|eau|internet|mobile|telephone|vacances|loisirs)\b/.test(q))return "savings"
+ return null
+}
+function buildBudgetPriorityAnswer(insights,question="",history=[]){
+ const c=contextOf(insights),valid=n=>typeof n==="number"&&Number.isFinite(n)
+ const rows=insights.dataAvailability?.transactions===false?[]:(Array.isArray(c.spendingByCategory)?c.spendingByCategory:[]).filter(r=>valid(r.amount)&&r.amount>0).sort((a,b)=>b.amount-a.amount)
+ const charges=insights.dataAvailability?.recurringCharges===false?[]:(Array.isArray(c.recurringCharges)?c.recurringCharges:[]).filter(r=>valid(r.amount)&&r.amount>0&&r.label)
+ const period=c.period?.label||"la période enregistrée",kind=identifyPersonalBudgetAudit(question)||"savings"
+ const fr=[],kr=[],actions=[]
+ const add=(a,b)=>{fr.push(a);kr.push(b)}
+ const finish=()=>({...response({fr:fr.join(" "),kr:kr.join(" "),intent:ASSISTANT_INTENTS.BUDGET_GENERAL,insights,actions}),fr:fr.join("\n\n"),kr:kr.join("\n\n")})
+ if(!rows.length&&!charges.length){
+  add("Je n’ai pas assez de dépenses enregistrées pour désigner un poste à réduire sans inventer. Quelle charge mensuelle souhaites-tu examiner en premier ?","Mi nana pa assez dépans anrezistré pou di kosa baisse san invente. Kèl sarz mensuelle ou ve regarde en premier ?")
+  return finish()
+ }
+ const money=formatMontant,label=r=>getAssistantCategoryLabel(r.category,"fr"),labelKr=r=>getAssistantCategoryLabel(r.category,"kr")
+ const target=insights.dataAvailability?.explicitBudgetTargets===true&&c.period?.type==="current_month_to_date"?rows.map(r=>{
+  const t=(c.budgetTargets||[]).find(x=>x.category===r.category&&valid(x.amount)&&x.amount>0)
+  return t&&r.amount>t.amount?{...r,over:r.amount-t.amount,target:t.amount}:null
+ }).filter(Boolean).sort((a,b)=>b.over-a.over)[0]:null
+ const increased=c.periodComparison?.comparable===true?rows.filter(r=>valid(r.previousAmount)&&r.previousAmount>0&&r.amount-r.previousAmount>=20&&r.amount>=r.previousAmount*1.25).sort((a,b)=>(b.amount-b.previousAmount)-(a.amount-a.previousAmount))[0]:null
+ const essential=charges.find(r=>r.category==="logement"||/\b(?:loyer|credit immobilier|loye)\b/.test(auditNorm(r.label)))
+ const adjustable=charges.filter(r=>["monthly","mensuel","mensuelle","mois"].includes(auditNorm(r.frequency))&&(/\b(?:telephone|telephonie|mobile|internet|fibre|sosh|netflix|spotify|deezer|streaming|disney)\b/.test(auditNorm(r.label))||r.category==="telecom")&&!/\b(?:loyer|logement|credit|assurance|mutuelle|energie|eau)\b/.test(auditNorm(r.label))).sort((a,b)=>b.amount-a.amount)
+ const food=rows.find(r=>r.category==="alimentaire")
+ const basket=c.grocery||{},saving=valid(basket.reliableSavingsTotal)&&basket.reliableSavingsTotal>0&&valid(basket.historicalBasketEstimate)&&basket.historicalBasketEstimate>0&&basket.reliableSavingsTotal<=basket.historicalBasketEstimate&&valid(basket.optimizedBasketEstimate)&&Math.abs(basket.historicalBasketEstimate-basket.optimizedBasketEstimate-basket.reliableSavingsTotal)<0.02&&Number(basket.missingPriceCount||0)===0&&insights.dataAvailability?.shoppingItems!==false?basket.reliableSavingsTotal:null
+ if(kind==="diagnosis"){
+  if(target)add("**Dépassement constaté : "+label(target)+".** "+money(target.amount)+" enregistrés pour un objectif de "+money(target.target)+", soit "+money(target.over)+" de dépassement.","**Objectif dépassé : "+labelKr(target)+".** "+money(target.over)+" de plus que budget prévu.")
+  else if(increased)add("**Hausse à examiner : "+label(increased)+".** "+money(increased.amount)+" contre "+money(increased.previousAmount)+" sur la période comparable, soit "+money(increased.amount-increased.previousAmount)+" de plus. Une hausse n'est pas forcément un excès : vérifie les achats ponctuels.","**Hausse à regarder : "+labelKr(increased)+".** "+money(increased.amount-increased.previousAmount)+" de plus su période comparable. In hausse lé pa forcément in excès.")
+  else add("Je ne peux pas qualifier une dépense d’excessive sans objectif dépassé ni hausse comparable suffisamment marquée. Un montant élevé peut correspondre à un besoin normal du foyer.","Mi pé pa di in dépans lé excessive san objectif dépassé ou hausse comparable. In montant élevé pé être in besoin normal.")
+  if(rows.length)add("Les postes variables les plus élevés ("+period+") : "+rows.slice(0,3).map(r=>label(r)+" : "+money(r.amount)).join(" ; ")+". Ce classement ne prouve pas qu'ils sont trop élevés.","Bann postes variables pli hauts ("+period+") : "+rows.slice(0,3).map(r=>labelKr(r)+" : "+money(r.amount)).join(" ; ")+". Sa lé pa preuve dépans excessives.")
+  if(essential)add("Côté logement, "+money(essential.amount)+" est le montant de la charge enregistrée, pas nécessairement le loyer brut ni le reste à charge après aides.","Côté logement, "+money(essential.amount)+" sé montant sarz anrezistrée, pa forcément loyer brut ni reste après zéd.")
+  actions.push(action("depenses","Examiner mes dépenses","War mon bann dépans"))
+  return finish()
+ }
+ if(kind==="priorities"){
+  add("**Ce que je changerais en priorité, d'après tes données :**","**Sak mi changeré en priorité dapré out données :**")
+  if(adjustable.length){const r=adjustable[0];add("**1. Vérifier "+r.label+".** "+money(r.amount*12)+" par an au tarif enregistré. Regarde si les services réellement utilisés justifient ce prix, puis compare le coût net d'une offre équivalente.","**1. Vérifie "+r.label+".** "+money(r.amount*12)+" par an au tarif anrezistré. Compare même service ek frais changement.");actions.push(action("abonnements","Revoir mes charges fixes","War mon bann sarz fixes"))}
+  else add("**1. Vérifier les charges récurrentes avant de les réduire.** Je ne vois pas d'abonnement facultatif clairement identifiable dans les données disponibles.","**1. Vérifie bann sarz régulières.** Mi vois pa abonnement facultatif clairement identifié.")
+  if(target||increased){const r=target||increased;add("**2. Examiner "+label(r)+".** "+money(target?r.over:r.amount-r.previousAmount)+" au-dessus "+(target?"de l'objectif fixé.":"de la période comparable.")+" Identifie d'abord les achats exceptionnels.","**2. Regarde "+labelKr(r)+".** "+money(target?r.over:r.amount-r.previousAmount)+" de plus. Identifie bann achats exceptionnels.")}
+  else if(saving!==null)add("**2. Vérifier le panier actuel.** L'écart estimé sur la liste est de "+money(saving)+", avant éventuel coût de déplacement.","**2. Vérifie panier actuel.** Écart estimé "+money(saving)+", avan frais déplacement.")
+  else if(food)add("**2. Examiner les achats alimentaires répétés.** "+money(food.amount)+" enregistrés ("+period+"). Je chercherais des écarts sur le même produit ou une alternative réellement équivalente, pas entre produits différents.","**2. Regarde bann achats manzé répétés.** "+money(food.amount)+" ("+period+"). Compare même produit ou équivalent réel.")
+  else add("**2. Repérer un achat répété ou une facture ajustable.** Les données ne permettent pas encore de chiffrer une économie.","**2. Repère in achat répété ou facture ajustable.** Mi pé pa ankor chiffre in lékonomi.")
+  add("**3. Séparer les paiements à venir de l'argent disponible.** Avant de fixer une épargne, vérifie les factures restant à payer ; ne confonds pas marge théorique et solde bancaire.","**3. Sépare bann paiements à venir ek larzan disponible.** Vérifie bann factures i reste avan mèt de koté.")
+  if(food||saving!==null)actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))
+  return finish()
+ }
+ // General savings audit: evidence first, not a fictional 5% target.
+ if(saving!==null){add("**Écart estimé sur ta liste de courses : "+money(saving)+".** Le panier passerait de "+money(basket.historicalBasketEstimate)+" à "+money(basket.optimizedBasketEstimate)+", si les prix observés restent disponibles. Déduis un éventuel déplacement supplémentaire.","**Écart estimé su liste courses : "+money(saving)+".** Vérifie bann pri et retire frais déplacement.");actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))}
+ else if(food){add("**Courses : "+money(food.amount)+" enregistrés ("+period+").** Je ne dispose pas ici d'un écart de prix suffisamment fiable pour chiffrer une économie. Compare chaque produit avec lui-même, au kilo, au litre ou à l’unité selon sa nature, plutôt que deux aliments différents.","**Courses : "+money(food.amount)+" anrezistré ("+period+").** Mi nana pa écart de pri fiable pou chiffre lékonomi. Compare chaque produit ek li-même, au kilo, litre ou unité.");actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))}
+ if(adjustable.length){const r=adjustable[0];add("**"+r.label+" : "+money(r.amount*12)+" par an** au tarif enregistré. Le montant économisable dépend d'une offre équivalente, frais compris ; je ne suppose pas que tu peux supprimer ce service.","**"+r.label+" : "+money(r.amount*12)+" par an** au tarif anrezistré. Lékonomi i dépend in offre équivalente ek frais.");actions.push(action("abonnements","Revoir mes charges fixes","War mon bann sarz fixes"))}
+ if(essential)add("**Logement :** "+money(essential.amount)+" est la charge enregistrée. Je ne la traite pas comme un loyer brut ou un reste à charge vérifié, ni comme une économie possible.","**Logement :** "+money(essential.amount)+" sé sarz anrezistrée. Mi suppose pa loyer brut ni reste après zéd.")
+ if(saving===null&&!adjustable.length)add("Je préfère ne pas annoncer un pourcentage d'économie au hasard. Pour avancer, quel montant mensuel paies-tu pour les contrats et abonnements que tu utilises vraiment ?","Mi préfère pa invente in pourcentage lékonomi. Kombyin ou i paye par mwa pou bann contrats ek abonnements ou i utilise vraiment ?")
+ if(!actions.length)actions.push(action("depenses","Voir mes dépenses","War mon bann dépans"))
+ return finish()
 }
 
-function buildGeneralBudgetAnswer(insights) {
-  const prioritized=buildBudgetPriorityAnswer(insights)
+function buildGeneralBudgetAnswer(insights,question,history) {
+  const prioritized=buildBudgetPriorityAnswer(insights,question,history)
   if(prioritized)return prioritized
   const context = contextOf(insights)
   const topCategory = context.spendingByCategory?.[0]
@@ -608,7 +617,7 @@ export function buildUnknownAssistantFallback({ insights } = {}) {
   })
 }
 
-export function answerAssistantQuestion({ question = "", insights = {} } = {}) {
+export function answerAssistantQuestion({ question = "", insights = {}, history = [] } = {}) {
   const intent = detectAssistantIntent(question)
   if (intent === ASSISTANT_INTENTS.BUDGET_GROCERY) return buildGroceryAnswer(question, insights)
   if (intent === ASSISTANT_INTENTS.BUDGET_CATEGORY) return buildCategoryAnswer(question, insights)
@@ -619,7 +628,7 @@ export function answerAssistantQuestion({ question = "", insights = {} } = {}) {
   if (intent === ASSISTANT_INTENTS.BUDGET_SAVINGS) return buildSavingsAnswer(insights)
   if (intent === ASSISTANT_INTENTS.BUDGET_SHOPPING_AFFORDABILITY) return buildAffordabilityAnswer(insights)
   if (intent === ASSISTANT_INTENTS.BUDGET_UNUSUAL_EXPENSE) return buildUnusualAnswer(insights)
-  if (intent === ASSISTANT_INTENTS.BUDGET_GENERAL) return buildGeneralBudgetAnswer(insights)
+  if (intent === ASSISTANT_INTENTS.BUDGET_GENERAL) return buildGeneralBudgetAnswer(insights,question,history)
   if (intent === ASSISTANT_INTENTS.CHEAPEST_STORES) return buildCheapestStoresAnswer(insights)
   return buildUnknownAssistantFallback({ insights })
 }
