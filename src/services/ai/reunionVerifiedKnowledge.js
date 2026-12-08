@@ -714,3 +714,32 @@ export function buildReunionAidClarification({question="",profile={},insights={}
  const body=kr?"La Rényon, plafonds DOM i applique. Pour vérifie droit, faut ressources du foyer pendant bann douze mwa civils avan le mwa ki précède demande, ek composition foyer selon règles CSS. Servi simulateur officiel Ameli ; résilie pa mutuelle avan confirmation.":"À La Réunion, les plafonds des DOM s'appliquent. La vérification porte sur les ressources du foyer pendant les douze mois civils précédant le mois qui précède la demande, et sur la composition du foyer au sens de la CSS. Utilisez le simulateur officiel accessible depuis Ameli. Ne résiliez pas votre mutuelle avant confirmation des droits."
  return {answer:opening+body+"\n\n[Ameli – simulateur et démarche CSS]("+row.source+")",source:"local_reunion_aid_clarification",mode:"trouver_aide",language:kr?"kreol":"fr",localKnowledgeId:row.id,sourceCheckedAt:row.checkedAt,sourceFresh:true}
 }
+
+
+// Broad personal rights screening: direct benefits and reduced outgoings before
+// general support services. A profile is a declaration, not a rights decision.
+export function buildReunionProfileAidOverview({question="",profile={},insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
+ if(!["general","budget_depenses","trouver_aide","scan_profil"].includes(mode)||String(question).length>180||(String(question).match(/\?/g)||[]).length>1)return null
+ const q=norm(question),kr=["kr","kreol","cr"].includes(language)
+ if(!/\b(?:aides?|droits|prestations)\b/.test(q)||!/\b(?:mon profil|ma situation|mes revenus|mon foyer|pour moi|auxquelles je pourrais pretendre)\b/.test(q)||!/\b(?:pretendre|droit|eligible|eligibilite|quelles|y a t il|existe t il|pourrais|beneficier)\b/.test(q)||/\b(?:urgence|impaye|expulsion|plus de quoi manger|ccas|association|fsl|css|cmg|rsa|caf|handicap|aah|logement|transport|formation|vacances|garde|et combien|et comment|imagine|fiction)\b/.test(q))return null
+ const uncertain=unavailable||recentProfileCorrection(Array.isArray(history)?history:[])
+ const p=uncertain?{}:profile,labels=uncertain?[]:recordedAidLabels(p,insights)
+ const job=norm(p.situation_professionnelle),home=norm(p.logement),family=norm(p.situation_familiale)
+ const hasChildren=p.nombre_enfants!==null&&p.nombre_enfants!==undefined&&p.nombre_enfants!==""&&Number.isInteger(Number(p.nombre_enfants))&&Number(p.nombre_enfants)>0
+ const rows=[],known=[]
+ const add=(id,fr,k)=>{const row=rowById(id);if(row&&isFreshRow(row,now)&&!aidAlreadyRecorded(id,labels))rows.push((kr?k:fr)+" ["+row.label+"]("+row.source+").")}
+ const housing=labels.some(x=>/\b(?:apl|als|alf|allocation logement|aide au logement)\b/.test(x))
+ if(housing)known.push(kr?"aide logement":"aide au logement")
+ else if(/\b(?:locataire|location|loue)\b/.test(home))rows.push(kr?"**Aide logement.** Ou lé locataire d’après profil : vérifie droit selon loyer hors charges, logement ek ressources. [CAF Réunion](https://caf.fr/allocataires/caf-de-la-reunion/actualites-departementales/avez-vous-droit-une-aide-au-logement).":"**Aide au logement.** Ton profil indique que tu es locataire. Si tu ne la perçois pas déjà, vérifie tes droits selon le loyer hors charges, le logement et les ressources. [CAF Réunion](https://caf.fr/allocataires/caf-de-la-reunion/actualites-departementales/avez-vous-droit-une-aide-au-logement).")
+ if(aidAlreadyRecorded("css-reunion",labels))known.push("CSS")
+ else add("css-reunion","**Complémentaire santé solidaire (CSS).** Les plafonds de ressources des DOM s'appliquent. Vérifie tes ressources sur la période officielle et la composition du foyer ; si tu touches toujours le RSA, l'attribution sans participation est automatique sauf opposition.","**CSS.** Plafonds DOM i applique. Vérifie ressources ek composition foyer ; si ou bénéficie toujours du RSA, attribution sans participation automatique sauf opposition.")
+ if(/\b(?:demandeur emploi|chomage|sans emploi|recherche emploi)\b/.test(job))add("employment-mobility","**Mobilité France Travail.** Si tu as un entretien admissible, le seuil de distance ultramarin est de 20 km aller-retour (ou critère de durée), sous conditions de ressources et de contrat.","**Mobilité France Travail.** Si entretien admissible, seuil outre-mer 20 km aller-retour ou critère durée, selon ressources ek contrat.")
+ if(family==="parent isole"&&hasChildren)add("cmg-childcare","**Frais de garde.** Si tu as une garde en emploi direct, vérifie le CMG, possible jusqu'aux douze ans sous conditions pour certains parents isolés.","**Frais garde.** Si garde en emploi direct, vérifie CMG possible jusqu'à douze ans selon conditions.")
+ if(job==="etudiant")add("student-aids-reunion","**Aides étudiantes.** Vérifie les dispositifs régionaux adaptés à tes études et à ton projet.","**Aides étudiantes.** Vérifie aides Région adaptées à out études.")
+ if(hasChildren&&Number(p.nombre_enfants)>=2&&!labels.some(x=>includesTerm(x,"allocations familiales")))rows.push(kr?"**Allocations familiales.** Plusieurs marmay lé renseignés ; vérifie zot âge, charge effective ek conditions CAF. [Guide CAF Réunion](https://www.caf.fr/allocataires/caf-de-la-reunion/offre-de-service/vie-personnelle/guide-des-prestations-familiales-2026).":"**Allocations familiales.** Plusieurs enfants sont renseignés ; vérifie leur âge, leur charge effective et les conditions CAF. [Guide CAF Réunion](https://www.caf.fr/allocataires/caf-de-la-reunion/offre-de-service/vie-personnelle/guide-des-prestations-familiales-2026).")
+ if(!rows.length&&!known.length)return null
+ const start=kr?"Dapré bann infos disponibles, voilà bann droits ou pé vérifie, pa bann montants garantis.":"D'après les informations disponibles, voici les droits à vérifier en priorité, pas des aides garanties."
+ const already=known.length?(kr?"\n\nDéjà renseigné : ":"\n\nDéjà renseigné : ")+known.join(", ")+(kr?". Vérifie si droits lé toujours actifs.":". Je ne les compte pas comme de nouvelles aides."):""
+ const final=kr?"Pou affine, kèl de sa bann pistes-la ou la déjà vérifiée ?":"Pour affiner sans te redemander les informations du profil, lesquelles de ces pistes as-tu déjà vérifiées ?"
+ return {answer:start+already+"\n\n"+rows.slice(0,4).join("\n\n")+"\n\n"+final,source:"local_reunion_profile_aid_overview",mode:"trouver_aide",language:kr?"kreol":"fr"}
+}
