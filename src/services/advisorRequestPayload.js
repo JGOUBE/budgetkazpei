@@ -7,6 +7,23 @@ import { selectReunionQuestionReferences } from "./ai/reunionVerifiedKnowledge.j
 const short = (value, max = 240) => String(value ?? "").slice(0, max)
 const list = value => Array.isArray(value) ? value : []
 
+// Keep the conclusion and the actual question asked by the advisor, not only
+// the introduction. Preserve the existing payload ceiling and do not split
+// a monetary amount or a URL at arbitrary character positions.
+export function compactAdvisorHistoryText(value,max=430){
+ const s=String(value??"").trim()
+ if(s.length<=max)return s
+ const separator="\n… [passage intermédiaire omis] …\n"
+ const budget=max-separator.length
+ if(budget<80)return s.slice(0,max)
+ const headBudget=Math.floor(budget*.60),tailBudget=budget-headBudget
+ const head=s.slice(0,headBudget).replace(/\s+\S*$/,"").trim()
+ const tail=s.slice(-tailBudget).replace(/^\S+\s+/,"").trim()
+ if(!head||!tail)return s.slice(0,max)
+ return head+separator+tail
+}
+
+
 export function compactAdvisorAides(aides = []) {
   return list(aides).slice(0, 8).map(aide => ({
     id: aide.id ?? null,
@@ -88,8 +105,8 @@ function compactFinancial(financial) {
 export function buildAdvisorRequestBody(input = {}) {
   const question = String(input.originalQuestion || input.question || "").trim()
   const recentHistory = list(input.recentHistory).slice(0, 4).map(item => ({
-    question: short(item.question, 280),
-    answer: short(item.answer, 430),
+    question: compactAdvisorHistoryText(item.question, 280),
+    answer: compactAdvisorHistoryText(item.answer, 430),
     mode: short(item.mode, 45),
     source: short(item.source, 50),
     conversationContext: item.conversationContext ? {
