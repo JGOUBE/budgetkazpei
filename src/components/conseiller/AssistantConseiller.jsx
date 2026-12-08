@@ -29,6 +29,7 @@ import { buildAssistantAiSummary } from "../../services/ai/assistantInsightsServ
 import {
   answerAssistantQuestion,
   detectAssistantIntent,
+  identifyPersonalBudgetAudit,
   isBudgetAssistantIntent,
   selectAssistantActionLabel,
   selectAssistantAnswerText,
@@ -41,7 +42,7 @@ import { buildAdvisorRequestBody } from "../../services/advisorRequestPayload"
 import { normalizeAdvisorAnswerFormatting } from "../../services/advisorAnswerFormatting"
 import { buildGroceryKnowHow } from "../../services/ai/groceryKnowHow.js"
 import { buildAdvisorKnowledgeConversation } from "../../services/ai/advisorKnowledgeConversation.js"
-import { selectReunionProfileOpportunity, buildReunionAidClarification } from "../../services/ai/reunionVerifiedKnowledge.js"
+import { selectReunionProfileOpportunity, buildReunionAidClarification, buildReunionProfileAidOverview, buildVerifiedReunionAnswer } from "../../services/ai/reunionVerifiedKnowledge.js"
 import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
 import { selectAdvisorInitiative, buildSavingsGoalInitiative, buildNetSavingsAnswer } from "../../services/ai/advisorInitiative.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
@@ -183,11 +184,13 @@ function formatAdvisorAnswer(value = "") {
 
 function cleanAdvisorClosing(value, question) {
   const raw=String(value||"").trim()
-  if(!/\b(?:budget|courses|achats?|economis\w*|economies?|prix|lessive|cafe|lait|gaspillage|dlc|ddm|dluo|factures?|assurances?|abonnements?|credits?|depenses?|promotions?)\b/.test(normalizeText(question)))return raw
-  const closing=/\s*(?:Je suis là pour vous aider avec vos questions de budget et de courses|Mon rôle, c['’]est surtout de vous aider avec votre budget, vos courses, vos aides et vos démarches)\s*[.!]?\s*$/i
+  // Remove only redundant closing boilerplate after a substantive answer.
+  const closing=/\s*(?:Je suis là pour (?:vous|t['’])?\s*aider (?:avec|sur) (?:vos questions de budget et de courses|votre budget et vos courses|ton budget et tes courses|ton budget|votre budget)|Mon rôle, c['’]est surtout de (?:vous aider avec votre budget, vos courses, vos aides et vos démarches|t['’]aider avec ton budget, tes courses, tes aides et tes démarches))\s*[.!]?\s*$/i
   let out=raw
-  for(let i=0;i<3;i++){const next=out.replace(closing,"").trim();if(next===out)break;out=next}
-  return out.length>=45?out:raw
+  for(let i=0;i<4;i++){const next=out.replace(closing,"").trim();if(next===out)break;out=next}
+  if(out.length<45)return raw
+  // A review fallback must not replace the user's stated income with an aid estimate.
+  return out.replace(/\bavec un revenu de un montant à vérifier par simulation officielle\s*,?/gi,"").replace(/\bavec un revenu de in montant pou vérifié avèk in simulation officielle\s*,?/gi,"")
 }
 
 function normalizeText(value = "") {
@@ -758,6 +761,21 @@ export default function AssistantConseiller({
     setPendingMessage({ question: sentQuestion, mode: currentMode })
     setQuestion("")
     setQuickQuestionSelected(false)
+
+    // Explicit, self-contained local questions must beat stale aid or budget context.
+    const realAudit = !multipleQuestions && ["general","budget_depenses"].includes(currentMode) && identifyPersonalBudgetAudit(sentQuestion)
+    const realLocal = !multipleQuestions && buildVerifiedReunionAnswer({question:sentQuestion,language:responseLanguage,mode:currentMode})
+    const realAidOverview = !multipleQuestions && buildReunionProfileAidOverview({question:sentQuestion,profile:currentProfile,insights:questionInsights,history,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
+    if (access?.canUseAdvisor && (realLocal || realAidOverview || realAudit)) {
+      const audit = realAudit && !realLocal && !realAidOverview ? answerAssistantQuestion({question:sentQuestion,insights:loadingInsights||financialContextError?{}:questionInsights,history}) : null
+      const result = realLocal || realAidOverview || {answer:selectAssistantAnswerText(audit,responseLanguage),actions:audit.actions||[],source:"local_budget_audit",mode:"budget_depenses",language:responseLanguage,intent:audit.intent}
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...result, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
+      setLoadingAssistant(false)
+      setPendingMessage(null)
+      setAssistantMode("general")
+      setAdvisorHandoffContext(null)
+      return
+    }
 
     // Resolve only the immediate structured clarification, never an old topic.
     const envelopeAnswer = access?.canUseAdvisor && !multipleQuestions && !purchaseConstraintFollowUp
