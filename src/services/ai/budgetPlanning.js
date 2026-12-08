@@ -166,7 +166,13 @@ function renderComparison(s,kr){
   newKwh:["Combien de kWh avez-vous consommés sur la deuxième facture ?","Kombyin kWh ou la consommé su deuxième facture ?"],
   newDays:["Combien de jours couvre cette deuxième facture ?","Kombyin zour deuxième facture i couvre ?"]
  }
- if(s.pending!=="done")return result(asked[s.pending][kr?1:0])
+ if(s.pending!=="done"){
+  if(s.kind==="insurance"){
+   const insuranceQuestions={old:["Quelle est votre cotisation actuelle par mois, taxes et frais récurrents compris ?","Kombyin cotisation actuelle par mwa, ek taxes ek frais réguliers ?"],new:["Quelle est la cotisation mensuelle du nouveau contrat, taxes et frais récurrents compris ?","Kombyin cotisation mensuelle nouveau contrat, ek taxes ek frais réguliers ?"],fees:["Quels sont les éventuels frais ponctuels de changement ? Indiquez 0 € si aucun.","Kombyin bann frais in sèl fwa pou sanz contrat ? Di 0 € si nana poin."]}
+   return result(insuranceQuestions[s.pending][kr?1:0])
+  }
+  return result(asked[s.pending][kr?1:0])
+ }
  if(s.kind==="energy"){
   const a=s.oldKwh/s.oldDays,b=s.newKwh/s.newDays,fmt=v=>v.toLocaleString("fr-FR",{maximumFractionDigits:2});
   const diff=b-a,pct=a>0?(diff/a*100):null;
@@ -178,7 +184,7 @@ function renderComparison(s,kr){
   const difference=monthly>0?(kr?"Baisse mensuelle : ":"Baisse mensuelle : ")+euro(monthly)+". ":monthly<0?(kr?"Surcoût mensuel : ":"Surcoût mensuel : ")+euro(-monthly)+". ":""
   const first=(net>0?(kr?"Lékonomi nette première année : ":"Économie nette la première année : ")+euro(net):net<0?(kr?"Surcoût première année : ":"Surcoût la première année : ")+euro(-net):(kr?"Aucune lékonomi nette première année":"Aucune économie nette la première année"))+". "
   const payback=monthly>0&&s.fees>0?(kr?"Bann frais lé compensés après ":"Les frais sont compensés après ")+Math.ceil(s.fees/monthly)+(kr?" mwa. ":" mois. "):""
-  if(s.kind==="insurance")return result(difference+first+payback+(kr?"Sa sé différence de cotisation, pas gain garanti. Compare garanties, franchises, exclusions, plafonds, vent ek inondations si concerné. Résilie pa avan nouvelle couverture effective.":"Il s’agit d’un écart de cotisation, pas d’un gain garanti. Comparez garanties, franchises, exclusions, plafonds et risques cycloniques si concernés. Ne résiliez pas avant la prise d’effet de la nouvelle couverture.")+"\n\n[Économie.gouv.fr – contrats d’assurance](https://www.economie.gouv.fr/particuliers/gerer-mon-argent/emprunter-et-sassurer/assurance-ce-quil-faut-savoir-lorsque-vous-souscrivez-un-contrat)")
+  if(s.kind==="insurance")return result(difference+(kr?"Écart net cotisations ek frais première année : ":"Écart net de cotisations et frais la première année : ")+euro(Math.abs(net))+(net>0?(kr?" en moins. ":" en moins. "):net<0?(kr?" en plus. ":" en plus. "):". ")+payback+(kr?"Sa sé différence de cotisation, pas gain garanti. Compare garanties, franchises, exclusions, plafonds, vent ek inondations si concerné. Résilie pa avan nouvelle couverture effective.":"Il s’agit d’un écart de cotisation, pas d’un gain garanti. Comparez garanties, franchises, exclusions, plafonds et risques cycloniques si concernés. Ne résiliez pas avant la prise d’effet de la nouvelle couverture.")+"\n\n[Économie.gouv.fr – contrats d’assurance](https://www.economie.gouv.fr/particuliers/gerer-mon-argent/emprunter-et-sassurer/assurance-ce-quil-faut-savoir-lorsque-vous-souscrivez-un-contrat)")
   return result(difference+first+payback+(kr?"Calcul ek bann pri ou la donné : suppose mêmes services ek prix stables su douze mwa. Vérifie durée engagement ek conditions avan change.":"Calcul basé sur les montants indiqués, à services équivalents et tarifs stables pendant douze mois. Vérifiez l'engagement et les conditions du contrat avant de changer."))
  }
  const remaining=Math.max(0,s.goal-s.saved)
