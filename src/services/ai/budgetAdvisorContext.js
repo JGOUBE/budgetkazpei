@@ -59,8 +59,20 @@ function incomeDetails(inputs = {}) {
   return rows
 }
 
+// Legacy subscription records are monthly in the application. Explicit
+// non-monthly frequencies must be converted; an unknown frequency is not guessed.
+const frequencyFactor = {monthly:1,mensuel:1,mensuelle:1,mois:1,annual:1/12,yearly:1/12,annuel:1/12,annuelle:1/12,quarterly:1/3,trimestriel:1/3,trimestrielle:1/3,weekly:52/12,hebdomadaire:52/12}
+function monthlyChargeAmount(charge){
+  const frequency=String(charge.frequency||"").toLowerCase().trim()
+  return Object.hasOwn(frequencyFactor,frequency)?rounded(charge.amount*frequencyFactor[frequency]):null
+}
+function nonnegativeOrNull(value){
+  const n=numberOrNull(value)
+  return n!==null&&n>=0?rounded(n):null
+}
 function buildRecurringCharges(insights = {}) {
   return safeArray(insights.recurringCharges)
+    .filter(charge=>charge?.active!==false&&charge?.actif!==false)
     .map((charge, index) => ({
       id: charge.id || `charge-${index + 1}`,
       label: String(charge.nom || charge.label || "Charge fixe").trim(),
@@ -69,7 +81,8 @@ function buildRecurringCharges(insights = {}) {
       category: transactionCategory(charge),
     }))
     .filter(charge => charge.amount !== null)
-    .sort((left, right) => right.amount - left.amount)
+    .map(charge=>({...charge,monthlyAmount:monthlyChargeAmount(charge)}))
+    .sort((left,right)=>(right.monthlyAmount??-1)-(left.monthlyAmount??-1))
 }
 
 function buildCategoryRows(current = {}, previous = {}) {
@@ -172,16 +185,16 @@ export function buildBudgetAdvisorContext(insights = {}) {
   const inputs = insights.budgetInputs || {}
   const availability = insights.dataAvailability || {}
   const recurringCharges = buildRecurringCharges(insights)
-  const fixedExpenses = recurringCharges.length > 0
-    ? rounded(recurringCharges.reduce((sum, charge) => sum + charge.amount, 0))
-    : positiveOrNull(inputs.fixedExpenses)
+  const fixedExpenses = availability.recurringCharges===false ? null : recurringCharges.length>0
+    ? (recurringCharges.every(charge=>charge.monthlyAmount!==null)?rounded(recurringCharges.reduce((sum,charge)=>sum+charge.monthlyAmount,0)):null)
+    : safeArray(insights.recurringCharges).length>0 ? null : nonnegativeOrNull(inputs.fixedExpenses)
   const transactionDataAvailable = availability.transactions !== false
   const hasAnyCurrentTransaction = Number(current.transactionsCount || 0) > 0
   const variableExpenses = transactionDataAvailable && hasAnyCurrentTransaction
     ? rounded(current.expenses || 0)
     : null
-  const transactionIncome = positiveOrNull(current.incomes)
-  const profileIncome = positiveOrNull(inputs.income)
+  const transactionIncome = transactionDataAvailable ? positiveOrNull(current.incomes) : null
+  const profileIncome = nonnegativeOrNull(inputs.income)
   const currentPeriodType = insights.ranges?.current?.type
   const usesCurrentMonthlyBudget = currentPeriodType === "current_month_to_date"
   const incomeTotal = transactionIncome ?? (usesCurrentMonthlyBudget ? profileIncome : null)
@@ -233,12 +246,12 @@ export function buildBudgetAdvisorContext(insights = {}) {
       end: insights.ranges?.current?.inclusiveEndDate || null,
       label: insights.ranges?.current?.label || "",
     },
-    income: { total: incomeTotal, details: incomeDetails(inputs), available: incomeTotal !== null },
+    income: { total: incomeTotal, details: incomeDetails(inputs), available: incomeTotal !== null, basis: transactionIncome!==null?"recorded":usesCurrentMonthlyBudget&&profileIncome!==null?"declared":"unknown", recorded: transactionIncome, declaredMonthly: profileIncome },
     expenses: {
       total: usesCurrentMonthlyBudget && fixedExpenses !== null && variableExpenses !== null ? rounded(fixedExpenses + variableExpenses) : null,
       fixed: fixedExpenses,
       variable: variableExpenses,
-      fixedPeriodBasis: fixedExpenses === null ? null : "current_monthly_recurring_charges",
+      fixedPeriodBasis: fixedExpenses === null ? null : "monthly_equivalent_of_recurring_charges",
     },
     remainingAfterFixedExpenses,
     currentAvailableMargin,
