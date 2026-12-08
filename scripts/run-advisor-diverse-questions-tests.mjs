@@ -601,11 +601,11 @@ assert.equal(identifyPurchaseAdviceFamily("Biscuits apéritifs"),"salty_snacks")
 assert.equal(identifyPurchaseAdviceFamily("Eau minérale 1,5 L"),"bottled_water")
 const cases = buildPurchaseAdviceCases(adviceSummary)
 assert.equal(cases[0].key,"alcohol")
-assert.equal(cases[0].scenario25,3.5)
-assert.match(renderPurchaseAdviceCases(adviceSummary),/avant le coût d'éventuels remplacements/)
+assert.equal(cases[0].scenario25,undefined)
+assert.doesNotMatch(renderPurchaseAdviceCases(adviceSummary),/25 %/)
 assert.equal(buildPurchaseAdviceCases({available:false,adviceFamilies:adviceSummary.adviceFamilies}).length,0)
 assert.equal(buildPurchaseAdviceCases({available:true,adviceFamilies:[{key:"cakes",purchaseDays:1,purchaseVisits:3,observedSpend:20}]}).length,0)
-assert.equal(buildPurchaseAdviceCases({available:true,adviceFamilies:[{key:"plain_preserves",purchaseDays:2,purchaseVisits:2,observedSpend:20} ]})[0].scenario25,null)
+assert.equal(buildPurchaseAdviceCases({available:true,adviceFamilies:[{key:"plain_preserves",purchaseDays:2,purchaseVisits:2,observedSpend:20} ]})[0].scenario25,undefined)
 
 
 import { buildPurchaseTrends } from "../supabase/functions/assistant-aisupabase/engine/purchases/purchaseTrends.mjs"
@@ -743,7 +743,8 @@ assert.equal(isDirectPurchaseAction("Quels produits de mes achats ont changé de
 const localPricePlan=buildPurchaseActionPlan({...noticeSummary,trends:noticeSummary.trends},{kind:"price_changes"})
 assert.match(renderLocalPurchaseAction(localPricePlan,{kind:"price_changes"}),/25 %/)
 const localOpportunityPlan=buildPurchaseActionPlan({...planSummary,adviceFamilies:[{key:"cakes",label:"Biscuits",purchaseDays:4,purchaseVisits:4,observedSpend:90,recent30Spend:40,recent30PurchaseDays:3}]},{kind:"opportunities"})
-assert.match(renderLocalPurchaseAction(localOpportunityPlan,{kind:"opportunities"}),/10,00/)
+assert.match(renderLocalPurchaseAction(localOpportunityPlan,{kind:"opportunities"}),/40,00/)
+assert.doesNotMatch(renderLocalPurchaseAction(localOpportunityPlan,{kind:"opportunities"}),/10,00|25 %/)
 assert.doesNotMatch(renderLocalPurchaseAction(localOpportunityPlan,{kind:"opportunities"}),/90,00/)
 assert.equal(buildPurchaseActionPlan({...noticeSummary,truncated:true},{kind:"price_changes"}).priceChanges.length,0)
 
@@ -881,7 +882,8 @@ assert.equal(isDirectPurchaseAction("Je veux améliorer mes achats et aussi conn
 const conciseFixture={available:true,opportunities:[{label:"Biscuits et gâteaux",recent30Spend:27.45,scenario25:10.53,advice:{fr:"Comparez les formats.",kr:"Compare bann formats."}},{label:"Chocolats",recent30Spend:10,scenario25:5.53,advice:{fr:"Comparez le prix au kilo.",kr:"Compare lo pri au kilo."}}]}
 const concise=renderLocalPurchaseAction(conciseFixture,improveAction,"fr")
 assert.match(concise,/27,45/)
-assert.match(concise,/9,36/)
+assert.doesNotMatch(concise,/9,36|25 %/)
+assert.match(concise,/dépenses observées, pas des économies/)
 assert.match(concise,/30 derniers jours complets/)
 assert.doesNotMatch(concise,/simulation officielle|10,53|5,53/)
 assert.ok(concise.length<950)
