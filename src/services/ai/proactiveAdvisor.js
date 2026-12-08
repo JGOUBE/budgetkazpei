@@ -187,3 +187,18 @@ export function buildProfileCompletionNotice(profile,userId,language="fr"){
     action:kr?"Si ou vé, complète zis bann infos manquantes. Si ou nana poin revenu, ou pé indique 0.":"Si vous le souhaitez, complétez les informations manquantes. Pour les revenus, vous pouvez indiquer 0 si vous n’en avez pas. Cela m’aidera à adapter les conseils et à repérer les aides possibles.",
     destination:"profil"}
 }
+
+
+// Answer a profile-completeness request with only fields that are really
+// missing in the authenticated profile. Do not equate missing with zero.
+export function buildAdvisorProfileCheck({question="",profile=null,userId,language="fr",mode="general",unavailable=false}={}){
+ const q=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
+ if(!["general","budget_depenses","scan_profil","trouver_aide"].includes(mode)||q.length>180||(String(question).match(/\?/g)||[]).length>1)return null
+ if(!/^(?:quelles? (?:informations?|infos?|donnees?) (?:te|vous) manquent? (?:dans|sur) mon profil(?: pour (?:mieux me conseiller|me conseiller|m aider))?|quelles? (?:informations?|infos?|donnees?) (?:manquent?|sont manquantes?) dans mon profil|mon profil est il complet|est ce que mon profil est complet|que manque t il dans mon profil|que dois je completer dans mon profil|kosa i mank dann mon profil)$/.test(q))return null
+ const kr=["kr","kreol","cr"].includes(language)
+ const result=answer=>({answer,source:"local_profile_check",mode:"budget_depenses",language:kr?"kreol":"fr"})
+ if(unavailable||!profile||!userId||profile.id!==userId)return result(kr?"Mi pé pa vérifie out profil pou l'instant. Mi préfère pa suppose kosa i manque.":"Je ne peux pas vérifier ton profil pour le moment. Je préfère ne pas supposer quelles informations manquent.")
+ const notice=buildProfileCompletionNotice(profile,userId,language)
+ if(!notice)return result(kr?"Bann six infos de base lé renseignées : revenus, commune, logement, situation famille, nombre zanfan ek situation travay. Mi nana pa besoin redemande sa bann infos-la si zot lé à jour. Pour in conseil précis, nou regarde seulement sak i manque pou sa sujet-la.":"Les six informations de base sont renseignées : revenus, commune, logement, situation familiale, nombre d’enfants et situation professionnelle. Si elles sont à jour, je n’ai pas besoin de te les redemander. Pour un conseil précis, je demanderai seulement l’information utile qui manque, par exemple la consommation d’un contrat EDF.")
+ return result((kr?"Dapré out profil, voilà zis bann infos manquantes : ":"Voici uniquement les informations qui manquent dans ton profil : ")+"\n\n"+notice.detail.split(" · ").map(s=>"- "+s).join("\n")+"\n\n"+(kr?"Ou pé complète zot si ou vé. Zéro euro de revenu ek zéro zanfan lé bann réponses valides. Mi change rien dann out profil.":"Tu peux les compléter si tu le souhaites. Zéro revenu et zéro enfant sont des réponses valides. Je ne modifie rien dans ton profil sans ton accord."))
+}
