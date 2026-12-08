@@ -763,8 +763,11 @@ export default function AssistantConseiller({
     setQuickQuestionSelected(false)
 
     // Explicit, self-contained local questions must beat stale aid or budget context.
-    const realAudit = !multipleQuestions && ["general","budget_depenses"].includes(currentMode) && identifyPersonalBudgetAudit(sentQuestion)
-    const realLocal = !multipleQuestions && buildVerifiedReunionAnswer({question:sentQuestion,language:responseLanguage,mode:currentMode})
+    const auditKind = identifyPersonalBudgetAudit(sentQuestion)
+    const explicitBudget = /\b(?:budget|bidze|depenses|depans|economies|economiser|charges fixes)\b/.test(normalizeText(sentQuestion))
+    const previousBudget = /\b(?:budget|bidze|depenses|depans|economies|economiser|charges fixes)\b/.test(normalizeText(history?.[0]?.question||"")) && !/\b(?:aides?|caf|rsa|ccas)\b/.test(normalizeText(history?.[0]?.question||""))
+    const realAudit = !multipleQuestions && !purchaseConstraintFollowUp && ["general","budget_depenses"].includes(currentMode) && auditKind && (auditKind!=="priorities"||explicitBudget||previousBudget)
+    const realLocal = !multipleQuestions && !purchaseConstraintFollowUp && buildVerifiedReunionAnswer({question:sentQuestion,language:responseLanguage,mode:currentMode})
     const realAidOverview = !multipleQuestions && buildReunionProfileAidOverview({question:sentQuestion,profile:currentProfile,insights:questionInsights,history,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
     if (access?.canUseAdvisor && (realLocal || realAidOverview || realAudit)) {
       const audit = realAudit && !realLocal && !realAidOverview ? answerAssistantQuestion({question:sentQuestion,insights:loadingInsights||financialContextError?{}:questionInsights,history}) : null
