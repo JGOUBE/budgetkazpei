@@ -239,3 +239,53 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  assert.equal(toilet?.discoveryId,"toilet-leak-silent")
  console.log("OK: editorial follow-ups, rejection, exhaustion, language and topic separation.")
 }
+
+// REUNION_VERIFIED_KNOWLEDGE_V1
+{
+ const {REUNION_VERIFIED_KNOWLEDGE,REUNION_TRANSPORT_AREAS,buildVerifiedReunionAnswer:ask}=await import("../src/services/ai/reunionVerifiedKnowledge.js")
+ const now=new Date("2026-12-08T12:00:00Z")
+ const rows=[
+  ["Pourquoi le prix du carburant est réglementé à La Réunion ?","fuel-regulation",/arrêté préfectoral/],
+  ["Comment fonctionne l'abonnement Réuni'Pass ?","bus-network-pass",/CarSud/],
+  ["C'est quoi le Bouclier qualité prix ?","bqp",/annuel/],
+  ["Puis-je choisir mes heures creuses EDF ?","edf-options",/gratuitement/],
+  ["Comment suivre ma consommation EDF ?","edf-consumption",/EDF DOM & Corse/],
+  ["Comment fonctionne Agir Plus ?","edf-energy-offers",/partenaires/],
+  ["Quels frais de douane sur un colis venant de métropole ?","online-orders",/octroi de mer/],
+  ["Pourquoi l'alimentation est plus chère à La Réunion qu'en métropole ?","cost-of-living",/2022/],
+  ["Comment préparer mon kit cyclone ?","cyclone-preparation",/novembre à avril/]
+ ]
+ assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,9)
+ for(const [question,id,marker] of rows){
+   for(const language of ["fr","kreol"]){
+    const result=ask({question,language,now})
+    assert.equal(result?.localKnowledgeId,id,question+" "+language)
+    assert.equal(result.language,language)
+    assert.equal(result.sourceFresh,true)
+    assert.match(result.answer,marker)
+    assert.match(result.answer,/https:\/\//)
+   }
+   const stale=ask({question,now:new Date("2028-01-01T12:00:00Z")})
+   assert.equal(stale?.sourceFresh,false)
+   assert.doesNotMatch(stale.answer,marker)
+ }
+ const communes=REUNION_TRANSPORT_AREAS.flatMap(area=>area.communes)
+ assert.equal(communes.length,24)
+ assert.equal(new Set(communes).size,24)
+ for(const area of REUNION_TRANSPORT_AREAS)for(const commune of area.communes)for(const language of ["fr","kreol"]){
+   const answer=ask({question:"Quel réseau de bus à "+commune+" ?",language,now})
+   assert.equal(answer?.localKnowledgeId,"transport-area",commune)
+   assert.ok(answer.answer.includes(area.network))
+   assert.ok(answer.answer.includes(area.source))
+ }
+ for(const question of [
+  "Quels horaires de bus à Saint-Leu demain ?",
+  "Quelle ligne de bus de Saint-Leu à Saint-Pierre ?",
+  "Quel réseau de bus à Saint-Leu et Saint-Pierre ?",
+  "Combien coûte mon abonnement EDF avec 6 kVA ?",
+  "Comment fonctionne le BQP et aussi quelles aides CAF ?",
+  "Un cyclone arrive demain, que faire ?",
+  "Quel est le prix de ma lessive ?"
+ ])assert.equal(ask({question,now}),null,question)
+ console.log("OK: 9 verified local topics, 24 communes, bilingual routing, source expiration and complex question exclusions.")
+}
