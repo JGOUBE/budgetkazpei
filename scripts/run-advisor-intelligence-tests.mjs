@@ -758,3 +758,32 @@ for(const language of ["fr","kreol"])for(const question of ["Une astuce sur les 
  }
  console.log("OK: natural follow-ups, no repeated introduction or closing invitation, FR/KR.")
 }
+
+// CONTEXTUAL_SEMANTIC_REPEAT_V3
+{
+ const {selectContextualDiscovery:tip}=await import("../src/services/ai/contextualDiscoveries.js")
+ const cases=[
+  ["LAIT UHT","lait","milk-liter","Une petite brique évite le gaspillage.","In ti brique pé évite gaspillage."],
+  ["BAGUETTE","pain","shopping-bread-frequency","Congelez votre pain en tranches.","Congèle out pain."],
+  ["SIROP GRENADINE","sirop","concentrate","Diluez le sirop dans de l'eau gazeuse.","Mélange sirop ek delo gazeuse."],
+  ["MOUTARDE","moutarde","condiment-servings","Préparez une vinaigrette maison.","Fé in vinaigrette la kaz."],
+  ["BISCUITS CHOCOLAT","biscuits","shopping-snack-unit","Évitez les sachets individuels.","Évite bann sachets individuels."],
+  ["ŒUFS FRAIS","œufs","price-per-egg","Regardez le calibre.","Gad calibre."]
+ ]
+ for(const [label,subject,id,fr,kr] of cases){
+  const base={question:"Comment économiser sur "+subject+" ?",answer:"Une piste à explorer.",insights:{shoppingHabits:{available:true,products:[{label,purchaseDays:4,purchaseVisits:4}]}}}
+  assert.equal(tip(base)?.id,id,subject)
+  for(const [language,answer] of [["fr",fr],["kreol",kr]]){
+   assert.equal(tip({...base,answer,language}),null,subject+" current answer "+language)
+   assert.equal(tip({...base,history:[{answer}],language}),null,subject+" previous answer "+language)
+  }
+  assert.equal(tip({...base,history:[{contextualDiscovery:{id}}]}),null,subject+" stored tip")
+ }
+ const medicine={question:"Comment économiser sur le sirop ?",answer:"Une piste à explorer.",insights:{shoppingHabits:{available:true,products:[{label:"SIROP TOUX",purchaseDays:4,purchaseVisits:4}]}}}
+ assert.equal(tip(medicine),null)
+ const bank={question:"Comment économiser sur ma carte bancaire ?",answer:"Une piste à explorer.",insights:{dataAvailability:{recurringCharges:true},recurringCharges:[{id:1,nom:"Cotisation carte bancaire",montant:8}]}}
+ assert.equal(tip(bank)?.id,"bank-package")
+ assert.equal(tip({...bank,history:[{answer:"Une banque en ligne peut proposer une carte gratuite."}]}),null)
+ assert.equal(tip({...bank,answer:"In bank en ligne pé propose in carte san cotisation.",language:"kreol"}),null)
+ console.log("OK: semantic anti-repetition FR/KR, past answers and stored tips, ligatures and non-food exclusions.")
+}
