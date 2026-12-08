@@ -393,22 +393,22 @@ const ADVISOR_NO_DATA_ADVICE = {
     alternativeKr: "Gad osi bann produits ou fini pa zamé. Gro pot sauce ou grande bouteille lait pé semble moins cher au litre, mé si in partie i fini poubelle, ti format pé être pli économique. Sé quantité ou servi vraiment ki compte.",
   },
   logement: {
-    fr: "Sans historique, commencez par noter votre loyer et les charges réellement payées, puis repérez les frais annexes évitables. Vous pouvez aussi vérifier les aides au logement selon votre situation, sans présumer de votre éligibilité.",
-    kr: "San historique, note loyer ek bann charges réelles, regarde frais annexes à évite, ek vérifie bann aides logement selon out situation.",
-    alternativeFr: "Autres pistes pour le logement : vérifiez les frais qui se renouvellent automatiquement, comparez les contrats à prestations équivalentes et demandez un détail des charges que vous ne comprenez pas. Aucune économie ne peut être chiffrée sans vos montants.",
-    alternativeKr: "Autres pistes logement : vérifie bann frais automatiques, compare bann contrats équivalents, ek demande détail de bann charges pas claires.",
+    fr: "Si vous cherchez à réduire vos dépenses de logement, regardez le coût total plutôt que le loyer seul. Un logement à 650 € charges comprises peut revenir moins cher qu'un logement à 600 € auquel s'ajoutent 90 € d'eau et d'électricité. Si vous envisagez de déménager, pensez aussi au trajet jusqu'au travail.",
+    kr: "Si ou rod baisse dépenses kaz, gad coût total plutôt loyer tout seul. In kaz à 650 € charges comprises pé revient moins cher qu'in kaz à 600 € ek 90 € delo ek kouran en plus. Si ou pense déménage, pense osi trajet pou al travay.",
+    alternativeFr: "Si vous restez dans votre logement, regardez ce que vos charges comprennent déjà. Par exemple, si internet est inclus, un abonnement séparé n'est peut-être pas nécessaire. Demandez aussi le détail des charges lorsque le montant augmente : il est plus facile de trouver une solution en sachant ce qui a changé.",
+    alternativeKr: "Si ou reste dann out kaz, gad sak out charges i comprend déjà. Par exemple, si internet lé inclus, ou nana pétèt pa besoin in abonnement en plus. Demande osi détail charges si montant i monte : lé pli facile trouve in solution kan ou koné sak la sanzé.",
   },
   energie: {
-    fr: "Sans historique, notez le montant et la période de votre dernière facture, repérez les usages qui consomment le plus et comparez les tarifs seulement à consommation équivalente.",
-    kr: "San historique, note out dernière facture, repère bann appareils ki consomme plis, ek compare bann tarifs pou minm consommation.",
-    alternativeFr: "Autres pistes pour l'énergie : limitez les appareils laissés en veille lorsque c'est pertinent, adaptez l'usage de la climatisation et vérifiez les réglages de chauffe-eau. Sans facture, je ne peux pas promettre un montant d'économie.",
-    alternativeKr: "Autres pistes énergie : vérifie bann veilles, adapte climatisation ek réglages chauffe-eau. Sans facture, mi pé pa chiffre économie.",
+    fr: "Votre facture d'électricité augmente ? Regardez d'abord les kWh consommés et la durée facturée, pas seulement les euros. Si les kWh restent stables pour une période comparable, une hausse de tarif peut expliquer une partie de la différence. Si votre consommation augmente, cherchez ce qui a changé dans vos habitudes ou vos équipements.",
+    kr: "Out facture kouran i monte ? Gad dabor kWh ou la consommé ek durée facturée, pa zis euros. Si kWh i reste pareil pou in période comparable, hausse tarif pé explique in partie différence. Si consommation i monte, rod sak la sanzé dann out habitudes ou appareils.",
+    alternativeFr: "À La Réunion, si vous utilisez la climatisation, essayez de protéger les fenêtres du soleil avant que la pièce chauffe. Vérifiez aussi les filtres selon la notice : lorsqu'ils sont encrassés, l'air circule moins bien. Cela vaut souvent davantage la peine que de se concentrer sur de tout petits appareils.",
+    alternativeKr: "La Rényon, si ou servi clim, essaye protège fenêtres contre soleil avan pièce i chauffe. Vérifie osi filtres selon notice : kan zot lé sales, l'air i circule moins bien. Sa vaut souvent plis le coup que concentre aou su bann tout ti appareils.",
   },
   assurances: {
-    fr: "Sans historique, listez vos contrats et mensualités, vérifiez les garanties en double, puis comparez les offres à garanties et franchises équivalentes.",
-    kr: "San historique, liste out contrats ek mensualités, vérifie garanties en double, ek compare bann offres équivalentes.",
-    alternativeFr: "Autres pistes pour les assurances et abonnements : vérifiez l'utilité de chaque service renouvelé automatiquement, les conditions de résiliation et les garanties déjà incluses dans vos autres contrats. Comparez à couverture équivalente.",
-    alternativeKr: "Autres pistes : vérifie utilité de chaque abonnement, conditions résiliation, ek garanties déjà incluses ailleurs.",
+    fr: "Avant de chercher un contrat moins cher, regardez ce que vous payez vraiment sur une année. Si un contrat coûte 8 € de plus chaque mois pour des garanties équivalentes, cela représente 96 € par an. Comparez aussi les franchises et les exclusions : une cotisation moins chère n'est pas forcément une meilleure offre.",
+    kr: "Avan rod in contrat moins cher, gad sak ou paye su in an. Si in contrat i coûte 8 € de plis chaque mwa pou garanties pareilles, sa fé 96 € par an. Compare osi franchises ek exclusions : cotisation moins chère lé pa forcément meilleure offre.",
+    alternativeFr: "Vous avez peut-être déjà une garantie d'assistance ou de protection juridique dans un autre contrat. Demandez à vos assureurs ce qui est couvert, dans quelles circonstances et avec quelles limites. Si deux garanties couvrent réellement le même besoin, vous pourrez envisager de supprimer celle qui fait double emploi, selon les conditions du contrat.",
+    alternativeKr: "Ou nana pétèt déjà assistance ou protection juridique dann in lot contrat. Demande out assureurs sak lé couvert, dann ki circonstances ek ki limites. Si dé garanties i couvre vraiment minm besoin, ou pé envisage supprime sak i fé double emploi, selon conditions contrat.",
   },
 }
 const ADVISOR_GENERIC_NO_DATA_ADVICE = {
@@ -468,7 +468,7 @@ export function resolveAdvisorBudgetNoDataAdvice({
   const alreadyDelivered = anchor?.budgetAdviceContext?.category === topic.category &&
     ["alternative","exhausted"].includes(anchor.budgetAdviceContext.stage)
   if (alreadyDelivered) return {
-    answer: kr ? "Mi nana pa in lot piste assez adaptée san koné un peu plis out situation. Kosa i coûte aou le plis dann sa dépans-la ?" : "Pour aller plus loin sans te redonner les mêmes conseils, il faudrait savoir ce qui te coûte le plus dans cette dépense.",
+    answer: kr ? "Mi nana pa in lot piste assez adaptée san koné un peu plis out situation. Kosa i coûte aou le plis dann sa dépans-la ?" : "Pour aller plus loin, qu'est-ce qui pèse le plus dans cette dépense chez vous ?",
     budgetAdviceContext: { category: topic.category, stage: "exhausted" },
     source: "local_budget_advice", mode: "budget_depenses", intent: "budget_followup",
     actions: [], language: kr ? "kreol" : "fr",
