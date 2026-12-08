@@ -744,3 +744,22 @@ export function buildReunionProfileAidOverview({question="",profile={},insights=
  const final=kr?"Pou affine, kèl de sa bann pistes-la ou la déjà vérifiée ?":"Pour affiner sans te redemander les informations du profil, lesquelles de ces pistes as-tu déjà vérifiées ?"
  return {answer:start+already+"\n\n"+rows.slice(0,4).join("\n\n")+"\n\n"+final,source:"local_reunion_profile_aid_overview",mode:"trouver_aide",language:kr?"kreol":"fr"}
 }
+
+
+// Resolve an explicit question about provenance from the immediately preceding
+// verified card, not from an inferred URL or a user-supplied link.
+export function buildReunionSourceFollowUp({question="",history=[],language="fr",mode="general",now=new Date()}={}){
+ if(!["general","budget_depenses","trouver_aide"].includes(mode))return null
+ const q=norm(question)
+ if(!/^(?:d ou tiens tu (?:cette information|cette info|ca|cela)|d ou vient (?:cette information|cette info)|quelle est (?:ta|votre|la) source|quelles sont (?:tes|vos|les) sources|(?:tu peux|peux tu|pouvez vous) (?:me )?donner (?:ta|votre|la) source|(?:es tu|etes vous) (?:certain|certaine|sur|sure)(?: que (?:cela|ca) fonctionne ainsi a la reunion)?|(?:donne moi|montre moi) (?:ta|la) source|source|la source|le lien officiel|kosa source|kot ou la trouve sa)$/.test(q))return null
+ const latest=Array.isArray(history)?history[0]:null
+ if(!["local_reunion_verified","local_reunion_source","local_reunion_aid_clarification"].includes(latest?.source))return null
+ const stamp=Date.parse(latest.createdAt||""),age=now.getTime()-stamp
+ if(!Number.isFinite(age)||age<0||age>=DAY)return null
+ const row=rowById(latest.localKnowledgeId)
+ if(!row)return null
+ const kr=["kr","kreol","cr"].includes(language),fresh=isFreshRow(row,now)
+ const date=row.checkedAt.split("-").reverse().join("/")
+ const answer=(kr?"Source officielle : ":"La source utilisée est ")+row.label+". "+(fresh?(kr?"Dernière vérification : ":"Dernière vérification : ")+date+". "+(kr?"Sa lé in repère documentaire, pa in consultation en direct.":"Il s'agit d'une référence documentaire, pas d'une consultation en direct."):(kr?"Dernière vérification : ":"Dernière vérification : ")+date+". "+(kr?"Vérifie la source : bann infos la pu sanzé depuis.":"Les informations ont pu évoluer depuis ; consultez la source avant de prendre une décision."))+"\n\n["+row.label+"]("+row.source+")"
+ return {answer,source:"local_reunion_source",mode:"budget_depenses",language:kr?"kreol":"fr",localKnowledgeId:row.id,sourceCheckedAt:row.checkedAt,sourceFresh:fresh}
+}
