@@ -82,7 +82,10 @@ const noDataKR = resolveAdvisorBudgetNoDataAdvice({
 })
 assert.equal(noDataKR?.source,"local_budget_advice")
 assert.equal(noDataKR?.language,"kreol")
-assert.match(noDataKR?.answer || "", /Minm san dépans/)
+assert.match(noDataKR?.answer || "", /^Pou carburant/)
+assert.match(noDataKR?.answer || "", /covoiturage/)
+assert.equal(noDataKR?.budgetAdviceContext?.category,"transport")
+assert.doesNotMatch(noDataKR?.answer || "", /Minm san dépans/)
 assert.match(getLocalAdvisorBudgetNoDataAdvice(
   "Propoz a moin bann solision",missingHistory,"kreol",
 ) || "", /Minm san dépans/)
