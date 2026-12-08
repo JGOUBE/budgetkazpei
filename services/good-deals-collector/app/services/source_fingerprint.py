@@ -4,6 +4,8 @@ import html
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
 
 from app.models.document import SourceDocument
 from app.models.source import SourceDefinition
@@ -97,19 +99,58 @@ def build_source_fingerprint(source: SourceDefinition, document: SourceDocument)
     )
 
 
+class _EleclercAnchorParser(HTMLParser):
+    """Read official catalogue anchors regardless of HTML attribute order."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links: list[tuple[str, str, str]] = []
+        self.anchor: dict[str, str] | None = None
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.anchor = {name: value or "" for name, value in attrs}
+            self.parts = []
+
+    def handle_data(self, data):
+        if self.anchor is not None:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self.anchor is not None:
+            self.links.append((self.anchor.get("href", ""), self.anchor.get("title", ""), " ".join(self.parts)))
+            self.anchor = None
+            self.parts = []
+
+
 def extract_eleclerc_catalog_entries(source: SourceDefinition, document: SourceDocument) -> list[CatalogEntry]:
     cleaned_html = _strip_html_comments(document.content_bytes.decode("utf-8", errors="ignore"))
     entries: list[CatalogEntry] = []
-    for match in ELECLERC_LINK_RE.finditer(cleaned_html):
-        href, title_attr, label_html = match.groups()
-        if "/public/catalogues/" not in href:
-            continue
+    parser = _EleclercAnchorParser()
+    parser.feed(cleaned_html)
+    parser.close()
+    official_host = source.official_domain.lower().removeprefix("www.")
+    for href, title_attr, label_html in parser.links:
         canonical_url = normalize_url(href, document.final_url or source.source_url)
         if not canonical_url:
             continue
-        label = _clean_text(label_html)
+        split = urlsplit(canonical_url)
+        if split.scheme != "https" or (split.hostname or "").lower() not in {official_host, f"www.{official_host}"}:
+            continue
+        if not re.fullmatch(r"/public/catalogues/[^/]+", split.path, flags=re.IGNORECASE):
+            continue
+        label = _clean_text(label_html) or _clean_text(title_attr)
+        if not label:
+            continue
         title_text = _clean_text(title_attr)
-        starts_at, ends_at = parse_french_date_range(title_text, default_year=2026)
+        # Accept the explicit period from either the title attribute or label.
+        # Never assign a current date to an undated catalogue.
+        starts_at, ends_at = parse_french_date_range(title_text)
+        if starts_at is None or ends_at is None:
+            starts_at, ends_at = parse_french_date_range(label)
+            if starts_at is not None:
+                title_text = label
         store_format = _extract_format(label) or _extract_format(title_text)
         stable_id = canonical_url.rstrip("/").rsplit("/", 1)[-1]
         entries.append(
