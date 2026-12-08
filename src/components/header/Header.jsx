@@ -25,6 +25,8 @@ export default function Header({ activeNav, lang, onToggleLang, t, commune, onPr
     ? (lang === "fr" ? "Accueil" : "Akèy")
     : activeNav === "contact"
     ? (lang === "fr" ? "Contactez-nous" : "Contacte a nou")
+    : activeNav === "advisorRestrictionsAdmin"
+      ? "Protection du conseiller"
     : activeNav === "goodDealsAdminReview"
       ? "Validation bons plans"
       : activeNav === "retailPriceAdminReview"
