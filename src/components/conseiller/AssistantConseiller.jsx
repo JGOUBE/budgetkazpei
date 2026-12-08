@@ -616,9 +616,10 @@ export default function AssistantConseiller({
       question: sentQuestion, mode, conversationContext, recentHistory, handoffContext,
     })
     const purchaseAnalysis = isShoppingHabitQuestion(sentQuestion) || isPersonalPurchaseAnalysisQuestion(sentQuestion) || isPurchaseConstraintFollowUp(sentQuestion,recentHistory || [])
-    const financialContext = isAidQuestion && !explicitRecordedBudgetAnalysis && !purchaseAnalysis
+    const contextualAnalysis = requiresContextualAdvisorReasoning(sentQuestion,recentHistory || [])
+    const financialContext = isAidQuestion && !explicitRecordedBudgetAnalysis && !purchaseAnalysis && !contextualAnalysis
       ? { intent: "trouver_aide", budgetAdvisorContext: {} }
-      : buildAssistantAiSummary(questionInsights || financialInsights, purchaseAnalysis ? "budget_grocery" : detectedIntent)
+      : buildAssistantAiSummary(questionInsights || financialInsights, contextualAnalysis ? "budget_general" : purchaseAnalysis ? "budget_grocery" : detectedIntent)
 
     const localContext = {
       commune: currentProfile?.commune || "",
@@ -813,7 +814,7 @@ export default function AssistantConseiller({
       return
     }
     const groceryKnowHow = !purchaseConstraintFollowUp && !needsContextualReasoning && !multipleQuestions && !isPersonalPurchaseAnalysisQuestion(sentQuestion) ? buildGroceryKnowHow({question:sentQuestion,language:responseLanguage,mode:currentMode}) : null
-    const alternativeAnswer = groceryKnowHow || buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}) || (!purchaseConstraintFollowUp && !needsContextualReasoning && !multipleQuestions ? buildAdvisorKnowledgeConversation({question:sentQuestion,history,language:responseLanguage,mode:currentMode}) : null)
+    const alternativeAnswer = groceryKnowHow || (!needsContextualReasoning ? buildBudgetAlternativeAnswer({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}) : null) || (!purchaseConstraintFollowUp && !needsContextualReasoning && !multipleQuestions ? buildAdvisorKnowledgeConversation({question:sentQuestion,history,language:responseLanguage,mode:currentMode}) : null)
     if (!multipleQuestions && alternativeAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...alternativeAnswer, ...(alternativeAnswer.source==="local_editorial_knowledge"?{}:contextualTip(alternativeAnswer.answer,prev)), createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
       setLoadingAssistant(false)
