@@ -45,7 +45,7 @@ import { selectReunionProfileOpportunity } from "../../services/ai/reunionVerifi
 import { selectContextualDiscovery } from "../../services/ai/contextualDiscoveries.js"
 import { selectAdvisorInitiative, buildSavingsGoalInitiative, buildNetSavingsAnswer } from "../../services/ai/advisorInitiative.js"
 import { buildBudgetAlternativeAnswer } from "../../services/ai/budgetAlternatives.js"
-import { buildLocalBudgetPlanningAnswer } from "../../services/ai/budgetPlanning.js"
+import { buildLocalBudgetPlanningAnswer, buildCashEnvelopeConversation } from "../../services/ai/budgetPlanning.js"
 import { buildBudgetScenario, buildBudgetScenarioFollowUp, hasExplicitCashEnvelope } from "../../../supabase/functions/assistant-aisupabase/engine/routing/budgetScenarios.mjs"
 import { buildLocalAdministrativeAction } from "../../../supabase/functions/assistant-aisupabase/engine/routing/localAdministrativeActions.mjs"
 import { buildLocalAidProcedureAnswer, isLocalAidProcedureRequest, buildLocalAidSourceAnswer, isLocalAidSourceRequest } from "../../services/advisorLocalAidAnswer"
@@ -758,6 +758,19 @@ export default function AssistantConseiller({
     setPendingMessage({ question: sentQuestion, mode: currentMode })
     setQuestion("")
     setQuickQuestionSelected(false)
+
+    // Resolve only the immediate structured clarification, never an old topic.
+    const envelopeAnswer = access?.canUseAdvisor && !multipleQuestions && !purchaseConstraintFollowUp
+      ? buildCashEnvelopeConversation({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)})
+      : null
+    if (envelopeAnswer) {
+      setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...envelopeAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
+      setLoadingAssistant(false)
+      setPendingMessage(null)
+      setAssistantMode("general")
+      setAdvisorHandoffContext(null)
+      return
+    }
 
     // A short confirmation should continue the last offer rather than be
     // dismissed as off-topic. Use recorded figures without an AI call.
