@@ -1096,3 +1096,27 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  }
  console.log("OK: possible double counting and correct unit-price explanations without fabricated savings.")
 }
+
+
+// ADVISOR_PREMIUM_REASONING_ROUTING_V2
+{
+ const {requiresContextualAdvisorReasoning:reason,shouldUseLocalBudgetAnswer:local}=await import("../src/services/advisorQuestionRouter.js")
+ const qs=[
+ "Analyse l'ensemble de mes dépenses et trouve-moi trois économies auxquelles je n'aurais probablement pas pensé.",
+ "Je voudrais économiser 100 € par mois sans changer mon alimentation, mes loisirs ni mon logement. Est-ce réalisable compte tenu de mon profil ?",
+ "Est-ce réellement rentable de faire mes courses dans plusieurs magasins à La Réunion, compte tenu du prix du carburant ?",
+ "Si je reprends un travail à 1 600 € net par mois, serai-je réellement gagnant compte tenu des aides que je perçois actuellement ?",
+ "Parmi mes charges fixes et mes abonnements, lesquels pourrais-je optimiser sans perdre en qualité de service ?",
+ "Avec les informations dont tu disposes sur mon foyer, penses-tu que mon budget alimentaire est raisonnable pour vivre à La Réunion ?",
+ "Quelles dépenses pourrais-je anticiper dans les six prochains mois pour éviter les mauvaises surprises financières ?",
+ "Je fais déjà attention à mes dépenses, je compare les prix et je n'achète que ce dont j'ai besoin. Que peux-tu réellement m'apporter de plus ?"
+ ]
+ for(const question of qs){
+  assert.equal(reason(question,[]),true,question)
+  assert.equal(local({question,intent:"budget_general",mode:"budget_depenses"}),false,question)
+ }
+ for(const q of ["Combien ai-je dépensé en courses ce mois-ci ?","Quel est le prix du carburant à La Réunion ?","Analyse mon budget et dis-moi où je pourrais économiser sans changer mon mode de vie."]){
+  assert.equal(reason(q,[]),false,q)
+ }
+ console.log("OK: complex personal decisions use reasoning rather than a statistic.")
+}
