@@ -1,4 +1,5 @@
 import { normalizeAidTopicText } from "./aidTopics.js"
+import { selectReunionQuestionReferences } from "./ai/reunionVerifiedKnowledge.js"
 
 // The Edge Function builds a protected, formatted prompt from this data.
 // Send only the facts it actually consumes: repeating the full catalogue,
@@ -98,6 +99,10 @@ export function buildAdvisorRequestBody(input = {}) {
     recommendedAidIds: list(item.recommendedAidIds).slice(0, 8),
     recommendedAidNames: list(item.recommendedAidNames).slice(0, 8),
   }))
+  const localReferences = selectReunionQuestionReferences({ question, mode: input.assistantMode || "general", now: input.referenceDate || new Date() })
+  const existingReferences = selectAdvisorOrientation(input.reunionOrientation, question)
+  const seenReferences = new Set(localReferences.map(item => item.lien_officiel))
+  const reunionOrientation = [...localReferences, ...existingReferences.filter(item => !seenReferences.has(item.lien_officiel))].slice(0, 4)
   return {
     // Do not resend the profile, which is loaded and authenticated server-side.
     question,
@@ -120,7 +125,7 @@ export function buildAdvisorRequestBody(input = {}) {
       financial_context_status: input.localContext?.financial_context_status || "available",
     },
     recommendedAides: compactAdvisorAides(input.recommendedAides),
-    reunionOrientation: selectAdvisorOrientation(input.reunionOrientation, question),
+    reunionOrientation,
     advisorHandoffContext: input.advisorHandoffContext || null,
     conversationContext: input.conversationContext || null,
     recentHistory,
