@@ -400,6 +400,30 @@ class SourceFingerprintTests(unittest.TestCase):
         right = build_source_fingerprint(source, _make_document(source, changed_html))
         self.assertNotEqual(left.sha256, right.sha256)
 
+    def test_eleclerc_accepts_reordered_attributes_and_nested_label(self):
+        source = self.sources["e-leclerc-reunion-catalogues"]
+        html_text = """
+        <a title='Du 1er au 13 décembre 2026' class='catalog' href='/public/catalogues/26runDEC'>
+            <span>Catalogue fêtes</span>
+        </a>
+        <a href='https://invalid.example/public/catalogues/fake' title='Du 1er au 13 décembre 2026'>Ignore</a>
+        """
+        from app.services.source_fingerprint import extract_eleclerc_catalog_entries
+        entries = extract_eleclerc_catalog_entries(source, _make_document(source, html_text))
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0].stable_id, "26runDEC")
+        self.assertEqual(entries[0].title, "Catalogue fêtes")
+        self.assertEqual(entries[0].starts_at.isoformat(), "2026-12-01T00:00:00")
+        self.assertEqual(entries[0].ends_at.isoformat(), "2026-12-13T00:00:00")
+
+    def test_eleclerc_undated_catalogue_remains_undated(self):
+        source = self.sources["e-leclerc-reunion-catalogues"]
+        from app.services.source_fingerprint import extract_eleclerc_catalog_entries
+        entries = extract_eleclerc_catalog_entries(source, _make_document(source,
+            "<a href='/public/catalogues/26runDEC'>Catalogue fêtes</a>"))
+        self.assertIsNone(entries[0].starts_at)
+        self.assertIsNone(entries[0].ends_at)
+
     def test_run_market_fingerprint_ignores_script_noise(self):
         source = self.sources["run-market-reunion-home"]
         left = build_source_fingerprint(source, _make_document(source, RUN_MARKET_HTML_A))
