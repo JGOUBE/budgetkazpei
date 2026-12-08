@@ -16,10 +16,36 @@ export function compactShoppingFacts(s){
     actionPlan:pick(ap,["available","goal","preferences","checklist","progress"])
   }
 }
+// Preserve small recurring payments as well as large ones. The cap is explicit;
+// internal IDs are omitted and no unknown frequency is treated as monthly.
+export function compactRecurringChargeContext(b={}){
+  if(!Array.isArray(b.recurringCharges))return {recurringCharges:null,recurringChargeCoverage:b.recurringChargeCoverage||null}
+  const all=b.recurringCharges,cap=24,prior=b.recurringChargeCoverage||{}
+  const count=Math.max(all.length,Number.isInteger(prior.totalCount)?prior.totalCount:0)
+  const rows=all.slice(0,cap).map(r=>({
+    label:String(r?.label||"Charge fixe").slice(0,100),
+    category:String(r?.category||"").slice(0,50),
+    amount:typeof r?.amount==="number"&&Number.isFinite(r.amount)?r.amount:null,
+    frequency:String(r?.frequency||"").slice(0,20),
+    monthlyAmount:typeof r?.monthlyAmount==="number"&&Number.isFinite(r.monthlyAmount)?r.monthlyAmount:null
+  }))
+  const groups=new Map()
+  for(const r of all){
+    const cat=String(r?.category||"divers").slice(0,50)
+    const group=groups.get(cat)||{category:cat,count:0,monthlyAmount:0,unknownMonthlyCount:0}
+    group.count++
+    if(typeof r?.monthlyAmount==="number"&&Number.isFinite(r.monthlyAmount))group.monthlyAmount+=r.monthlyAmount
+    else group.unknownMonthlyCount++
+    groups.set(cat,group)
+  }
+  const totals=[...groups.values()].map(g=>({...g,monthlyAmount:Math.round(g.monthlyAmount*100)/100}))
+  return {recurringCharges:rows,recurringChargeCoverage:{totalCount:count,listedCount:rows.length,complete:count===rows.length,categoryTotals:count>all.length&&Array.isArray(prior.categoryTotals)?prior.categoryTotals.slice(0,24):totals.slice(0,24)}}
+}
+
 export function compactBudgetContext(b){
   if(!b||typeof b!=="object")return {}
   return {...pick(b,["period","income","expenses","remainingAfterFixedExpenses","currentAvailableMargin","dataCompleteness","grocery","periodComparison","planning"]),
-    spendingByCategory:take(b.spendingByCategory,6),recurringCharges:take(b.recurringCharges,5),budgetTargets:take(b.budgetTargets,5),unusualExpenses:take(b.unusualExpenses,3),
+    spendingByCategory:take(b.spendingByCategory,6),...compactRecurringChargeContext(b),budgetTargets:take(b.budgetTargets,5),unusualExpenses:take(b.unusualExpenses,3),
     shoppingHabits:compactShoppingFacts(b.shoppingHabits)}
 }
 export function compactAdvisorLocalContext(local){
