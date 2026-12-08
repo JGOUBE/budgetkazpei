@@ -486,6 +486,24 @@ export function identifyPersonalBudgetAudit(question=""){
  if(/\b(?:mon budget|mes depenses|mon bidze)\b/.test(q)&&/\b(?:analyse\w*|optimis\w*|economis\w*|reduire|faire des economies)\b/.test(q)&&!/\b(?:alimentaire|courses|loyer|electricite|edf|carburant|assurance|eau|internet|mobile|telephone|vacances|loisirs)\b/.test(q))return "savings"
  return null
 }
+// Use actual dated comparisons even when the user has no shopping list.
+// A historical saving is for the same quantity, not a recurring annual gain.
+function auditPurchaseEvidence(insights,history){
+ if(insights.dataAvailability?.shoppingItems!==true||insights.savings?.hasReliableComparison!==true)return null
+ const now=Date.now(),day=86400000
+ const dated=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(v)&&Number.isFinite(Date.parse(v))&&now-Date.parse(v)>=-day&&now-Date.parse(v)<=60*day
+ const clean=v=>String(v||"").replace(/[<>*_\r\n]/g," ").trim().slice(0,100)
+ const previous=(history||[]).slice(0,3).map(x=>auditNorm(x?.answer||"")).join(" ")
+ const candidates=(insights.savings.suggestions||[]).filter(r=>r?.wording==="historical_observation"&&r.productKey&&r.product&&r.referenceStore&&r.bestStore&&auditNorm(r.referenceStore)!==auditNorm(r.bestStore)&&r.comparedStoresCount>=2&&r.observationsCount>=2&&dated(r.referenceDate)&&dated(r.lastObservedAt)&&typeof r.potentialSaving==="number"&&r.potentialSaving>=0.1&&r.potentialSaving<=1000&&Number.isFinite(r.referencePrice)&&Number.isFinite(r.alternativePrice)&&r.referencePrice>r.alternativePrice&&r.alternativePrice>0&&(!r.normalizedComparison?Math.abs(r.referencePrice-r.alternativePrice-r.potentialSaving)<0.02:!!r.unitLabel)&&!previous.includes(auditNorm(r.product)))
+ const r=candidates.sort((a,b)=>b.potentialSaving-a.potentialSaving)[0]
+ if(!r)return null
+ const fmt=d=>String(d).slice(0,10).split("-").reverse().join("/")
+ const unit=r.normalizedComparison?" "+clean(r.unitLabel):""
+ const fr="**"+clean(r.product)+" : "+formatMontant(r.potentialSaving)+" d’écart pour une quantité équivalente.** Dans tes tickets : "+formatMontant(r.referencePrice)+unit+" chez "+clean(r.referenceStore)+" ("+fmt(r.referenceDate)+"), contre "+formatMontant(r.alternativePrice)+unit+" chez "+clean(r.bestStore)+" ("+fmt(r.lastObservedAt)+"). Si ce prix est encore valable et que tu passes déjà dans ce magasin, c’est une piste concrète ; ne fais pas un trajet exprès sans vérifier le gain."
+ const kr="**"+clean(r.product)+" : "+formatMontant(r.potentialSaving)+" d’écart pou même quantité.** Dapré out tikés : "+formatMontant(r.referencePrice)+unit+" chez "+clean(r.referenceStore)+" ("+fmt(r.referenceDate)+"), contre "+formatMontant(r.alternativePrice)+unit+" chez "+clean(r.bestStore)+" ("+fmt(r.lastObservedAt)+"). Vérifie si pri lé ankor valable ; fé pa trajet exprès san vérifie gain."
+ return {fr,kr}
+}
+
 function buildBudgetPriorityAnswer(insights,question="",history=[]){
  const c=contextOf(insights),valid=n=>typeof n==="number"&&Number.isFinite(n)
  const rows=insights.dataAvailability?.transactions===false?[]:(Array.isArray(c.spendingByCategory)?c.spendingByCategory:[]).filter(r=>valid(r.amount)&&r.amount>0).sort((a,b)=>b.amount-a.amount)
@@ -507,6 +525,7 @@ function buildBudgetPriorityAnswer(insights,question="",history=[]){
  const essential=charges.find(r=>r.category==="logement"||/\b(?:loyer|credit immobilier|loye)\b/.test(auditNorm(r.label)))
  const adjustable=charges.filter(r=>["monthly","mensuel","mensuelle","mois"].includes(auditNorm(r.frequency))&&(/\b(?:telephone|telephonie|mobile|internet|fibre|sosh|netflix|spotify|deezer|streaming|disney)\b/.test(auditNorm(r.label))||r.category==="telecom")&&!/\b(?:loyer|logement|credit|assurance|mutuelle|energie|eau)\b/.test(auditNorm(r.label))).sort((a,b)=>b.amount-a.amount)
  const food=rows.find(r=>r.category==="alimentaire")
+ const purchaseEvidence=auditPurchaseEvidence(insights,history)
  const basket=c.grocery||{},saving=valid(basket.reliableSavingsTotal)&&basket.reliableSavingsTotal>0&&valid(basket.historicalBasketEstimate)&&basket.historicalBasketEstimate>0&&basket.reliableSavingsTotal<=basket.historicalBasketEstimate&&valid(basket.optimizedBasketEstimate)&&Math.abs(basket.historicalBasketEstimate-basket.optimizedBasketEstimate-basket.reliableSavingsTotal)<0.02&&Number(basket.missingPriceCount||0)===0&&insights.dataAvailability?.shoppingItems!==false?basket.reliableSavingsTotal:null
  if(kind==="diagnosis"){
   if(target)add("**Dépassement constaté : "+label(target)+".** "+money(target.amount)+" enregistrés pour un objectif de "+money(target.target)+", soit "+money(target.over)+" de dépassement.","**Objectif dépassé : "+labelKr(target)+".** "+money(target.over)+" de plus que budget prévu.")
@@ -523,7 +542,8 @@ function buildBudgetPriorityAnswer(insights,question="",history=[]){
   else add("**1. Vérifier les charges récurrentes avant de les réduire.** Je ne vois pas d'abonnement facultatif clairement identifiable dans les données disponibles.","**1. Vérifie bann sarz régulières.** Mi vois pa abonnement facultatif clairement identifié.")
   if(target||increased){const r=target||increased;add("**2. Examiner "+label(r)+".** "+money(target?r.over:r.amount-r.previousAmount)+" au-dessus "+(target?"de l'objectif fixé.":"de la période comparable.")+" Identifie d'abord les achats exceptionnels.","**2. Regarde "+labelKr(r)+".** "+money(target?r.over:r.amount-r.previousAmount)+" de plus. Identifie bann achats exceptionnels.")}
   else if(saving!==null)add("**2. Vérifier le panier actuel.** L'écart estimé sur la liste est de "+money(saving)+", avant éventuel coût de déplacement.","**2. Vérifie panier actuel.** Écart estimé "+money(saving)+", avan frais déplacement.")
-  else if(food)add("**2. Examiner les achats alimentaires répétés.** "+money(food.amount)+" enregistrés ("+period+"). Je chercherais des écarts sur le même produit ou une alternative réellement équivalente, pas entre produits différents.","**2. Regarde bann achats manzé répétés.** "+money(food.amount)+" ("+period+"). Compare même produit ou équivalent réel.")
+  else if(purchaseEvidence)add("**2. Exploiter un écart déjà observé.** "+purchaseEvidence.fr,"**2. Servi in écart déjà observé.** "+purchaseEvidence.kr)
+ else if(food)add("**2. Examiner les achats alimentaires répétés.** "+money(food.amount)+" enregistrés ("+period+"). Je chercherais des écarts sur le même produit ou une alternative réellement équivalente, pas entre produits différents.","**2. Regarde bann achats manzé répétés.** "+money(food.amount)+" ("+period+"). Compare même produit ou équivalent réel.")
   else add("**2. Repérer un achat répété ou une facture ajustable.** Les données ne permettent pas encore de chiffrer une économie.","**2. Repère in achat répété ou facture ajustable.** Mi pé pa ankor chiffre in lékonomi.")
   add("**3. Séparer les paiements à venir de l'argent disponible.** Avant de fixer une épargne, vérifie les factures restant à payer ; ne confonds pas marge théorique et solde bancaire.","**3. Sépare bann paiements à venir ek larzan disponible.** Vérifie bann factures i reste avan mèt de koté.")
   if(food||saving!==null)actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))
@@ -532,11 +552,13 @@ function buildBudgetPriorityAnswer(insights,question="",history=[]){
  // General savings audit: evidence first, not a fictional 5% target.
  if(!rows.length)add("Je n’ai pas encore assez de dépenses classées pour identifier les postes variables à optimiser.","Mi nana pa ankor assez dépans classées pou repère bann postes variables à optimisé.")
  if(saving!==null){add("**Écart estimé sur ta liste de courses : "+money(saving)+".** Le panier passerait de "+money(basket.historicalBasketEstimate)+" à "+money(basket.optimizedBasketEstimate)+", si les prix observés restent disponibles. Déduis un éventuel déplacement supplémentaire.","**Écart estimé su liste courses : "+money(saving)+".** Vérifie bann pri et retire frais déplacement.");actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))}
+ else if(purchaseEvidence){add(purchaseEvidence.fr,purchaseEvidence.kr);actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))}
  else if(food){add("**Courses : "+money(food.amount)+" enregistrés ("+period+").** Je ne dispose pas ici d'un écart de prix suffisamment fiable pour chiffrer une économie. Compare les prix unitaires de chaque produit avec lui-même, au kilo, au litre ou à l’unité selon sa nature, plutôt que deux aliments différents. Les prix historiques peuvent avoir changé.","**Courses : "+money(food.amount)+" anrezistré ("+period+").** Mi nana pa écart de pri fiable pou chiffre lékonomi. Compare chaque produit ek li-même, au kilo, litre ou unité.");actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))}
- if(adjustable.length){const r=adjustable[0];add("**"+r.label+" : "+money(r.amount*12)+" par an** au tarif enregistré. Le montant économisable dépend d'une offre équivalente, frais compris ; je ne suppose pas que tu peux supprimer ce service.","**"+r.label+" : "+money(r.amount*12)+" par an** au tarif anrezistré. Lékonomi i dépend in offre équivalente ek frais.");actions.push(action("abonnements","Revoir mes charges fixes","War mon bann sarz fixes"))}
+ if(adjustable.length){const r=adjustable[0];add("**"+r.label+" : "+money(r.amount*12)+" par an** au tarif enregistré. ("+money(r.amount)+" par mois). Pour savoir si tu peux payer moins sans changer tes habitudes, il faut comparer un service équivalent, frais compris.","**"+r.label+" : "+money(r.amount*12)+" par an** au tarif anrezistré ("+money(r.amount)+" par mwa). Compare même service ek frais.");actions.push(action("abonnements","Revoir mes charges fixes","War mon bann sarz fixes"))}
  if(essential)add("**"+essential.label+" :** "+money(essential.amount)+" est la charge enregistrée. Je ne la traite pas comme un loyer brut ou un reste à charge vérifié, ni comme une économie possible.","**"+essential.label+" :** "+money(essential.amount)+" sé sarz anrezistrée. Mi suppose pa loyer brut ni reste après zéd.")
  if(valid(c.currentAvailableMargin)&&c.currentAvailableMargin<0)add("**Vigilance :** la marge théorique est négative de "+money(-c.currentAvailableMargin)+". Vérifie les revenus et échéances avant tout arbitrage ; ce n’est pas un solde bancaire.","**Vigilance :** marge théorique négative de "+money(-c.currentAvailableMargin)+". Vérifie revenus ek échéances.")
- if(saving===null&&!adjustable.length)add("Je préfère ne pas annoncer un pourcentage d'économie au hasard. Pour avancer, quel montant mensuel paies-tu pour les contrats et abonnements que tu utilises vraiment ?","Mi préfère pa invente in pourcentage lékonomi. Kombyin ou i paye par mwa pou bann contrats ek abonnements ou i utilise vraiment ?")
+ if(saving===null&&!purchaseEvidence&&adjustable.length){const r=adjustable[0];add("**Pour avancer concrètement :** que comprend ton contrat « "+r.label+" » à "+money(r.amount)+" par mois (service et options incluses) ? On pourra comparer à prestations équivalentes.","**Pou avance :** kosa contrat « "+r.label+" » à "+money(r.amount)+" par mwa i comprend ? Nou pé compare même service.")}
+ else if(saving===null&&!purchaseEvidence&&!adjustable.length)add("Je préfère ne pas annoncer un pourcentage d’économie au hasard. Quelle dépense souhaites-tu examiner en premier ?","Mi préfère pa invente pourcentage lékonomi. Kèl dépans ou ve regarde en premier ?")
  if(!actions.length)actions.push(action("depenses","Voir mes dépenses","War mon bann dépans"))
  return finish()
 }
