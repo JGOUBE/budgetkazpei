@@ -557,3 +557,66 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
  assert.match(service,/explicitBudgetTargets: Array.isArray\(budgetTargets\) && budgetTargets.length > 0/)
  console.log("OK: combined household evidence, declared income ratios, recorded benefits, real grocery targets and profile corrections.")
 }
+
+
+// REUNION_CASH_ENVELOPE_CONVERSATION_V1
+{
+ const {buildCashEnvelopeConversation:reply}=await import("../src/services/ai/budgetPlanning.js")
+ const now=new Date("2026-12-08T12:00:00Z")
+ const first={question:"Comment tenir jusqu'à la fin du mois ?",now}
+ const wrap=(r,question="")=>[{...r,question,createdAt:now.toISOString()}]
+ for(const language of ["fr","kreol"]){
+   const start=reply({...first,language})
+   assert.equal(start.planningContext.pending,"amount")
+   assert.equal(start.planningContext.amountCents,null)
+   const second=reply({question:"250 €",history:wrap(start,first.question),now,language})
+   assert.equal(second.planningContext.pending,"days")
+   assert.equal(second.planningContext.amountCents,25000)
+   const final=reply({question:"10 jours",history:wrap(second,"250 €"),now,language})
+   assert.equal(final.planningContext.pending,"done")
+   assert.match(final.answer,/25,00/)
+   const corrected=reply({question:"Finalement 200 €",history:wrap(final,"10 jours"),now,language})
+   assert.equal(corrected.planningContext.days,10)
+   assert.match(corrected.answer,/20,00/)
+   const days=reply({question:"Non 12 jours",history:wrap(corrected,"Finalement 200 €"),now,language})
+   assert.equal(days.planningContext.amountCents,20000)
+   assert.match(days.answer,/16,66/)
+   assert.equal(reply({question:"100",history:wrap(final),now,language}),null)
+   const zero=reply({question:"0",history:wrap(start),now,language})
+   assert.equal(zero.planningContext.amountCents,0)
+   assert.equal(reply({question:"7",history:wrap(zero),now,language}).planningContext.pending,"done")
+   const cancel=reply({question:"Je ne sais pas",history:wrap(start),now,language})
+   assert.equal(cancel.source,"local_cash_envelope_cancelled")
+   assert.equal(reply({question:"250",history:wrap(cancel),now,language}),null)
+ }
+ const start=reply(first)
+ const second=reply({question:"240",history:wrap(start),now})
+ assert.equal(second.planningContext.amountCents,24000)
+ assert.equal(reply({question:"12",history:wrap(second),now}).planningContext.days,12)
+ for(const question of ["Quelle est la météo ?","250 € et 5 jours","1000 jours","-10","je gagne 250 € par mois","Quel est le prix du riz ?","100 € ? Et 20 jours ?"]){
+   assert.equal(reply({question,history:wrap(start),now}),null,question)
+ }
+ assert.equal(reply({question:"0 jours",history:wrap(second),now}),null)
+ assert.equal(reply({question:"367 jours",history:wrap(second),now}),null)
+ assert.equal(reply({question:"250 €",history:wrap(start),now:new Date("2026-12-10")}),null)
+ assert.equal(reply({question:"250 €",history:[{...start,createdAt:"2026-12-09T12:00:00Z"}],now}),null)
+ assert.equal(reply({question:"250 €",history:[{source:"ai",planningContext:start.planningContext,createdAt:now.toISOString()}],now}),null)
+ assert.equal(reply({question:"250 €",history:[{source:"ai",question:"Météo",createdAt:now.toISOString()},...wrap(start)],now}),null)
+ assert.equal(reply({question:"250 €",history:[{...start,planningContext:{version:1,pending:"days",amountCents:-1,days:null},createdAt:now.toISOString()}],now}),null)
+ assert.equal(reply({...first,mode:"generer_courrier"}),null)
+ const full=reply({question:"Il me reste 120 € pour 7 jours",now})
+ assert.match(full.answer,/17,14/)
+ assert.equal(full.planningContext.pending,"done")
+ const reliable={
+  dataAvailability:{transactions:true,recurringCharges:true},
+  ranges:{current:{inclusiveEndDate:"2026-12-08"}},
+  currentMonth:{incomes:1600},
+  budgetAdvisorContext:{period:{type:"current_month_to_date"},income:{total:1600},expenses:{fixed:700,variable:200}}
+ }
+ assert.equal(reply({...first,insights:reliable}),null)
+ assert.equal(reply({...first,insights:reliable,unavailable:true}).planningContext.pending,"amount")
+ const front=await readFile(new URL("../src/components/conseiller/AssistantConseiller.jsx",import.meta.url),"utf8")
+ assert.match(front,/buildCashEnvelopeConversation\(\{question:sentQuestion,history,insights:questionInsights/)
+ assert.ok(front.indexOf("const envelopeAnswer")<front.indexOf("const creditAnswer ="))
+ console.log("OK: structured clarification, correction, daily cash envelope, cancellation and session isolation.")
+}
