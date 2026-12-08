@@ -926,3 +926,14 @@ assert.doesNotMatch(advisorEdgeSource,/recordedPurchaseEvidence\(recordedPurchas
  assert.match(kr.answer,/pression bann pneus/)
  console.log("OK: explicit constraints bypass generic suggestions; Creole alternatives recognized.")
 }
+
+// ROUTING_AND_SAVED_LIST_SHARE_V3
+{
+ assert.match(frontend,/const groceryKnowHow = !purchaseConstraintFollowUp && !multipleQuestions && !isPersonalPurchaseAnalysisQuestion\(sentQuestion\) \? buildGroceryKnowHow/)
+ const shoppingPage=await readFile(new URL("../src/pages/ShoppingListPage.jsx",import.meta.url),"utf8")
+ assert.match(shoppingPage,/currentListTitle = editingSnapshot\?\.title \|\| snapshotTitle\(txt\)/)
+ assert.match(shoppingPage,/await navigator\.share\(\{ title: currentListTitle, text: shareText \}\)\s*if \(!editingSnapshot\) \{\s*await saveSnapshot\("native_share"\)/)
+ assert.match(shoppingPage,/if \(!shareModal\?\.snapshot && !editingSnapshot\) \{\s*await saveSnapshot\(method/)
+ assert.match(shoppingPage,/await markShoppingListSnapshotDeleted\(\{ userId: user\?\.id, id \}\)\s*writePendingShoppingSnapshot\(\{ userId: user\?\.id, id, items: null \}\)/)
+ console.log("OK: generic grocery advice respects personalized follow-ups; sharing existing shopping lists avoids duplicate snapshots.")
+}
