@@ -376,7 +376,71 @@ export const REUNION_VERIFIED_KNOWLEDGE=[
   label:"Région Réunion – Pass Culture lycéens et apprentis",
   fr:"Le Pass Culture régional pour les lycéens et apprentis accompagne des sorties culturelles organisées par les établissements réunionnais, notamment pour les billets et les transports. Ne le confondez pas avec le crédit individuel du pass Culture national. Renseignez-vous auprès de l'établissement sur les sorties prévues et les frais restant à votre charge.",
   kr:"Pass Culture régional pou lycéens ek apprentis i accompagne sorties culturelles organisées par établissements La Rényon, notamment billets ek transports. Confond pa ali ek crédit individuel pass Culture national. Renseigne aou auprès établissement su sorties prévues ek frais i reste à out charge.",
-  match:q=>/\bpass culture\b/.test(q)&&/\b(?:lyceens?|apprentis?|lycee|region)\b/.test(q)&&/\b(?:reunion|renyon|region)\b/.test(q)&&!/\b(?:combien|montant|eligib\w*|mon dossier|mon enfant)\b/.test(q)}
+  match:q=>/\bpass culture\b/.test(q)&&/\b(?:lyceens?|apprentis?|lycee|region)\b/.test(q)&&/\b(?:reunion|renyon|region)\b/.test(q)&&!/\b(?:combien|montant|eligib\w*|mon dossier|mon enfant)\b/.test(q)},
+ {id:"employment-mobility",
+  domain:"aides",
+  reviewDays:60,
+  source:"https://www.francetravail.fr/candidat/vos-recherches/les-aides-financieres/recherche-demploi---laide-au-dep.html",
+  label:"France Travail – aide au déplacement",
+  fr:"Pour un entretien d'embauche ou une autre action de recherche d'emploi admissible, France Travail prévoit une aide sous conditions. En outre-mer, le seuil de distance est de 20 km aller-retour, contre 60 km dans le cas général ; le critère de durée de trajet peut aussi s'appliquer. Pour un entretien, le contrat visé doit notamment être un CDI ou un contrat temporaire d'au moins trois mois. Déposez la demande avec la convocation avant le rendez-vous ou dans les sept jours suivants.",
+  kr:"Pou in entretien embauche ou autre démarche emploi admissible, France Travail nana aide sous conditions. Outre-mer, seuil distance sé 20 km aller-retour, contre 60 km dann cas général ; critère durée trajet pé osi applique. Pou entretien, contrat visé doit notamment être CDI ou contrat temporaire au moins trois mwa. Dépose demande ek convocation avan rendez-vous ou dann sept jours après.",
+  match:q=>/\b(?:france travail|pole emploi)\b/.test(q)&&/\baides?\b/.test(q)&&/\b(?:mobilite|deplacements?|entretien d embauche)\b/.test(q)&&!/\b(?:formation|ladom|combien|montant|eligib\w*|suis je|ai je droit|mon entretien|mon dossier)\b/.test(q)},
+ {id:"regional-pass-training",
+  domain:"aides",
+  reviewDays:60,
+  source:"https://www.regionreunion.com/aides/pass-formation/",
+  label:"Région Réunion – Pass Formation",
+  fr:"Le Pass Formation de la Région Réunion accompagne les demandeurs d'emploi dans certains projets certifiants. Le cadre publié en 2026 distingue les formations locales liées aux métiers en tension et la mobilité pour une formation indisponible ou saturée sur l'île. Des frais pédagogiques et, selon le cas, des frais de mobilité peuvent être financés. Faites examiner le projet avant toute inscription payante.",
+  kr:"Pass Formation Région La Rényon i accompagne demandeurs emploi dann certains projets certifiants. Cadre publié 2026 i distingue formations locales liées métiers en tension ek mobilité pou formation indisponible ou saturée su l'île. Frais pédagogiques ek selon cas frais mobilité pé être financés. Fé examine projet avan inscription payante.",
+  match:q=>/\bpass formation\b/.test(q)&&!/\b(?:combien|montant|eligib\w*|suis je|ai je droit|mon dossier|mon devis)\b/.test(q)},
+ {id:"afip-reunion",
+  domain:"aides",
+  reviewDays:90,
+  source:"https://www.departement974.fr/aide/aide-aide-financiere-linsertion-professionnelle-afip",
+  label:"Département Réunion – AFIP",
+  fr:"L'AFIP est destinée aux bénéficiaires du RSA dans un parcours d'insertion. Elle peut contribuer à certains frais d'inscription, de matériel professionnel, de création d'activité ou de mobilité. Avant d'acheter une tenue ou des outils exigés par une formation, demandez à votre référent d'insertion si le projet est admissible et quels justificatifs sont nécessaires. Ne comptez pas cette aide comme un revenu mensuel.",
+  kr:"AFIP lé destinée bénéficiaires RSA dann parcours insertion. Li pé aide pou certains frais inscription, matériel professionnel, création activité ou mobilité. Avan aste tenue ou outils demandés formation, demande référent insertion si projet lé admissible ek quels justificatifs faut. Compte pa aide-la comme revenu mensuel.",
+  match:q=>/\b(?:afip|aide financiere a l insertion professionnelle)\b/.test(q)&&!/\b(?:combien|montant|eligib\w*|suis je|ai je droit|mon dossier|mes revenus)\b/.test(q)},
+ {id:"rsa-return-employment",
+  domain:"aides",
+  reviewDays:60,
+  source:"https://departement974.fr/aide/r",
+  label:"Département Réunion – R+",
+  fr:"Le dispositif R+ accompagne certains bénéficiaires du RSA qui reprennent une activité, une formation rémunérée ou créent une activité. Il vise à atténuer la diminution du RSA et des aides au logement pendant un parcours d'insertion validé. Le référent départemental doit prescrire ce parcours : comparez les ressources avant et après la reprise d'activité avec lui, sans supposer un cumul automatique des aides.",
+  kr:"Dispositif R+ i accompagne certains bénéficiaires RSA ki reprend activité, formation rémunérée ou crée activité. Li vise limite baisse RSA ek aides logement pendant parcours insertion validé. Référent Département doit prescrire parcours : compare ressources avan ek après reprise activité ek ali, sans croire aides i cumule automatiquement.",
+  match:q=>/\b(?:rsa plus|r plus|allocation d insertion et de retour a l emploi)\b/.test(q)&&!/\b(?:combien|montant|eligib\w*|suis je|ai je droit|mon dossier|mes revenus)\b/.test(q)},
+ {id:"trainee-pay-reunion",
+  domain:"aides",
+  reviewDays:60,
+  source:"https://www.regionreunion.com/aides/remuneration-des-stagiaires/",
+  label:"Région Réunion – rémunération des stagiaires",
+  fr:"Certaines formations professionnelles financées par la Région ouvrent droit à une rémunération de stagiaire. Le montant dépend de la situation et des règles du dispositif. Si vous percevez déjà l'ARE, signalez-le dès le début à l'organisme et à votre conseiller : ne cumulez pas les deux rémunérations dans vos prévisions sans confirmation. Anticipez les dates de versement pour couvrir les frais du premier mois.",
+  kr:"Certaines formations professionnelles financées Région i ouvre droit rémunération stagiaire. Montant i dépend situation ek règles dispositif. Si ou gagne déjà ARE, signale dès début à organisme ek conseiller : cumule pa deux rémunérations dann prévisions sans confirmation. Prévois osi dates versement pou frais premier mwa.",
+  match:q=>/\b(?:remuneration des stagiaires|remuneration stagiaire|remuneration en formation)\b/.test(q)&&/\b(?:region|reunion|renyon)\b/.test(q)&&!/\b(?:combien|montant|eligib\w*|suis je|ai je droit|mon dossier|mes revenus)\b/.test(q)},
+ {id:"appliance-takeback",
+  domain:"consommation",
+  reviewDays:180,
+  source:"https://www.service-public.gouv.fr/particuliers/vosdroits/F31955",
+  label:"Service Public – reprise des équipements électriques",
+  fr:"Lors de l'achat d'un appareil électrique neuf, le vendeur doit proposer la récupération sans frais de l'ancien équipement équivalent, y compris pour un achat à distance. En cas de livraison, précisez dès la commande que vous souhaitez faire reprendre l'ancien appareil. À La Réunion, cela peut éviter de louer un véhicule ou de payer un transport supplémentaire pour l'emmener en déchèterie.",
+  kr:"Kan ou aste appareil électrique neuf, vendeur doit propose récupère ancien équipement équivalent sans frais, même achat à distance. Si livraison, précise dès commande ou veut zot reprend ancien appareil. La Rényon sa pé évite loue véhicule ou paye transport supplémentaire pou amène ali déchèterie.",
+  match:q=>/\b(?:reprise|reprendre|recuperer|enlever)\b/.test(q)&&/\b(?:ancien appareil|ancien frigo|ancien refrigerateur|ancienne machine a laver|ancien lave linge|electromenager)\b/.test(q)&&!/\b(?:litige|contester|combien|montant|aujourd hui|demain)\b/.test(q)},
+ {id:"east-compost",
+  domain:"consommation",
+  reviewDays:90,
+  source:"https://www.cirest.fr/espace-usagers/",
+  label:"CIREST – espace usagers",
+  fr:"Dans l'Est, l'espace usagers de la CIREST donne accès notamment aux demandes de bac à compost et de prêt de broyeur. Avant d'acheter un équipement de jardinage que vous utiliserez rarement, vérifiez les modalités de mise à disposition. Le service peut éviter un achat inutile ; la disponibilité et les conditions restent à confirmer auprès de la CIREST.",
+  kr:"Dann l'Est, espace usagers CIREST i donne accès notamment demandes bac à compost ek prêt broyeur. Avan aste équipement jardinage ou va servi rarement, vérifie modalités mise à disposition. Service pé évite achat inutile ; disponibilité ek conditions reste à confirme auprès CIREST.",
+  match:q=>/\b(?:compost|composteur|bac a compost|broyeur)\b/.test(q)&&/\b(?:cirest|bras panon|saint andre|saint benoit|sainte rose|salazie|plaine des palmistes)\b/.test(q)&&!/\b(?:combien|prix|horaire|aujourd hui|demain|adresse|decheteries?|encombrants)\b/.test(q)},
+ {id:"west-bin-capacity",
+  domain:"consommation",
+  reviewDays:45,
+  source:"https://www.tco.re/meteo-des-decheteries",
+  label:"Territoire de l'Ouest – état des déchèteries",
+  fr:"Le Territoire de l'Ouest publie un état de remplissage de ses déchèteries. Avant de charger votre véhicule pour y déposer des encombrants, consultez la disponibilité des caissons correspondant à vos déchets. Vous pouvez ainsi éviter un aller-retour inutile et économiser du carburant. Ce service est un lien vers l'information actualisée : le conseiller ne connaît pas le remplissage en temps réel.",
+  kr:"Territoire l'Ouest i publie état remplissage déchèteries. Avan charge véhicule pou dépose encombrants, gad disponibilité caissons correspondant out déchets. Sa pé évite aller-retour inutile ek économise carburant. Service-la sé lien vers info actualisée : conseiller i connaît pa remplissage en temps réel.",
+  match:q=>/\b(?:remplissage|caissons? pleins?|meteo des decheteries)\b/.test(q)&&/\b(?:decheteries?|territoire de l ouest|tco|saint leu|saint paul|le port|la possession|trois bassins)\b/.test(q)&&!/\b(?:aujourd hui|demain|maintenant|est elle pleine|actuellement)\b/.test(q)}
 ].map(x=>({...x,checkedAt:checked}))
 
 // Commune-level transport authority, not a promise that every street or
@@ -402,6 +466,21 @@ function waterAreaAnswer(q,language,now){
  return {answer:answer+"\n\n[Office de l'eau Réunion]("+source+")",source:"local_reunion_verified",mode:"budget_depenses",language:kr?"kreol":"fr",localKnowledgeId:"water-area",sourceCheckedAt:checked,sourceFresh:fresh}
 }
 
+// Waste collection is managed by the five intermunicipal authorities.
+export const REUNION_WASTE_SOURCES={"CINOR":"https://www.cinor.re/telechargez-votre-calendrier-de-collecte-de-dechets/","Territoire de l’Ouest":"https://www.tco.re/espace-habitant/mes-dechets","CIVIS":"https://www.civis.re/index.php/collecte-dechets/collectes-des-dechets-menagers","CASUD":"https://www.casud.re/au-quotidien/preserver-lenvironnement/collecte-et-traitement-des-dechets","CIREST":"https://www.cirest.fr/espace-usagers/"}
+function wasteAreaAnswer(q,language,now){
+ if(!/\b(?:decheteries?|dechetteries?|encombrants?|collecte des dechets|collecte des poubelles|calendrier de collecte)\b/.test(q)||!/\b(?:quel|quelle|quels|quelles|qui|ou|comment|ki|kosa|kot[e]?)\b/.test(q)||/\b(?:aujourd hui|demain|ce soir|ce matin|horaire|horaires|quelle heure|quel jour|quand|ouvert|ferme|adresse|prix|tarifs?|factures?|combien|remplissage|meteo des decheteries|compost|broyeur|ancien frigo|ancien appareil|reprise)\b/.test(q))return null
+ const locations=REUNION_TRANSPORT_AREAS.flatMap(area=>area.communes.filter(name=>new RegExp("\\b"+communeKey(name)+"\\b").test(q)).map(name=>({area,name})))
+ if(locations.length!==1)return null
+ const {area,name}=locations[0],kr=["kr","kreol","cr"].includes(language)
+ const source=REUNION_WASTE_SOURCES[area.authority]
+ if(!source)return null
+ const age=(now.getTime()-Date.parse(checked+"T00:00:00Z"))/DAY
+ const fresh=Number.isFinite(age)&&age>=-1&&age<=90
+ const answer=fresh?(kr?"Pou "+name+", service déchets i dépend "+area.authority+". Gad calendrier out rue, conditions dépôt ek déchèteries sur site officiel. Si ou nana in objet encore bon, pense don ou réemploi avan jette ali.":"Pour "+name+", le service de gestion des déchets relève de "+area.authority+". Consultez le calendrier correspondant à votre rue et les conditions d'accès aux déchèteries sur le site officiel. Si l'objet est encore utilisable, envisagez le don ou le réemploi avant de le jeter."):(kr?"Mi préfère montre aou source officielle pou vérifie service actuel.":"Pour vérifier le service actuellement compétent, voici la source officielle.")
+ return {answer:answer+"\n\n["+area.authority+"]("+source+")",source:"local_reunion_verified",mode:"budget_depenses",language:kr?"kreol":"fr",localKnowledgeId:"waste-area",sourceCheckedAt:checked,sourceFresh:fresh}
+}
+
 function transportAreaAnswer(q,language,now){
  if(!/\b(?:quel|quelle|quels|ki|kosa|c est quoi|nom|depend)\b/.test(q)||!/\b(?:reseau|reseaux|bus|transport|transports)\b/.test(q)||/\b(?:horaire|horaires|ligne|lignes|arret|arrets|depart|arrivee|itineraire|trajet|tarif|prix|combien|abonnement|correspondance|demain|aujourd hui)\b/.test(q))return null
  const locations=REUNION_TRANSPORT_AREAS.flatMap(area=>area.communes.filter(name=>new RegExp("\\b"+communeKey(name)+"\\b").test(q)).map(name=>({area,name})))
@@ -414,11 +493,13 @@ function transportAreaAnswer(q,language,now){
 }
 
 export function buildVerifiedReunionAnswer({question="",language="fr",mode="general",now=new Date()}={}){
- const q=norm(question)
+ const q=norm(String(question).replace(/\bR\s*\+/gi,"R plus"))
  if(!["general","budget_depenses"].includes(mode)||!q||q.length>180||(String(question).match(/\?/g)||[]).length>1)return null
  // Explicit figures, personal cases, complex requests and real-time events
  // belong to the full advisor rather than one fixed fact card.
  if(/\d/.test(q.replace(/\b[2345]g\b/g,""))||/\b(?:quel est le prix|quels sont les prix|combien coute|combien coutent|a quel prix|mon budget|mes revenus|mon salaire|mes depenses|mes factures|ma situation|pour mon foyer|pour ma famille|mi gagne|mon bidze)\b/.test(q)||/\b(?:et aussi|mais aussi|puis (?:explique|calcule|donne|compare|dis|analyse)|et comment|et combien|et pourquoi|ek osi|sans changer|je ne veux pas|mi ve pa|litige|contester|remboursement|impaye|urgence|accident|mon contrat actuel|mes tickets)\b/.test(q))return null
+ const waste=wasteAreaAnswer(q,language,now)
+ if(waste)return waste
  const water=waterAreaAnswer(q,language,now)
  if(water)return water
  const area=transportAreaAnswer(q,language,now)
