@@ -273,10 +273,21 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   ["Comment fonctionne le droit au compte ?","bank-account-right",/IEDOM/],
   ["Quelles aides aux étudiants à La Réunion ?","student-aids-reunion",/installation/],
   ["Comment fonctionne le Pass Loisirs ?","pass-loisirs",/handicap/],
-  ["Quels fruits sont de saison en février ?","fruit-calendar",/longanis/]
+  ["Quels fruits sont de saison en février ?","fruit-calendar",/longanis/],
+  ["Puis-je ouvrir un compte Hello bank à La Réunion ?","hello-bank-access",/DROM/],
+  ["Puis-je ouvrir un compte Revolut à La Réunion ?","revolut-access",/Revolut/],
+  ["Puis-je ouvrir un compte Nickel à La Réunion ?","nickel-access",/Nickel/],
+  ["Quels forfaits mobiles à La Réunion ?","mobile-local-plans",/mobile.free.re/],
+  ["Que signifie la fin de la 2G à La Réunion ?","mobile-2g-reunion",/VoLTE/],
+  ["Puis-je demander des pièces d’occasion au garagiste ?","car-reuse-parts",/sécurité/],
+  ["Comment demander un devis au garagiste ?","car-repair-estimate",/diagnostic/],
+  ["Quand se tient le marché forain de Saint-Leu ?","market-saint-leu",/samedi/],
+  ["Quand se tient le marché forain de Saint-Paul ?","market-saint-paul",/vendredi/],
+  ["Quand se tient le marché forain de Saint-Pierre ?","market-saint-pierre",/samedi/],
+  ["Quand se tient le marché de l’Hermitage ?","market-ermitage",/dimanche/]
  ]
- assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,29)
- assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,29)
+ assert.equal(REUNION_VERIFIED_KNOWLEDGE.length,40)
+ assert.equal(new Set(REUNION_VERIFIED_KNOWLEDGE.map(x=>x.id)).size,40)
  for(const [question,id,marker] of rows){
    for(const language of ["fr","kreol"]){
     const result=ask({question,language,now})
@@ -324,7 +335,15 @@ console.log("OK: real solidarity needs, local associations, request-area priorit
   "Qui gère l’eau potable à Saint-Leu et Saint-Paul ?",
   "Quel est le montant du FSL ?",
   "Suis-je éligible au Pass Loisirs ?",
-  "Quelle fibre est disponible chez moi à La Réunion ?"
+  "Quelle fibre est disponible chez moi à La Réunion ?",
+  "Le marché forain de Saint-Leu est-il ouvert demain ?",
+  "Quel est le prix des fruits au marché forain de Saint-Pierre ?",
+  "Puis-je ouvrir un compte Revolut ou Hello bank à La Réunion ?",
+  "Combien coûte un devis au garagiste ?",
+  "Quel est le meilleur forfait mobile à La Réunion ?",
+  "J’ai un forfait 4G à 15 euros à La Réunion, quel autre forfait mobile choisir ?",
+  "Quels forfaits mobiles à La Réunion pour mon foyer ?",
+  "Comment choisir une offre mobile selon mon budget à La Réunion ?"
  ])assert.equal(ask({question,now}),null,question)
- console.log("OK: 29 verified local topics, 24 communes for transport and water, bilingual routing, source expiration and complex question exclusions.")
+ console.log("OK: 40 verified local topics, 24 communes for transport and water, bilingual routing, source expiration and complex question exclusions.")
 }
