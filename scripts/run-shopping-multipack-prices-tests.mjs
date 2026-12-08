@@ -107,3 +107,52 @@ assert.match(page, /frequentProducts\.map\(product =>/)
 assert.match(page, /disabled=\{product\.inList\}/)
 assert.match(page, /Déjà dans la liste/)
 console.log("OK: permanent recurring-product catalogue, skipped and added products remain visible, duplicate additions blocked.")
+
+import {createShoppingSnapshotAutosave,readPendingShoppingSnapshot,writePendingShoppingSnapshot} from "../src/services/shoppingList/shoppingListSnapshotModel.js"
+{
+  const autosaveStates=[], writes=[], acknowledged=[], journals=[]
+  let release
+  const queue=createShoppingSnapshotAutosave({
+    persist:async payload=>{writes.push(payload);if(writes.length===1)await new Promise(resolve=>{release=resolve});return {id:"list",...payload}},
+    onState:s=>autosaveStates.push(s),
+    onSaved:(row,signature)=>acknowledged.push(signature),
+    onPending:job=>journals.push(job?.signature??null),
+  })
+  const first=queue.enqueue({items:[{name:"Farine",list_quantity:1}]},"v1")
+  await Promise.resolve()
+  queue.enqueue({items:[{name:"Farine",list_quantity:2}]},"v2")
+  queue.enqueue({items:[]},"v3")
+  assert.equal(writes.length,1,"Only one write may be in flight")
+  release()
+  assert.equal(await first,true)
+  assert.equal(writes.length,2,"The latest version supersedes intermediate updates")
+  assert.deepEqual(writes[1].items,[],"Deleting the last item must also persist")
+  assert.deepEqual(acknowledged,["v1","v3"])
+  assert.equal(queue.hasPending(),false)
+  assert.equal(journals.at(-1),null)
+  assert.equal(autosaveStates.at(-1),"saved")
+  let fail=true
+  const failureStates=[]
+  const retryQueue=createShoppingSnapshotAutosave({persist:async p=>{if(fail)throw Error("offline");return p},onState:s=>failureStates.push(s)})
+  assert.equal(await retryQueue.enqueue({items:[{name:"Pain",checked:true}]},"v4"),false)
+  assert.equal(retryQueue.hasPending(),true)
+  assert.equal(failureStates.at(-1),"error")
+  fail=false
+  assert.equal(await retryQueue.retry(),true)
+  assert.equal(retryQueue.hasPending(),false)
+  assert.equal(failureStates.at(-1),"saved")
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}
+  const owner={userId:"a",id:"list",storage}
+  assert.equal(writePendingShoppingSnapshot({...owner,items:[{name:"Farine",list_quantity:3}]}),true)
+  assert.deepEqual(readPendingShoppingSnapshot(owner),[{name:"Farine",list_quantity:3}])
+  assert.equal(readPendingShoppingSnapshot({...owner,userId:"b"}),null)
+  assert.equal(readPendingShoppingSnapshot({...owner,id:"other"}),null)
+  writePendingShoppingSnapshot({...owner,items:null})
+  assert.equal(readPendingShoppingSnapshot(owner),null)
+}
+assert.match(page, /!editingSnapshot && <button className="bkp-shopping-save-button"/)
+assert.doesNotMatch(page, /Terminer les modifications|confirmSnapshotEdit/)
+assert.match(page, /autoSaveRef\.current\.enqueue/)
+assert.match(page, /if \(!editingSnapshot\) saveShoppingListDraft/)
+assert.match(page, /disabled=\{editDirty \|\| autoSaveState !== "saved"\}/)
+console.log("OK: serial autosave, latest edit wins, retry and recovery isolation, no manual edit-save button.")
