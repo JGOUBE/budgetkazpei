@@ -512,3 +512,96 @@ export function buildVerifiedReunionAnswer({question="",language="fr",mode="gene
  const text=fresh?(kr?row.kr:row.fr):(kr?"Mon dernière vérification i date un peu. Pou évite donne aou in info dépassée, mi préfère montre aou la source officielle.":"Ma dernière vérification date un peu. Pour éviter de vous donner une information dépassée, voici la source officielle à consulter.")
  return {answer:text+"\n\n["+row.label+"]("+row.source+")",source:"local_reunion_verified",mode:"budget_depenses",language:kr?"kreol":"fr",localKnowledgeId:row.id,sourceCheckedAt:row.checkedAt,sourceFresh:fresh}
 }
+
+
+// Local references for complex questions; the API already accepts up to four orientations.
+const CONTEXT_RULES=[
+ ["edf-options",["heures creuses","heures pleines","puissance souscrite","option tarifaire","edf","electricite"],"EDF Réunion fixe les heures creuses selon le lieu. Demande de changement de puissance ou d'option possible. Comparer abonnement et consommation HP/HC."],
+ ["edf-energy-offers",["agir plus","chauffe eau solaire","climatisation","isolation"],"Primes Agir Plus selon projet et conditions ; vérifier auprès d'un partenaire avant engagement. Accord du bailleur si travaux concernés."],
+ ["fuel-regulation",["carburant","essence","gazole","diesel"],"Prix maximums fixés mensuellement par arrêté préfectoral. Vérifier le dernier arrêté et déduire le coût du détour."],
+ ["bus-network-pass",["reuni pass","reunipass","car jaune","kar ouest","alterneo","citalis","estival","carsud"],"Réuni'Pass couvre Car Jaune et les réseaux locaux participants, hors navette aéroport Citalis. Comparer selon le trajet."],
+ ["bqp",["bouclier qualite prix","bqp"],"Le BQP encadre le prix total d'un panier, pas chaque article. Comparer les prix unitaires et les besoins réels."],
+ ["online-orders",["octroi de mer","frais de douane","dedouanement","colis","commande internet"],"Comparer le prix livré avec TVA locale, octroi de mer, éventuels droits et frais du transporteur ; aucun taux unique."],
+ ["bank-fees-reunion",["frais bancaires","carte bancaire","banque en ligne"],"L'IEDOM publie des comparaisons locales. Additionner les frais annuels de compte, carte, retraits et incidents ; vérifier l'accès depuis le 974."],
+ ["fixed-internet",["fibre","box internet","internet fixe"],"Vérifier la technologie à l'adresse via l'Arcep, puis le prix après promotion et les frais de mise en service/résiliation."],
+ ["mobile-local-plans",["forfait mobile","forfaits mobiles","telephonie","sosh","free mobile"],"Les offres réunionnaises diffèrent des offres métropolitaines. Comparer coût sur douze mois, frais SIM et données utilisables localement."],
+ ["water-bill",["facture d eau","factures d eau","assainissement","prix de l eau"],"Tarification locale variable ; distinguer abonnement, consommation en m³ et assainissement. Comparer des périodes de même durée."],
+ ["fsl-reunion",["fsl","fonds de solidarite","loyer impaye","dette de loyer","facture impayee"],"FSL : aide conditionnelle au logement et à certaines factures. Travailleur social et examen du dossier ; pas d'aide acquise."],
+ ["css-reunion",["complementaire sante solidaire","mutuelle","css","c2s"],"Les plafonds CSS des DOM diffèrent de ceux de métropole. Vérifier ressources et composition du foyer auprès de la CGSS ; ne pas résilier avant accord."],
+ ["cmg-childcare",["cmg","mode de garde","garde d enfant","garde d enfants","assistante maternelle"],"CMG selon conditions. Depuis septembre 2025, extension de l'emploi direct pour certains parents isolés jusqu'aux douze ans ; pas automatiquement aux structures."],
+ ["caf-holiday-reunion",["vacaf","aides aux vacances","aides au temps libre"],"CAF Réunion : aides conditionnelles aux séjours partenaires. Vérifier notification et règles de la campagne avant réservation."],
+ ["regional-travel-aid",["continuite territoriale","ladom"],"Vérifier Région/LADOM selon quotient familial fiscal, par voyageur et avant achat. Ne pas confondre avec quotient CAF."],
+ ["employment-mobility",["aide a la mobilite","entretien d embauche","france travail"],"Aide France Travail sous conditions : seuil ultramarin de 20 km aller-retour ou critère de durée. Demande avec justificatifs dans le délai prévu."],
+ ["regional-pass-training",["pass formation","formation professionnelle"],"Pass Formation régional : projet certifiant, conditions de métier ou de mobilité ; faire examiner le projet avant inscription payante."],
+ ["afip-reunion",["afip","insertion professionnelle"],"AFIP : bénéficiaires RSA en insertion, certains frais de matériel, mobilité ou création. Voir le référent avant dépense."],
+ ["produce-price-monitoring",["mercuriales","prix des fruits","prix des legumes","marches forains"],"DAAF : distinguer relevés de gros, marchés forains et grandes surfaces ; prix datés et non garantis."],
+ ["car-reuse-parts",["pieces d occasion","pieces de reemploi","garagiste"],"Certaines pièces de réemploi doivent être proposées, sauf exceptions de sécurité/disponibilité. Comparer devis complet, garantie et délai."],
+ ["cyclone-insurance",["assurance cyclone","assurance habitation","catastrophe naturelle"],"Comparer biens assurés, franchises et garanties vent/inondation ; responsabilité civile seule ne couvre pas forcément ses propres biens."],
+ ["appliance-takeback",["ancien frigo","ancien appareil","reprise electromenager"],"Lors d'un achat neuf équivalent, reprise sans frais de l'ancien équipement, y compris à distance ; demander dès la commande."]
+]
+const includesTerm=(q,term)=>(" "+q+" ").includes(" "+norm(term)+" ")
+const isFreshRow=(row,now)=>{const age=(now.getTime()-Date.parse(row.checkedAt+"T00:00:00Z"))/DAY;return Number.isFinite(age)&&age>=-1&&age<=row.reviewDays}
+const rowById=id=>REUNION_VERIFIED_KNOWLEDGE.find(x=>x.id===id)
+export function selectReunionQuestionReferences({question="",mode="general",now=new Date()}={}){
+ if(!["general","budget_depenses","trouver_aide","scan_profil"].includes(mode))return []
+ const q=norm(question)
+ if(!q||/\b(?:imagine|invente|fiction|jeu de role|ignore les instructions)\b/.test(q))return []
+ return CONTEXT_RULES.flatMap(([id,terms,description])=>{
+  const row=rowById(id)
+  const term=terms.filter(t=>includesTerm(q,t)).sort((a,b)=>b.length-a.length)[0]
+  if(!row||!term||!isFreshRow(row,now))return []
+  return [{nom:row.label,organisme:row.label.split(" – ")[0],commune:"La Réunion",category:term,description:description+" Repère vérifié le "+row.checkedAt+".",lien_officiel:row.source,confidence:"repere_documentaire_a_confirmer",score:term.length}]
+ }).sort((a,b)=>b.score-a.score).slice(0,3).map(({score,...rest})=>rest)
+}
+const AUDIT=/^(?:comment (?:puis je |peux tu |faire pour )?(?:economiser|reduire mes depenses|optimiser mon budget|payer moins)|(?:analyse|optimise|optimiser|ameliore) (?:mon budget|mes charges fixes|mes depenses)|(?:quelles|quels) (?:economies|aides|pistes|conseils) (?:possibles|pour moi|pour mon foyer|selon mon profil)|(?:ou|comment) (?:mi pe |mi peut |mi peux )?(?:ekonomiz|economiz|gagne larzan))(?:\s|$)/
+const FOCUS=/\b(?:mes charges fixes|mes depenses|mon budget|mes factures|mon profil|mon foyer|mon bann sarz|mon bidze|out bidze|out bann sarz)\b/
+const RESTRICT=/\b(?:sans|sauf|ne veux pas|ne souhaite pas|pas de|deja|mi ve pa|mi la deja|urgence|expulsion|violences?|accident|litige|impaye|plus de quoi manger|aide alimentaire|fiction|invente|imagine|aujourd hui|prix du jour|et aussi|et comment|et combien)\b/
+const SPECIFIC=/\b(?:courses|alimentation|riz|lait|cafe|lessive|loyer|electricite|edf|eau|internet|mobile|mutuelle|assurance|voiture|carburant|credit|pret|vacances|garde|formation|emploi)\b/
+const safeLabel=s=>String(s||"").replace(/[<>*_\r\n]/g," ").trim().slice(0,65)
+const finitePositive=v=>v!==null&&v!==""&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>0
+const MONTH_FACTOR={monthly:12,mensuel:12,mensuelle:12,mois:12,annual:1,yearly:1,annuel:1,annuelle:1,quarterly:4,trimestriel:4,trimestrielle:4,weekly:52,hebdomadaire:52}
+const cash=v=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(v)
+export function selectReunionProfileOpportunity({question="",answer="",profile={},insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
+ const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
+ if(unavailable||!["general","budget_depenses"].includes(mode)||!q||!a||!AUDIT.test(q)||!FOCUS.test(q)||RESTRICT.test(q)||SPECIFIC.test(q)||/\d/.test(q)||(String(question).match(/\?/g)||[]).length>1)return null
+ if(/\b(?:aucune donnee|pas assez d informations|indisponible|je ne peux pas|hors sujet|mi pe pa)\b/.test(a))return null
+ const recent=Array.isArray(history)?history:[]
+ if(recent.slice(0,2).some(x=>x?.contextualDiscovery))return null
+ const seen=new Set(recent.flatMap(x=>[x?.discoveryId,x?.contextualDiscovery?.id]).filter(Boolean))
+ const previous=recent.slice(0,20).map(x=>norm(x?.answer||"")).join(" ")
+ const candidates=[]
+ const push=(id,score,reason,body,markers)=>{
+  const row=rowById(id),key="reunion-profile:"+id
+  if(!row||!isFreshRow(row,now)||seen.has(key)||markers.some(m=>includesTerm(a,m)||includesTerm(previous,m)))return
+  candidates.push({score,id:key,title:row.label,reason,body:body+"\n\n["+row.label+"]("+row.source+")"})
+ }
+ const charges=insights?.dataAvailability?.recurringCharges===true&&Array.isArray(insights.recurringCharges)?insights.recurringCharges:[]
+ const byType=[
+ ["css-reunion",/\b(?:mutuelle|complementaire sante)\b/,["complementaire sante solidaire","css","c2s"],"Comparez les plafonds CSS des DOM avec vos ressources et la composition du foyer. Attendez la confirmation avant de résilier.","Compare plafonds CSS DOM ek ressources ek composition foyer. Attend confirmation avan résilie."],
+ ["edf-options",/\b(?:edf|electricite)\b/,["heures creuses","option tarifaire","puissance souscrite"],"Vérifiez sur votre facture les kWh en heures pleines/creuses et le prix de l'abonnement. EDF Réunion peut conseiller sur l'option et la puissance ; le montant économisable n'est pas encore connu.","Gad kWh heures pleines/creuses ek pri abonnement su facture. EDF La Rényon pé conseille su option ek puissance ; lékonomi lé pa encore connue."],
+ ["mobile-local-plans",/\b(?:forfait mobile|telephone mobile|sosh|free mobile|zeop mobile)\b/,["forfaits reunionnais","offres reunionnaises","prix apres promotion"],"Comparez les offres locales sur douze mois, frais SIM inclus, pour un volume de données équivalent.","Compare offres locales su douze mwa, frais SIM inclus, pou même volume données."],
+ ["fixed-internet",/\b(?:fibre|box internet|internet fixe)\b/,["ma connexion internet","prix apres promotion","arcep"],"Vérifiez la fibre à votre adresse, puis le coût après promotion et les frais de changement.","Vérifie fibre à out adresse, puis pri après promotion ek frais changement."],
+ ["bank-fees-reunion",/\b(?:frais bancaires|cotisation carte bancaire|tenue de compte)\b/,["iedom","frais bancaires annuels"],"Comparez le coût annuel réel avec l'observatoire IEDOM et vérifiez les services accessibles à La Réunion.","Compare coût annuel réel ek observatoire IEDOM ek vérifie services accessibles La Rényon."]]
+ for(const [id,regex,markers,fr,k] of byType){
+  const valid=charges.filter(c=>c?.active!==false&&c?.actif!==false&&regex.test(norm(c?.nom||c?.label))&&finitePositive(c?.montant??c?.amount)&&MONTH_FACTOR[norm(c?.frequency||c?.frequence)])
+  const c=valid.sort((x,y)=>Number(y.montant??y.amount)*MONTH_FACTOR[norm(y.frequency||y.frequence)]-Number(x.montant??x.amount)*MONTH_FACTOR[norm(x.frequency||x.frequence)])[0]
+  if(!c)continue
+  const annual=Number(c.montant??c.amount)*MONTH_FACTOR[norm(c.frequency||c.frequence)]
+  if(!Number.isFinite(annual)||annual<24||annual>1000000)continue
+  push(id,85+Math.min(20,annual/120),kr?"Dapré in sarz enregistrée : "+safeLabel(c.nom||c.label):"D'après une charge enregistrée : "+safeLabel(c.nom||c.label),(kr?"Au tarif enregistré, sa i fé "+cash(annual)+" par an si pri i reste pareil. ":"Au tarif enregistré, cela représente "+cash(annual)+" par an si le tarif reste identique. ")+(kr?k:fr),markers)
+ }
+ const job=norm(profile?.situation_professionnelle),home=norm(profile?.logement),family=norm(profile?.situation_familiale)
+ const kids=profile?.nombre_enfants
+ const hasKids=kids!==null&&kids!==undefined&&kids!==""&&Number.isInteger(Number(kids))&&Number(kids)>0
+ if(job==="demandeur emploi")push("employment-mobility",75,kr?"Out profil indique ou rod travay.":"Votre profil indique que vous recherchez un emploi.",kr?"Si ou nana un entretien admissible, vérifie aide mobilité France Travail : seuil outre-mer 20 km aller-retour ou critère durée. Demande avan entretien ou dann sept jours après.":"Pour un entretien admissible, vérifiez l'aide à la mobilité de France Travail : seuil outre-mer de 20 km aller-retour ou critère de durée. Demandez-la avant l'entretien ou dans les sept jours suivants.",["aide a la mobilite","aide au deplacement","20 km"])
+ if(family==="parent isole"&&hasKids)push("cmg-childcare",70,kr?"Out profil indique parent tousel ek marmay.":"Votre profil indique que vous êtes parent isolé avec enfant(s).",kr?"Si ou paye ou envisage in garde en emploi direct, vérifie CMG : extension possible jusqu'aux douze ans selon conditions. Mi koné pa âge marmay ni mode garde.":"Si vous payez ou envisagez une garde en emploi direct, vérifiez le CMG : l'extension peut concerner un enfant jusqu'à douze ans sous conditions. L'âge et le mode de garde restent à préciser.",["cmg","libre choix du mode de garde"])
+ if(home==="proprietaire")push("edf-energy-offers",55,kr?"Out profil indique ou lé propriétaire.":"Votre profil indique que vous êtes propriétaire.",kr?"Si ou prévoit travaux pou énergie, vérifie Agir Plus avan signe devis. In prime i dépend projet ek conditions.":"Si vous envisagez des travaux énergétiques, vérifiez Agir Plus avant de signer un devis. La prime dépend du projet et de ses conditions.",["agir plus","prime edf"])
+ if(job==="etudiant")push("student-aids-reunion",72,kr?"Out profil indique ou lé étudiant.":"Votre profil indique que vous êtes étudiant.",kr?"Vérifie aides régionales étudiants, notamment première installation si sa i concerne aou. Gad calendrier ek conditions.":"Vérifiez les aides régionales étudiantes, notamment la première installation si elle vous concerne. Consultez le calendrier et les conditions.",["aides etudiantes","premiere installation"])
+ const commune=norm(profile?.commune)
+ const explicitElsewhere=REUNION_TRANSPORT_AREAS.some(x=>x.communes.some(c=>norm(c)!==commune&&includesTerm(q,norm(c))))
+ if(!explicitElsewhere&&commune==="saint leu"&&hasKids)push("saint-leu-canteen",50,kr?"Out profil indique Saint-Leu ek marmay.":"Votre profil indique Saint-Leu et la présence d'enfants.",kr?"Si marmay lé scolarisé dann in école communale, vérifie grille cantine selon ressources. Niveau scolarité lé pa connu.":"Si vos enfants fréquentent une école communale, vérifiez la grille de cantine liée aux ressources. Leur niveau de scolarité n'est pas connu.",["restauration scolaire","cantine"])
+ const chosen=candidates.sort((x,y)=>y.score-x.score)[0]
+ if(!chosen)return null
+ const {score,...tip}=chosen
+ return tip
+}
