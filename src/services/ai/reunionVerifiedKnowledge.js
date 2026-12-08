@@ -77,7 +77,7 @@ export function buildVerifiedReunionAnswer({question="",language="fr",mode="gene
  if(!["general","budget_depenses"].includes(mode)||!q||q.length>180||(String(question).match(/\?/g)||[]).length>1)return null
  // Explicit figures, personal cases, complex requests and real-time events
  // belong to the full advisor rather than one fixed fact card.
- if(/\d/.test(q)||/\b(?:et aussi|mais aussi|puis|et comment|et combien|et pourquoi|ek osi|sans changer|je ne veux pas|mi ve pa|litige|contester|remboursement|impaye|urgence|accident|mon contrat actuel|mes tickets)\b/.test(q))return null
+ if(/\d/.test(q)||/\b(?:et aussi|mais aussi|puis (?:explique|calcule|donne|compare|dis|analyse)|et comment|et combien|et pourquoi|ek osi|sans changer|je ne veux pas|mi ve pa|litige|contester|remboursement|impaye|urgence|accident|mon contrat actuel|mes tickets)\b/.test(q))return null
  const area=transportAreaAnswer(q,language,now)
  if(area)return area
  const matches=REUNION_VERIFIED_KNOWLEDGE.filter(x=>x.match(q))
