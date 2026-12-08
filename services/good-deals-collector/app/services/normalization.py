@@ -129,24 +129,50 @@ def parse_french_numeric_date(value: str | None) -> datetime | None:
 def parse_french_date_range(value: str | None, *, default_year: int | None = None) -> tuple[datetime | None, datetime | None]:
     if not value:
         return None, None
-    compact = re.sub(r"\s+", " ", html.unescape(value)).strip()
-    numeric = re.search(r"du\s+(\d{1,2}/\d{1,2}/\d{4})\s+au\s+(\d{1,2}/\d{1,2}/\d{4})", compact, flags=re.IGNORECASE)
-    if numeric:
-        return parse_french_numeric_date(numeric.group(1)), parse_french_numeric_date(numeric.group(2))
-
-    weekday = r"(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
+    compact = strip_accents(html.unescape(value)).lower()
+    compact = re.sub(r"\s+", " ", compact).strip()
+    weekday = r"(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+)?"
+    months = r"(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)"
+    day = r"(\d{1,2})(?:er)?"
     textual = re.search(
-        rf"du\s+(?:{weekday}\s+)?(\d{{1,2}}\s+[A-Za-z{chr(233)}{chr(232)}{chr(234)}{chr(224)}{chr(251)}{chr(249)}{chr(238)}{chr(239)}{chr(244)}{chr(226)}{chr(231)}]+(?:\s+\d{{4}})?)\s+au\s+(?:{weekday}\s+)?(\d{{1,2}}\s+[A-Za-z{chr(233)}{chr(232)}{chr(234)}{chr(224)}{chr(251)}{chr(249)}{chr(238)}{chr(239)}{chr(244)}{chr(226)}{chr(231)}]+(?:\s+\d{{4}})?)",
+        rf"\bdu\s+{weekday}{day}(?:\s+({months}))?(?:\s+(20\d{{2}}))?"
+        rf"\s+au\s+{weekday}{day}\s+({months})(?:\s+(20\d{{2}}))?\b",
         compact,
-        flags=re.IGNORECASE,
     )
-    if not textual:
+    try:
+        if textual:
+            sd, sm, sy, ed, em, ey = textual.groups()
+            start_month = FRENCH_MONTHS[sm or em]
+            end_month = FRENCH_MONTHS[em]
+            # Infer only a missing component from the explicit counterpart.
+            # An explicitly contradictory date pair is never corrected silently.
+            if sy:
+                start_year = int(sy)
+                end_year = int(ey) if ey else start_year + int(end_month < start_month)
+            elif ey:
+                end_year = int(ey)
+                start_year = end_year - int(start_month > end_month)
+            elif default_year is not None:
+                start_year = default_year
+                end_year = start_year + int(end_month < start_month)
+            else:
+                return None, None
+            start = datetime(start_year, start_month, int(sd))
+            end = datetime(end_year, end_month, int(ed))
+        else:
+            numeric = re.search(
+                r"\bdu\s+(\d{1,2}/\d{1,2}/\d{4})\s+au\s+(\d{1,2}/\d{1,2}/\d{4})\b",
+                compact,
+            )
+            if not numeric:
+                return None, None
+            start = parse_french_numeric_date(numeric.group(1))
+            end = parse_french_numeric_date(numeric.group(2))
+        if start is None or end is None or end < start:
+            return None, None
+        return start, end
+    except (ValueError, KeyError):
         return None, None
-
-    end = parse_french_date(textual.group(2), default_year=default_year)
-    start_default_year = end.year if end is not None else default_year
-    start = parse_french_date(textual.group(1), default_year=start_default_year)
-    return start, end
 
 
 def normalize_url(value: str | None, base_url: str) -> str | None:
