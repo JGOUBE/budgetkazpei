@@ -488,9 +488,9 @@ export function identifyPersonalBudgetAudit(question=""){
 }
 // Use actual dated comparisons even when the user has no shopping list.
 // A historical saving is for the same quantity, not a recurring annual gain.
-function auditPurchaseEvidence(insights,history){
+function auditPurchaseEvidence(insights,history,referenceDate){
  if(insights.dataAvailability?.shoppingItems!==true||insights.savings?.hasReliableComparison!==true)return null
- const now=Date.now(),day=86400000
+ const now=referenceDate.getTime(),day=86400000
  const dated=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(v)&&Number.isFinite(Date.parse(v))&&now-Date.parse(v)>=-day&&now-Date.parse(v)<=60*day
  const clean=v=>String(v||"").replace(/[<>*_\r\n]/g," ").trim().slice(0,100)
  const previous=(history||[]).slice(0,3).map(x=>auditNorm(x?.answer||"")).join(" ")
@@ -504,14 +504,15 @@ function auditPurchaseEvidence(insights,history){
  return {fr,kr}
 }
 
-function buildBudgetPriorityAnswer(insights,question="",history=[]){
+function buildBudgetPriorityAnswer(insights,question="",history=[],now=new Date()){
  const c=contextOf(insights),valid=n=>typeof n==="number"&&Number.isFinite(n)
  const rows=insights.dataAvailability?.transactions===false?[]:(Array.isArray(c.spendingByCategory)?c.spendingByCategory:[]).filter(r=>valid(r.amount)&&r.amount>0).sort((a,b)=>b.amount-a.amount)
  const charges=insights.dataAvailability?.recurringCharges===false?[]:(Array.isArray(c.recurringCharges)?c.recurringCharges:[]).filter(r=>valid(r.amount)&&r.amount>0&&r.label)
  const period=c.period?.label||"la période enregistrée",kind=identifyPersonalBudgetAudit(question)||"savings"
  const fr=[],kr=[],actions=[]
+ let auditContext=null
  const add=(a,b)=>{fr.push(a);kr.push(b)}
- const finish=()=>({...response({fr:fr.join(" "),kr:kr.join(" "),intent:ASSISTANT_INTENTS.BUDGET_GENERAL,insights,actions}),fr:fr.join("\n\n"),kr:kr.join("\n\n")})
+ const finish=()=>({...response({fr:fr.join(" "),kr:kr.join(" "),intent:ASSISTANT_INTENTS.BUDGET_GENERAL,insights,actions}),fr:fr.join("\n\n"),kr:kr.join("\n\n"),...(auditContext?{auditContext}:{})})
  if(!rows.length&&!charges.length){
   add("Je n’ai pas assez de dépenses enregistrées pour désigner un poste à réduire sans inventer. Quelle charge mensuelle souhaites-tu examiner en premier ?","Mi nana pa assez dépans anrezistré pou di kosa baisse san invente. Kèl sarz mensuelle ou ve regarde en premier ?")
   return finish()
@@ -525,7 +526,7 @@ function buildBudgetPriorityAnswer(insights,question="",history=[]){
  const essential=charges.find(r=>r.category==="logement"||/\b(?:loyer|credit immobilier|loye)\b/.test(auditNorm(r.label)))
  const adjustable=charges.filter(r=>["monthly","mensuel","mensuelle","mois"].includes(auditNorm(r.frequency))&&(/\b(?:telephone|telephonie|mobile|internet|fibre|sosh|netflix|spotify|deezer|streaming|disney)\b/.test(auditNorm(r.label))||r.category==="telecom")&&!/\b(?:loyer|logement|credit|assurance|mutuelle|energie|eau)\b/.test(auditNorm(r.label))).sort((a,b)=>b.amount-a.amount)
  const food=rows.find(r=>r.category==="alimentaire")
- const purchaseEvidence=auditPurchaseEvidence(insights,history)
+ const purchaseEvidence=auditPurchaseEvidence(insights,history,now)
  const basket=c.grocery||{},saving=valid(basket.reliableSavingsTotal)&&basket.reliableSavingsTotal>0&&valid(basket.historicalBasketEstimate)&&basket.historicalBasketEstimate>0&&basket.reliableSavingsTotal<=basket.historicalBasketEstimate&&valid(basket.optimizedBasketEstimate)&&Math.abs(basket.historicalBasketEstimate-basket.optimizedBasketEstimate-basket.reliableSavingsTotal)<0.02&&Number(basket.missingPriceCount||0)===0&&insights.dataAvailability?.shoppingItems!==false?basket.reliableSavingsTotal:null
  if(kind==="diagnosis"){
   if(target)add("**Dépassement constaté : "+label(target)+".** "+money(target.amount)+" enregistrés pour un objectif de "+money(target.target)+", soit "+money(target.over)+" de dépassement.","**Objectif dépassé : "+labelKr(target)+".** "+money(target.over)+" de plus que budget prévu.")
@@ -554,17 +555,22 @@ function buildBudgetPriorityAnswer(insights,question="",history=[]){
  if(saving!==null){add("**Écart estimé sur ta liste de courses : "+money(saving)+".** Le panier passerait de "+money(basket.historicalBasketEstimate)+" à "+money(basket.optimizedBasketEstimate)+", si les prix observés restent disponibles. Déduis un éventuel déplacement supplémentaire.","**Écart estimé su liste courses : "+money(saving)+".** Vérifie bann pri et retire frais déplacement.");actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))}
  else if(purchaseEvidence){add(purchaseEvidence.fr,purchaseEvidence.kr);actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))}
  else if(food){add("**Courses : "+money(food.amount)+" enregistrés ("+period+").** Je ne dispose pas ici d'un écart de prix suffisamment fiable pour chiffrer une économie. Compare les prix unitaires de chaque produit avec lui-même, au kilo, au litre ou à l’unité selon sa nature, plutôt que deux aliments différents. Les prix historiques peuvent avoir changé.","**Courses : "+money(food.amount)+" anrezistré ("+period+").** Mi nana pa écart de pri fiable pou chiffre lékonomi. Compare chaque produit ek li-même, au kilo, litre ou unité.");actions.push(action("shoppingSavingsOnly","Comparer mes achats","Compare mon bann achats"))}
- if(adjustable.length){const r=adjustable[0];add("**"+r.label+" : "+money(r.amount*12)+" par an** au tarif enregistré. ("+money(r.amount)+" par mois). Pour savoir si tu peux payer moins sans changer tes habitudes, il faut comparer un service équivalent, frais compris.","**"+r.label+" : "+money(r.amount*12)+" par an** au tarif anrezistré ("+money(r.amount)+" par mwa). Compare même service ek frais.");actions.push(action("abonnements","Revoir mes charges fixes","War mon bann sarz fixes"))}
+ if(adjustable.length){const r=adjustable[0];add("**"+r.label+" : "+money(r.amount*12)+" par an** au tarif enregistré ("+money(r.amount)+" par mois). Pour savoir si tu peux payer moins sans changer tes habitudes, il faut comparer un service équivalent, frais compris.","**"+r.label+" : "+money(r.amount*12)+" par an** au tarif anrezistré ("+money(r.amount)+" par mwa). Compare même service ek frais.");actions.push(action("abonnements","Revoir mes charges fixes","War mon bann sarz fixes"))}
  if(essential)add("**"+essential.label+" :** "+money(essential.amount)+" est la charge enregistrée. Je ne la traite pas comme un loyer brut ou un reste à charge vérifié, ni comme une économie possible.","**"+essential.label+" :** "+money(essential.amount)+" sé sarz anrezistrée. Mi suppose pa loyer brut ni reste après zéd.")
  if(valid(c.currentAvailableMargin)&&c.currentAvailableMargin<0)add("**Vigilance :** la marge théorique est négative de "+money(-c.currentAvailableMargin)+". Vérifie les revenus et échéances avant tout arbitrage ; ce n’est pas un solde bancaire.","**Vigilance :** marge théorique négative de "+money(-c.currentAvailableMargin)+". Vérifie revenus ek échéances.")
- if(saving===null&&!purchaseEvidence&&adjustable.length){const r=adjustable[0];add("**Pour avancer concrètement :** que comprend ton contrat « "+r.label+" » à "+money(r.amount)+" par mois (service et options incluses) ? On pourra comparer à prestations équivalentes.","**Pou avance :** kosa contrat « "+r.label+" » à "+money(r.amount)+" par mwa i comprend ? Nou pé compare même service.")}
+ if(saving===null&&!purchaseEvidence&&adjustable.length){const r=adjustable[0],name=String(r.label).replace(/[<>*_\r\n]/g," ").trim().slice(0,80)
+  auditContext={version:1,pending:"contract_details",label:name,monthlyAmount:r.amount,category:r.category||""}
+  // Keep the useful question first: the AI request truncates long history.
+  fr.unshift("**Pour avancer concrètement :** que comprend la charge « "+name+" » à "+money(r.amount)+" par mois (service et options incluses) ? On pourra comparer à prestations équivalentes.")
+  kr.unshift("**Pou avance :** kosa sarz « "+name+" » à "+money(r.amount)+" par mwa i comprend ? Nou pé compare même service.")
+ }
  else if(saving===null&&!purchaseEvidence&&!adjustable.length)add("Je préfère ne pas annoncer un pourcentage d’économie au hasard. Quelle dépense souhaites-tu examiner en premier ?","Mi préfère pa invente pourcentage lékonomi. Kèl dépans ou ve regarde en premier ?")
  if(!actions.length)actions.push(action("depenses","Voir mes dépenses","War mon bann dépans"))
  return finish()
 }
 
-function buildGeneralBudgetAnswer(insights,question,history) {
-  const prioritized=buildBudgetPriorityAnswer(insights,question,history)
+function buildGeneralBudgetAnswer(insights,question,history,now) {
+  const prioritized=buildBudgetPriorityAnswer(insights,question,history,now)
   if(prioritized)return prioritized
   const context = contextOf(insights)
   const topCategory = context.spendingByCategory?.[0]
@@ -641,7 +647,7 @@ export function buildUnknownAssistantFallback({ insights } = {}) {
   })
 }
 
-export function answerAssistantQuestion({ question = "", insights = {}, history = [] } = {}) {
+export function answerAssistantQuestion({ question = "", insights = {}, history = [], now = new Date() } = {}) {
   const intent = detectAssistantIntent(question)
   if (intent === ASSISTANT_INTENTS.BUDGET_GROCERY) return buildGroceryAnswer(question, insights)
   if (intent === ASSISTANT_INTENTS.BUDGET_CATEGORY) return buildCategoryAnswer(question, insights)
@@ -652,7 +658,7 @@ export function answerAssistantQuestion({ question = "", insights = {}, history 
   if (intent === ASSISTANT_INTENTS.BUDGET_SAVINGS) return buildSavingsAnswer(insights)
   if (intent === ASSISTANT_INTENTS.BUDGET_SHOPPING_AFFORDABILITY) return buildAffordabilityAnswer(insights)
   if (intent === ASSISTANT_INTENTS.BUDGET_UNUSUAL_EXPENSE) return buildUnusualAnswer(insights)
-  if (intent === ASSISTANT_INTENTS.BUDGET_GENERAL) return buildGeneralBudgetAnswer(insights,question,history)
+  if (intent === ASSISTANT_INTENTS.BUDGET_GENERAL) return buildGeneralBudgetAnswer(insights,question,history,now)
   if (intent === ASSISTANT_INTENTS.CHEAPEST_STORES) return buildCheapestStoresAnswer(insights)
   return buildUnknownAssistantFallback({ insights })
 }
