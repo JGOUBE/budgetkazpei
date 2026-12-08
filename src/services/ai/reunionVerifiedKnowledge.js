@@ -618,7 +618,7 @@ function recentProfileCorrection(history){
 export function selectReunionProfileOpportunity({question="",answer="",profile={},insights={},history=[],language="fr",mode="general",unavailable=false,now=new Date()}={}){
  const q=norm(question),a=norm(answer),kr=["kr","kreol","cr"].includes(language)
  if(unavailable||!["general","budget_depenses"].includes(mode)||!q||!a||!AUDIT.test(q)||!FOCUS.test(q)||RESTRICT.test(q)||SPECIFIC.test(q)||/\d/.test(q)||(String(question).match(/\?/g)||[]).length>1)return null
- if(/\b(?:aucune donnee|pas assez d informations|indisponible|je ne peux pas|hors sujet|mi pe pa)\b/.test(a))return null
+ if(/\b(?:aucune donnee|pas assez d informations|il me manque|pas encore de revenu recu|indisponible|je ne peux pas|hors sujet|mi pe pa)\b/.test(a))return null
  // Avoid overriding a newly stated personal situation with a saved profile.
  if(/\b(?:je suis|j ai|je viens de|je ne suis|j habite|je demenage|mi le|mi reste|mi nana)\b/.test(q))return null
  const recent=Array.isArray(history)?history:[]
@@ -672,7 +672,8 @@ export function selectReunionProfileOpportunity({question="",answer="",profile={
  // spend. The target must be exceeded already, not predicted from a partial month.
  const context=insights?.budgetAdvisorContext||{}
  const month=now.toISOString().slice(0,7)
- const current=context.period?.type==="current_month_to_date"&&String(context.period?.end||"").slice(0,7)===month
+ const periodEnd=Date.parse(String(context.period?.end||""))
+ const current=context.period?.type==="current_month_to_date"&&String(context.period?.end||"").slice(0,7)===month&&Number.isFinite(periodEnd)&&Math.abs(now.getTime()-periodEnd)<=2*DAY
  const goal=Array.isArray(context.budgetTargets)?context.budgetTargets.find(x=>x?.category==="alimentaire"):null
  const cap=declaredNumber(goal?.amount),spent=declaredNumber(context.grocery?.currentSpend)
  const habits=insights?.shoppingHabits
@@ -683,7 +684,7 @@ export function selectReunionProfileOpportunity({question="",answer="",profile={
   ...(Array.isArray(habits.recentProducts)?habits.recentProducts:[])
  ].filter(p=>Number(p?.purchaseDays)>=4&&Number(p?.purchaseVisits)>=4&&/\b(?:bananes?|mangues?|letchis?|lychees?|ananas|papayes?|tomates?|carottes?|courgettes?|concombres?|avocats?|salades?)\b/.test(norm(p?.label))&&!/\b(?:jus|nectar|conserve|surgele\w*|yaourt|biscuit|gateau|chips|arome|compote|sauce|shampooing|savon)\b/.test(norm(p?.label))):[]
  const produce=freshProducts.sort((x,y)=>Number(y.purchaseDays)-Number(x.purchaseDays))[0]
- if(current&&insights?.dataAvailability?.transactions===true&&cap!==null&&cap>0&&spent!==null&&spent-cap>=Math.max(20,cap*0.1)&&produce){
+ if(current&&insights?.dataAvailability?.transactions===true&&insights?.dataAvailability?.explicitBudgetTargets===true&&cap!==null&&cap>0&&spent!==null&&spent-cap>=Math.max(20,cap*0.1)&&produce){
   const over=Math.round((spent-cap)*100)/100
   push("produce-price-monitoring",96,kr?"Out dépenses alimentaires enregistrées i dépasse objectif de "+cash(over)+".":"Vos dépenses alimentaires enregistrées dépassent déjà votre objectif de "+cash(over)+".",kr?"Out tikés i montre achats répétés de "+safeLabel(produce.label)+". Gad relevés DAAF pou comparer pri local au kilo, selon type point vente ek date. Compare ek pri out derniers tickets. Déduis frais trajet ; mi koné pa pri marché zordi.":"Vos tickets montrent des achats répétés de "+safeLabel(produce.label)+". Consultez les relevés DAAF, puis comparez les prix au kilo avec vos derniers tickets, à qualité et quantité comparables. Déduisez le coût d'un détour éventuel : je ne connais pas le prix du marché aujourd'hui.",["daaf","mercuriales","releves de prix agricoles"])
  }
