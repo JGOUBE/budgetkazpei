@@ -761,7 +761,7 @@ export default function AssistantConseiller({
 
     // Resolve only the immediate structured clarification, never an old topic.
     const envelopeAnswer = access?.canUseAdvisor && !multipleQuestions && !purchaseConstraintFollowUp
-      ? (buildCashEnvelopeConversation({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}) || buildFinancialClarification({question:sentQuestion,history,language:responseLanguage,mode:currentMode}) || buildReunionAidClarification({question:sentQuestion,profile:currentProfile,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}))
+      ? (buildCashEnvelopeConversation({question:sentQuestion,history,insights:questionInsights,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}) || buildFinancialClarification({question:sentQuestion,history,language:responseLanguage,mode:currentMode}) || buildReunionAidClarification({question:sentQuestion,profile:currentProfile,insights:questionInsights,history,language:responseLanguage,mode:currentMode,unavailable:loadingInsights||Boolean(financialContextError)}))
       : null
     if (envelopeAnswer) {
       setHistory(prev => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: sentQuestion, ...envelopeAnswer, createdAt: new Date().toISOString() }, ...prev].slice(0, ADVISOR_HISTORY_LIMIT))
