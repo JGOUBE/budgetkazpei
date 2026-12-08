@@ -110,10 +110,10 @@ export function buildLocalShoppingHabitAnswer({ question = "", insights = {}, la
       let detail=""
       if(c){
         comparisons++
-        const unit=c.normalizedComparison?" "+c.unitLabel:""
+        const unit=c.normalizedComparison?c.unitLabel.slice(1):""
         const ref=day(c.referenceDate).split("-").reverse().join("/")
         const alt=day(c.lastObservedAt).split("-").reverse().join("/")
-        detail=" "+(kr?"Pri observés dann out historique : ":"Prix observés dans votre historique : ")+money(c.referencePrice)+unit+" ("+safeLabel(c.referenceStore)+", "+ref+") ; "+money(c.alternativePrice)+unit+" ("+safeLabel(c.bestStore)+", "+alt+"). "+(kr?"Différence possible pou quantité référence : ":"Écart potentiel pour la quantité de référence : ")+money(c.potentialSaving)+"."
+        detail=" "+(kr?"Pri observés dann out historique : ":"Prix observés dans votre historique : ")+money(c.referencePrice)+unit+" ("+safeLabel(c.referenceStore)+", "+ref+") ; "+money(c.alternativePrice)+unit+" ("+safeLabel(c.bestStore)+", "+alt+"). "+(c.normalizedComparison?(kr?"Écart su pri unitaire : ":"Écart sur le prix unitaire : "):(kr?"Différence pou même format : ":"Écart potentiel pour le même format : "))+money(c.normalizedComparison?c.referencePrice-c.alternativePrice:c.potentialSaving)+unit+"."
       }
       return "- **"+safeLabel(p.label)+"** — "+p.purchaseDays+(kr?" zour achat observés. ":" jours d'achat observés. ")+advice+detail
     })
