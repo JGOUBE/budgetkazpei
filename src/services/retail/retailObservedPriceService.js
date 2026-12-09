@@ -135,38 +135,62 @@ export function deduplicateRetailObservedPrices(rows = []) {
   return [...byIdentity.values()]
 }
 
-export async function loadPublishedRetailObservedPriceOffers({ client } = {}) {
+// Keyset pagination prevents the default PostgREST row cap from truncating
+// the catalogue. Both public loaders share only the in-flight request.
+const RETAIL_PAGE_SIZE = 1000
+const inFlightRows = new WeakMap()
+
+async function fetchAllRetailObservedRows(client) {
+  const rows = []
+  let cursor = null
+
+  for (;;) {
+    let query = client.from(VIEW_NAME).select("*")
+      .order("id", { ascending: true })
+      .limit(RETAIL_PAGE_SIZE)
+    if (cursor !== null) query = query.gt("id", cursor)
+    const result = await query
+
+    // A missing view is backwards-compatible only on the first page.
+    // A later failure must not present a partial catalogue as complete.
+    if (result.error) {
+      if (cursor === null && isMissingViewError(result.error)) return []
+      throw result.error
+    }
+    const page = result.data || []
+    if (!page.length) break
+
+    const nextCursor = page[page.length - 1]?.id
+    if (!nextCursor || (cursor !== null && String(nextCursor) <= String(cursor))) {
+      throw new Error("retail_observed_price_pagination_invalid_cursor")
+    }
+    rows.push(...page)
+    cursor = nextCursor
+  }
+
+  return rows.sort((a, b) =>
+    Number(Boolean(b.is_fresh)) - Number(Boolean(a.is_fresh)) ||
+    validTime(b.last_seen_at) - validTime(a.last_seen_at) ||
+    validTime(b.observed_at) - validTime(a.observed_at) ||
+    String(b.id).localeCompare(String(a.id))
+  ).map(toRetailObservedPriceViewModel)
+}
+
+function loadRetailObservedRows(client) {
   if (!client) throw new Error("retail_observed_price_client_required")
+  const existing = inFlightRows.get(client)
+  if (existing) return existing
+  const pending = fetchAllRetailObservedRows(client).finally(() => {
+    inFlightRows.delete(client)
+  })
+  inFlightRows.set(client, pending)
+  return pending
+}
 
-  const result = await client
-    .from(VIEW_NAME)
-    .select("*")
-    .order("is_fresh", { ascending: false })
-    .order("last_seen_at", { ascending: false, nullsFirst: false })
-    .order("observed_at", { ascending: false })
-
-  if (result.error && isMissingViewError(result.error)) return []
-  if (result.error) throw result.error
-
-  return deduplicateRetailObservedPriceOffers(
-    (result.data || []).map(toRetailObservedPriceViewModel),
-  )
+export async function loadPublishedRetailObservedPriceOffers({ client } = {}) {
+  return deduplicateRetailObservedPriceOffers(await loadRetailObservedRows(client))
 }
 
 export async function loadPublishedRetailObservedPrices({ client } = {}) {
-  if (!client) throw new Error("retail_observed_price_client_required")
-
-  const result = await client
-    .from(VIEW_NAME)
-    .select("*")
-    .order("is_fresh", { ascending: false })
-    .order("last_seen_at", { ascending: false, nullsFirst: false })
-    .order("observed_at", { ascending: false })
-
-  if (result.error && isMissingViewError(result.error)) return []
-  if (result.error) throw result.error
-
-  return deduplicateRetailObservedPrices(
-    (result.data || []).map(toRetailObservedPriceViewModel),
-  )
+  return deduplicateRetailObservedPrices(await loadRetailObservedRows(client))
 }
