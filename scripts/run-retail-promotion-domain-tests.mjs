@@ -239,6 +239,7 @@ function mockClient(results) {
       const builder = {
         select() { return builder },
         order() { return builder },
+        range(from, to) { return Promise.resolve({ ...result, data: result.data?.slice(from, to + 1) ?? null }) },
         in() { return builder },
         then(resolve, reject) { return Promise.resolve(result).then(resolve, reject) },
       }
