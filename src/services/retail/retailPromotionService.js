@@ -336,13 +336,23 @@ export async function loadActiveRetailPromotions({ client } = {}) {
 
 export async function loadPublishedGoodDeals({ client, includeRetailPromotions = true } = {}) {
   if (!client) throw new Error("retail_promotion_client_required")
-  const { data: legacyDeals, error: dealsError } = await client
-    .from("published_good_deals")
-    .select("*")
-    .order("is_featured", { ascending: false })
-    .order("starts_at", { ascending: true, nullsFirst: false })
-
-  if (dealsError) throw dealsError
+  // Keep the local page independent of the growing supermarket catalogue.
+  // Stable ordering and bounded pages avoid the PostgREST default row cap.
+  const legacyDeals = []
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    let query = client.from("published_good_deals").select("*")
+    if (!includeRetailPromotions) query = query.neq("category", "shopping")
+    const { data, error } = await query
+      .order("is_featured", { ascending: false })
+      .order("starts_at", { ascending: true, nullsFirst: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1)
+    if (error) throw error
+    const page = data || []
+    legacyDeals.push(...page)
+    if (page.length < pageSize) break
+  }
 
   // Local deals no longer need the supermarket promotion projection.
   // The default remains unchanged for Courses intelligentes and legacy tests.
@@ -367,17 +377,23 @@ export async function loadPublishedGoodDeals({ client, includeRetailPromotions =
         .map(retailPromotionToGoodDeal)
     : []
   const deals = [...baseDeals.map(normalizePublishedGoodDeal), ...retailDeals]
-  const dealIds = deals.map(item => item.id).filter(Boolean)
-  let territories = []
-
-  if (dealIds.length > 0) {
-    const territoriesResult = await client
-      .from("good_deal_territories")
-      .select("good_deal_id, commune")
-      .in("good_deal_id", dealIds)
-
-    if (territoriesResult.error) throw territoriesResult.error
-    territories = territoriesResult.data || []
+  // A single IN filter with hundreds of UUIDs can exceed the gateway URL limit.
+  // Query only legacy deals, in bounded batches (24 communes x 30 IDs < 1000).
+  const dealIds = [...new Set(baseDeals.map(item => item.id).filter(Boolean))]
+  const territories = []
+  const batchSize = 30
+  for (let offset = 0; offset < dealIds.length; offset += batchSize * 4) {
+    const batches = []
+    for (let start = offset; start < Math.min(offset + batchSize * 4, dealIds.length); start += batchSize) {
+      batches.push(client.from("good_deal_territories")
+        .select("good_deal_id, commune")
+        .in("good_deal_id", dealIds.slice(start, start + batchSize)))
+    }
+    const results = await Promise.all(batches)
+    for (const result of results) {
+      if (result.error) throw result.error
+      territories.push(...(result.data || []))
+    }
   }
 
   const territoriesByDeal = territories.reduce((byDeal, item) => {
