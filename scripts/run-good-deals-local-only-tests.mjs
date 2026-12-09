@@ -29,30 +29,32 @@ assert.equal(resolveAppSectionTarget("promotions").section, "shopping")
 assert.equal(resolveAppSectionTarget("promotions").shoppingTab, "savings")
 
 const calls = []
-const fixtures = {
-  published_good_deals: { data: [
-    { id: "restaurant", title: "Restaurant du coin", category: "food" },
-    { id: "catalog", title: "Catalogue supermarché", category: "shopping" },
-  ], error: null },
-  good_deal_territories: { data: [], error: null },
-}
+const localRows = Array.from({ length: 1012 }, (_, index) => ({
+  id: "local-" + index, title: "Sortie " + index, category: "leisure",
+}))
+const rows = [...localRows, { id: "catalog", category: "shopping" }]
+const territoryCalls = []
 const client = { from(table) {
   calls.push(table)
-  if (table === "published_retail_promotions") {
-    throw new Error("Retail projection must not be queried by local deals")
-  }
-  const response = fixtures[table]
-  if (!response) throw new Error("Unexpected query to "+table)
+  if (table === "published_retail_promotions") throw new Error("Retail projection must not be queried")
+  let filtered = rows
   return {
     select() { return this },
+    neq(column, value) { filtered = filtered.filter(row => row[column] !== value); return this },
     order() { return this },
-    in() { return Promise.resolve(response) },
-    then(resolve, reject) { return Promise.resolve(response).then(resolve, reject) },
+    range(from, to) { return Promise.resolve({ data: filtered.slice(from, to + 1), error: null }) },
+    in(column, ids) {
+      assert.equal(table, "good_deal_territories")
+      assert.ok(ids.length <= 30, "Territory requests must remain bounded")
+      territoryCalls.push(...ids)
+      return Promise.resolve({ data: ids.includes("local-1011") ? [{ good_deal_id: "local-1011", commune: "Saint-Leu" }] : [], error: null })
+    },
   }
 }}
 const items = await loadPublishedGoodDeals({ client, includeRetailPromotions: false })
-assert.equal(items.length,2)
-assert.ok(calls.includes("published_good_deals"))
+assert.equal(items.length, 1012)
+assert.equal(territoryCalls.length, 1012)
+assert.deepEqual(items.at(-1).targeted_communes, ["Saint-Leu"])
 assert.ok(!calls.includes("published_retail_promotions"))
-assert.equal(items[0].title,"Restaurant du coin")
-console.log("OK: local Bons plans is separate from shared shopping catalogs and promotions.")
+assert.ok(!territoryCalls.includes("catalog"))
+console.log("OK: local Bons plans loads every page and bounded territory batches independently of shopping.")
