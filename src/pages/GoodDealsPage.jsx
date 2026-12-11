@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import GoodDealsProPreview from "../components/GoodDealsProPreview"
 import { BkIcons } from "../components/icons-budgetkazpei"
 import { loadPublishedGoodDeals } from "../services/retail/retailPromotionService"
 import { supabase } from "../services/supabase"
@@ -2154,6 +2155,7 @@ export default function GoodDealsPage({
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <style>{GOOD_DEALS_INTERACTION_STYLES}</style>
+      {user?.id && <GoodDealsProPreview key={user.id} userId={user.id} isKreol={isKreol} colors={COLORS} theme={pageTheme} />}
       <div
         style={{
           position: "relative",
