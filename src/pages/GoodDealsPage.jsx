@@ -1873,7 +1873,7 @@ export default function GoodDealsPage({
   const pageTheme = getGoodDealsThemeStyles()
 
   const isKreol = isKreolLanguage(language)
-  const [activeCategory, setActiveCategory] = useState("all")
+  const [activeCategory, setActiveCategory] = useState("")
   const [leisureView, setLeisureView] = useState("event")
   const [shoppingView, setShoppingView] = useState("product_promotion")
   const [shoppingProductCategory, setShoppingProductCategory] = useState("all")
@@ -2152,10 +2152,67 @@ export default function GoodDealsPage({
     return groups
   }, [visibleDeals])
 
+  const professionalContactCard = (
+    <div
+        style={{
+          background: pageTheme.cardBackground,
+          border: `1px solid ${pageTheme.borderSubtle}`,
+          borderRadius: 22,
+          padding: isMobile ? 20 : 24,
+          boxShadow: "none",
+          display: "flex",
+          alignItems: isMobile ? "flex-start" : "center",
+          justifyContent: "space-between",
+          gap: 18,
+          flexDirection: isMobile ? "column" : "row",
+        }}
+      >
+        <div style={{ maxWidth: 720 }}>
+          <div style={{ color: COLORS.accent, fontSize: 13, fontWeight: 950, marginBottom: 7 }}>
+            {isKreol ? "Ou lé in professionnel ?" : "Vous êtes un professionnel ?"}
+          </div>
+          <div style={{ color: COLORS.text, fontSize: isMobile ? 20 : 24, fontWeight: 950, lineHeight: 1.15 }}>
+            {isKreol ? "Propoz out komers, servis ou in lof utile." : "Proposez votre commerce, votre service ou une offre utile."}
+          </div>
+          <div style={{ color: COLORS.muted, fontSize: 13, lineHeight: 1.55, marginTop: 8 }}>
+            {isKreol
+              ? "Chaque demande sera vérifié avant publication. Bann partenariat payant sera signalé clairement."
+              : "Chaque demande sera vérifiée avant publication. Les partenariats payants seront clairement signalés."}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={openContactPage}
+          className="good-deals-primary"
+          style={{
+            ...pageTheme.primaryHoverVars,
+            minHeight: 46,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            padding: "0 16px",
+            borderRadius: 14,
+            border: `1px solid ${pageTheme.border}`,
+            background: pageTheme.greenSoft,
+            color: COLORS.text,
+            fontWeight: 950,
+            fontSize: 13,
+            whiteSpace: "nowrap",
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
+        >
+          <BkIcons.contact size={17} />
+          {isKreol ? "Contacte a nou" : "Nous contacter"}
+        </button>
+      </div>
+  )
+
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <style>{GOOD_DEALS_INTERACTION_STYLES}</style>
-      {user?.id && <GoodDealsProPreview key={user.id} userId={user.id} isKreol={isKreol} colors={COLORS} theme={pageTheme} />}
       <div
         style={{
           position: "relative",
@@ -2289,6 +2346,7 @@ export default function GoodDealsPage({
                 if (id !== "shopping") setShoppingView("product_promotion")
               }}
             >
+              <option value="">{isKreol ? "Swazi in kategori" : "Choisir une catégorie"}</option>
               {CATEGORY_OPTIONS.map(option => (
                 <option key={option.id} value={option.id}>{isKreol ? option.kr : option.fr}</option>
               ))}
@@ -2303,7 +2361,7 @@ export default function GoodDealsPage({
                 active={activeCategory === option.id}
                 isKreol={isKreol}
                 onClick={() => {
-                  setActiveCategory(option.id)
+                  setActiveCategory(activeCategory === option.id ? "" : option.id)
                   if (option.id !== "leisure") setLeisureView("event")
                   if (option.id !== "shopping") setShoppingView("product_promotion")
                 }}
@@ -2312,6 +2370,8 @@ export default function GoodDealsPage({
           </div>
         )}
       </div>
+
+      {activeCategory === "" && (user?.id ? <GoodDealsProPreview key={user.id} userId={user.id} isKreol={isKreol} colors={COLORS} theme={pageTheme} fallback={professionalContactCard} /> : professionalContactCard)}
 
       {activeCategory === "leisure" && (
         <LeisureModeSelector
@@ -2349,7 +2409,7 @@ export default function GoodDealsPage({
         />
       )}
 
-      {loading ? (
+      {activeCategory === "" ? null : loading ? (
         <LoadingDealsState isKreol={isKreol} />
       ) : error ? (
         <ErrorDealsState isKreol={isKreol} onRetry={() => setReloadKey(key => key + 1)} />
@@ -2387,7 +2447,7 @@ export default function GoodDealsPage({
         />
       )}
 
-      {!loading && !error && visibleDeals.length > 0 && activeCategory !== "leisure" && (
+      {activeCategory !== "" && !loading && !error && visibleDeals.length > 0 && activeCategory !== "leisure" && (
         <div style={{ display: "flex", justifyContent: "center" }}>
           <ContactDealLink commune={activeAreaLabel} isKreol={isKreol} />
         </div>
@@ -2421,61 +2481,7 @@ export default function GoodDealsPage({
         />
       </div>
 
-      <div
-        style={{
-          background: pageTheme.cardBackground,
-          border: `1px solid ${pageTheme.borderSubtle}`,
-          borderRadius: 22,
-          padding: isMobile ? 20 : 24,
-          boxShadow: pageTheme.cardShadow,
-          display: "flex",
-          alignItems: isMobile ? "flex-start" : "center",
-          justifyContent: "space-between",
-          gap: 18,
-          flexDirection: isMobile ? "column" : "row",
-        }}
-      >
-        <div style={{ maxWidth: 720 }}>
-          <div style={{ color: COLORS.accent, fontSize: 13, fontWeight: 950, marginBottom: 7 }}>
-            {isKreol ? "Ou lé in professionnel ?" : "Vous êtes un professionnel ?"}
-          </div>
-          <div style={{ color: COLORS.text, fontSize: isMobile ? 20 : 24, fontWeight: 950, lineHeight: 1.15 }}>
-            {isKreol ? "Propoz out komers, servis ou in lof utile." : "Proposez votre commerce, votre service ou une offre utile."}
-          </div>
-          <div style={{ color: COLORS.muted, fontSize: 13, lineHeight: 1.55, marginTop: 8 }}>
-            {isKreol
-              ? "Chaque demande sera vérifié avant publication. Bann partenariat payant sera signalé clairement."
-              : "Chaque demande sera vérifiée avant publication. Les partenariats payants seront clairement signalés."}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={openContactPage}
-          className="good-deals-primary"
-          style={{
-            ...pageTheme.primaryHoverVars,
-            minHeight: 46,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            padding: "0 16px",
-            borderRadius: 14,
-            border: "none",
-            background: COLORS.accent,
-            color: "#fff",
-            fontWeight: 950,
-            fontSize: 13,
-            whiteSpace: "nowrap",
-            cursor: "pointer",
-            fontFamily: "inherit",
-          }}
-        >
-          <BkIcons.contact size={17} />
-          {isKreol ? "Contacte a nou" : "Nous contacter"}
-        </button>
-      </div>
+      {activeCategory !== "" && professionalContactCard}
 
 
 
