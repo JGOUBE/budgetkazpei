@@ -46,7 +46,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Découverte de la cascade Niagara": {
     "commune": "Sainte-Suzanne",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Cascade_Niagara%2C_Ile_de_la_R%C3%A9union.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Cascade_Niagara%2C_Ile_de_la_R%C3%A9union.jpg",
     "author": "Durane974",
     "license": "CC BY-SA 4.0",
@@ -55,7 +55,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Visite du Musée Stella Matutina": {
     "commune": "Saint-Leu",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Museum_Stella_Matutina_auf_R%C3%A9union_17.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Museum_Stella_Matutina_auf_R%C3%A9union_17.jpg",
     "author": "Olaf2",
     "license": "CC BY-SA 4.0",
@@ -64,7 +64,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Visite gratuite du Musée du Sel": {
     "commune": "Saint-Leu",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/88/R%C3%A9union_Saline_Pointe_au_Sel.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:R%C3%A9union_Saline_Pointe_au_Sel.jpg",
     "author": "Geolina163",
     "license": "CC BY-SA 3.0",
@@ -73,7 +73,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Découverte de la cascade Grand Galet": {
     "commune": "Saint-Joseph",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/5b/La_R%C3%A9union.-_La_Cascade_de_Grand_Galet.JPG",
     "source": "https://commons.wikimedia.org/wiki/File:La_R%C3%A9union.-_La_Cascade_de_Grand_Galet.JPG",
     "author": "Pierre André Leclercq",
     "license": "CC BY-SA 3.0",
@@ -82,7 +82,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Promenade au Parc des Palmiers": {
     "commune": "Le Tampon",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Parc_des_Palmiers.JPG",
     "source": "https://commons.wikimedia.org/wiki/File:Parc_des_Palmiers.JPG",
     "author": "RuB",
     "license": "CC BY-SA 3.0",
@@ -91,7 +91,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Promenade au Jardin de l’État": {
     "commune": "Saint-Denis",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/87/Vue_du_Jardin_de_l'%C3%89tat%2C_jardin_botanique_historique_de_Saint-Denis_%C3%A0_l'%C3%AEle_de_la_R%C3%A9union..jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Vue_du_Jardin_de_l'%C3%89tat%2C_jardin_botanique_historique_de_Saint-Denis_%C3%A0_l'%C3%AEle_de_la_R%C3%A9union..jpg",
     "author": "Clemenceau Lauret",
     "license": "CC BY-SA 4.0",
@@ -100,7 +100,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Visite de la Cité du Volcan": {
     "commune": "Le Tampon",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Cit%C3%A9_du_Volcan.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Cit%C3%A9_du_Volcan.jpg",
     "author": "Réunion des Musées Régionaux",
     "license": "CC BY-SA 4.0",
@@ -109,7 +109,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Découverte de Notre-Dame des Laves": {
     "commune": "Sainte-Rose",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/53/RE-Reunion-notre-dame-des-laves.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:RE-Reunion-notre-dame-des-laves.jpg",
     "author": "Balou46",
     "license": "CC BY-SA 4.0",
@@ -118,7 +118,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Visite de la Maison Folio et de son jardin créole": {
     "commune": "Salazie",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/27/Maison_Folio.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Maison_Folio.jpg",
     "author": "Nananère",
     "license": "CC BY 2.5",
@@ -127,7 +127,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Marché forain du front de mer de Saint-Paul": {
     "commune": "Saint-Paul",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/6/66/LE_MARCHE-04041.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:LE_MARCHE-04041.jpg",
     "author": "Tchaosy",
     "license": "CC BY-SA 4.0",
@@ -136,7 +136,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Balade de Mare à Poule d’Eau": {
     "commune": "Salazie",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Mare_%C3%A0_poule_d'eau_(Cirque_de_SALAZIE_-_La_R%C3%A9union).jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Mare_%C3%A0_poule_d'eau_(Cirque_de_SALAZIE_-_La_R%C3%A9union).jpg",
     "author": "Twinlions",
     "license": "CC BY-SA 4.0",
@@ -145,7 +145,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Découverte du Grand Étang": {
     "commune": "Saint-Benoît",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/87/La_R%C3%A9union_Grand_Etang1.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:La_R%C3%A9union_Grand_Etang1.jpg",
     "author": "BBCLCD",
     "license": "CC BY-SA 4.0",
@@ -154,7 +154,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Pique-nique au parc de Grande Anse": {
     "commune": "Petite-Île",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Grand_Anse_Beach_Reunion_Island.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Grand_Anse_Beach_Reunion_Island.jpg",
     "author": "PKRU3867",
     "license": "CC BY-SA 4.0",
@@ -163,7 +163,7 @@ export const LEISURE_PHOTOS = Object.freeze({
   },
   "Petite randonnée du Piton Grande Anse": {
     "commune": "Petite-Île",
-    "src": "https://upload.wikimedia.org/",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/4/44/Plateau_sommital_du_Piton_Grande_Anse_face_a_l_ocean_Indien_Petite-Ile_La_R%C3%A9union.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Plateau_sommital_du_Piton_Grande_Anse_face_a_l_ocean_Indien_Petite-Ile_La_R%C3%A9union.jpg",
     "author": "Clémenceau Lauret",
     "license": "CC BY-SA 4.0",
