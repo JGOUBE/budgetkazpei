@@ -22,8 +22,9 @@ export default function PlayPremiumCheckout({ isKreol, user }) {
         if (event.code !== 0) throw new Error("BILLING_FAILED")
         const result = await verifyPlayPurchases(event.purchases)
         if (!alive) return
+        if (result.some(x => x.active === true)) window.dispatchEvent(new Event("budgetkazpei:subscription-changed"))
         setMessage(result.some(x => x.active === true)
-          ? copy("Abonnement vérifié. Actualisez votre formule.", "Abonnman vérifié. Aktualiz out formule.")
+          ? copy("Abonnement vérifié. Vos droits Premium sont actualisés.", "Abonnman vérifié. Out bann drwa Premium lé aktualizé.")
           : copy("Aucun achat actif confirmé. Si le paiement est en attente, réessayez plus tard.", "Okenn achat aktif confirmé. Si peyman lé an atant, réésay pli tar."))
       } catch {
         if (alive) setMessage(copy("Vérification indisponible. Utilisez Restaurer mes achats sans repayer.", "Vérifikasyon indisponib. Restaure out achats san répèyé."))
@@ -45,8 +46,9 @@ export default function PlayPremiumCheckout({ isKreol, user }) {
     try {
       const result = await action()
       if (!purchase) {
+        if (result.some(x => x.active === true)) window.dispatchEvent(new Event("budgetkazpei:subscription-changed"))
         setMessage(result.some(x => x.active === true)
-          ? copy("Abonnement vérifié. Actualisez votre formule.", "Abonnman vérifié. Aktualiz out formule.")
+          ? copy("Abonnement vérifié. Vos droits Premium sont actualisés.", "Abonnman vérifié. Out bann drwa Premium lé aktualizé.")
           : copy("Aucun abonnement actif confirmé.", "Okenn abonnman aktif confirmé."))
       } else {
         setMessage(copy("Terminez le paiement dans Google Play.", "Termin out peyman dann Google Play."))
