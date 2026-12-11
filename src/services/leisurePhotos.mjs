@@ -970,6 +970,16 @@ export const LEISURE_PHOTOS = Object.freeze({
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "alt": "Spectacle de maloya sur le marché forain de Saint-Pierre, illustration culturelle",
     "illustration": true
+  },
+  "Parcours autonome du patrimoine du Port": {
+    "commune": "Le Port",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/82/LePort.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:LePort.JPG",
+    "author": "B.Navez",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Vue générale de la ville du Port depuis la route de la Montagne",
+    "illustration": true
   }
 })
 

@@ -104,5 +104,6 @@ export const LEISURE_PHOTO_ASSETS = Object.freeze({
   "Marché nocturne de Saint-Gilles – 12 décembre 2026": "/images/leisure/be2f1dc0cc9abd65e244.webp",
   "Fét Kaf – concert du Bisik": "/images/leisure/bb955d1e7d86faf47bf0.webp",
   "Fèt Kaf dans les quartiers de Saint-Paul": "/images/leisure/05e808022bdced67d7cb.webp",
-  "20 Désanm – Nout liberté, nout léritaz": "/images/leisure/6951e39ea22fadc13f92.webp"
+  "20 Désanm – Nout liberté, nout léritaz": "/images/leisure/6951e39ea22fadc13f92.webp",
+  "Parcours autonome du patrimoine du Port": "/images/leisure/8e3e01ba9c4462ab6a7f.webp"
 })
