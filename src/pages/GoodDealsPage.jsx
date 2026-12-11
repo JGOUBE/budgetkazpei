@@ -1060,11 +1060,11 @@ function DealCard({ deal, isKreol, highlighted = false }) {
             <button type="button" ref={photoButtonRef} aria-haspopup="dialog"
               aria-label={isKreol ? "Agrandir foto" : "Agrandir la photo"}
               onClick={() => photoDialogRef.current?.showModal()}
-              style={{ display: "block", width: "100%", padding: 0, border: 0, borderRadius: 10, background: "transparent", cursor: "zoom-in" }}>
+              style={{ display: "block", width: "100%", padding: 0, border: 0, background: "transparent", boxShadow: "none", appearance: "none", cursor: "zoom-in" }}>
               <img src={photo.src} alt={photo.alt} width={94} height={80}
                 loading="lazy" decoding="async" referrerPolicy="no-referrer"
                 onError={() => setFailedPhoto(photo.src)}
-                style={{ display: "block", width: "100%", height: 80, objectFit: "contain", borderRadius: 10, background: pageTheme.greenSoft }} />
+                style={{ display: "block", width: "100%", height: "auto", maxHeight: 140, objectFit: "contain", border: 0, borderRadius: 0, background: "transparent", boxShadow: "none" }} />
             </button>
             {getDealContentKind(deal) === "event" && (
               <span style={{ display: "block", marginTop: 4, color: pageTheme.secondaryText, fontSize: 10, lineHeight: 1.3, textAlign: "center" }}>
@@ -1075,8 +1075,8 @@ function DealCard({ deal, isKreol, highlighted = false }) {
               aria-label={isKreol ? "Foto agrandi" : "Photo agrandie"}
               onClose={() => photoButtonRef.current?.focus()}
               onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}
-              style={{ border: 0, borderRadius: 18, padding: 0, width: "min(92vw, 760px)", maxWidth: "92vw", maxHeight: "90dvh", background: "#fff", color: "#28352d" }}>
-              <div style={{ position: "relative", padding: 12, display: "grid", gap: 8 }}>
+              style={{ border: 0, borderRadius: 0, padding: 0, width: "min(92vw, 760px)", maxWidth: "92vw", maxHeight: "90dvh", background: "transparent", boxShadow: "none", color: "#28352d" }}>
+              <div style={{ position: "relative", padding: 0, display: "grid", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
                   <button type="button" autoFocus aria-label={isKreol ? "Ferm foto" : "Fermer la photo"}
                     onClick={() => photoDialogRef.current?.close()}
@@ -1085,7 +1085,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
                   </button>
                 </div>
                 <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async"
-                  style={{ display: "block", width: "100%", maxHeight: "74dvh", objectFit: "contain", borderRadius: 10 }} />
+                  style={{ display: "block", width: "auto", maxWidth: "100%", maxHeight: "74dvh", objectFit: "contain", margin: "0 auto", border: 0, borderRadius: 0, background: "transparent", boxShadow: "none" }} />
               </div>
             </dialog>
 
