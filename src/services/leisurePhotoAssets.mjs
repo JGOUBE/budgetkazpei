@@ -5,5 +5,9 @@ export const LEISURE_PHOTO_ASSETS = Object.freeze({
   "Découverte du phare de Bel-Air": "/images/leisure/d3bb85afb64ae0c392cd.webp",
   "Pique-nique et panorama au Cap Méchant": "/images/leisure/cdcc790ccee23f2e7854.webp",
   "Découverte de l’église de Sainte-Anne": "/images/leisure/62f39402536f335900d2.webp",
-  "Découverte du Muséum d’histoire naturelle": "/images/leisure/65383806a94ffd0b227f.webp"
+  "Découverte du Muséum d’histoire naturelle": "/images/leisure/65383806a94ffd0b227f.webp",
+  "Découverte de la cascade Niagara": "/images/leisure/e5641d9adb955b6e9f6f.webp",
+  "Visite du Musée Stella Matutina": "/images/leisure/8107d93c1a4539fa5f03.webp",
+  "Visite gratuite du Musée du Sel": "/images/leisure/71a4c7f064df73c6ab7f.webp",
+  "Découverte de la cascade Grand Galet": "/images/leisure/a55aca49e13aa4eee40e.webp"
 })
