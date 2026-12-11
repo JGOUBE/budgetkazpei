@@ -153,7 +153,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
       {field("name",t("Nom de l’activité","Nom aktivité"))}
       <label style={{display:"grid",gap:6,fontWeight:700,fontSize:13}}>{t("Catégorie","Kategori")}<span style={selectWrap}><select value={draft.category} onChange={e=>change("category",e.target.value)} style={selectStyle} disabled={busy}>{CATEGORIES.map(([v,fr,kr])=><option key={v} value={v}>{t(fr,kr)}</option>)}</select>{arrow}</span></label>
       {field("commune",t("Commune","Kominn"),"text",100)}
-      <label style={{display:"grid",gap:6,fontWeight:700,fontSize:13}}>{t("Zone couverte","Zone kouver")}<span style={selectWrap}><select value={draft.coverage} onChange={e=>change("coverage",e.target.value)} style={selectStyle} disabled={busy}><option value="commune">{t("Ma commune","Mon kominn")}</option><option value="island">{t("Toute La Réunion","Toute La Rényon")}</option></select></label>
+      <label style={{display:"grid",gap:6,fontWeight:700,fontSize:13}}>{t("Zone couverte","Zone kouver")}<span style={selectWrap}><select value={draft.coverage} onChange={e=>change("coverage",e.target.value)} style={selectStyle} disabled={busy}><option value="commune">{t("Ma commune","Mon kominn")}</option><option value="island">{t("Toute La Réunion","Toute La Rényon")}</option></select>{arrow}</span></label>
       <label style={{display:"grid",gap:6,fontWeight:700,fontSize:13}}>{t("Description","Deskripsyon")}<textarea rows={5} maxLength={2000} value={draft.description} onChange={e=>change("description",e.target.value)} style={inputStyle} disabled={busy}/></label>
       {field("website_url",t("Site internet","Sit internet"),"url",500)}
       {field("social_url",t("Réseau social","Rézo sosyal"),"url",500)}
