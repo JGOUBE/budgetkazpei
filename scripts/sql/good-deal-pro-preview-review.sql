@@ -8,7 +8,7 @@ begin
  if new.review_state='draft' then
    new.review_note=''; new.reviewed_at=null;
  elsif new.review_state='submitted' then
-   if old.review_state not in ('draft','submitted') then raise exception 'Reopen draft first' using errcode='42501';end if;
+   if old.review_state <> 'draft' then raise exception 'Reopen draft first' using errcode='42501';end if;
    new.review_note='';new.reviewed_at=null;
  elsif new.review_state in ('approved','changes_requested') then
    if old.review_state <> 'submitted' or not public.good_deals_is_admin() then raise exception 'Review not permitted' using errcode='42501';end if;
