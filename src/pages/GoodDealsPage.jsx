@@ -1023,26 +1023,38 @@ const LEISURE_PHOTO_LICENSE = "https://creativecommons.org/licenses/by-sa/4.0/"
 function LeisureDealPhoto({ photo }) {
   const [failed, setFailed] = useState(false)
   if (failed) return null
-  const source = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file.replaceAll(" ", "_"))}`
   return (
-    <figure style={{ margin: 0, width: 104, flexShrink: 0 }}>
-      <img
-        src={photo.url}
-        alt=""
-        width={104}
-        height={76}
-        loading="lazy"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        style={{ display: "block", width: "100%", height: 76, objectFit: "contain", borderRadius: 10 }}
-      />
-      <figcaption style={{ color: COLORS.muted, fontSize: 10, lineHeight: 1.35, marginTop: 4, overflowWrap: "anywhere" }}>
-        <a href={source} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{photo.author} / Wikimedia Commons</a>
-        {" · "}
-        <a href={LEISURE_PHOTO_LICENSE} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>CC BY-SA 4.0</a>
-      </figcaption>
-    </figure>
+    <img
+      src={photo.url}
+      alt=""
+      width={104}
+      height={76}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      style={{ display: "block", width: 104, height: 76, flexShrink: 0, objectFit: "contain", borderRadius: 10 }}
+    />
+  )
+}
+
+function LeisurePhotoCredits({ isKreol }) {
+  return (
+    <details style={{ color: COLORS.muted, fontSize: 12, lineHeight: 1.5 }}>
+      <summary style={{ cursor: "pointer", width: "fit-content", padding: "8px 0" }}>
+        {isKreol ? "Krédi foto" : "Crédits photos"}
+      </summary>
+      <ul style={{ margin: "4px 0 12px", paddingInlineStart: 20 }}>
+        {LEISURE_PHOTOS.map(photo => (
+          <li key={photo.file} style={{ marginBottom: 8, overflowWrap: "anywhere" }}>
+            {photo.title} — {photo.author},{" "}
+            <a href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file.replaceAll(" ", "_"))}`} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>Wikimedia Commons</a>
+            {" · "}
+            <a href={LEISURE_PHOTO_LICENSE} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>CC BY-SA 4.0</a>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 
@@ -2509,6 +2521,8 @@ export default function GoodDealsPage({
       </div>
 
 
+
+      <LeisurePhotoCredits isKreol={isKreol} />
 
       <AreaExplorerDialog
         open={showAreaExplorer}
