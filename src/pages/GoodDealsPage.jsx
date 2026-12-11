@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { BkIcons } from "../components/icons-budgetkazpei"
 import { loadPublishedGoodDeals } from "../services/retail/retailPromotionService"
 import { supabase } from "../services/supabase"
@@ -9,6 +9,8 @@ import { useTheme } from "../styles/ThemeProvider"
 const COLORS = createColorAliases()
 const REUNION_TIME_ZONE = "Indian/Reunion"
 const GOOD_DEALS_INTERACTION_STYLES = `
+  .good-deals-card dialog::backdrop { background: rgba(15, 23, 42, .62); }
+
   .good-deals-hoverable,
   .good-deals-card {
     transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
@@ -993,6 +995,8 @@ function DealCard({ deal, isKreol, highlighted = false }) {
   const CardIcon = permanentLeisure ? BkIcons.leisure : BkIcons.deals
   const photo = getLeisurePhoto(deal)
   const [failedPhoto, setFailedPhoto] = useState(null)
+  const photoDialogRef = useRef(null)
+  const photoButtonRef = useRef(null)
   const showPhoto = Boolean(photo && failedPhoto !== photo.src)
 
   return (
@@ -1053,12 +1057,32 @@ function DealCard({ deal, isKreol, highlighted = false }) {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
         {showPhoto && (
           <figure style={{ margin: 0, width: 94, flexShrink: 0 }}>
-            <a href={photo.source} target="_blank" rel="noopener noreferrer">
+            <button type="button" ref={photoButtonRef} aria-haspopup="dialog"
+              aria-label={isKreol ? "Agrandir foto" : "Agrandir la photo"}
+              onClick={() => photoDialogRef.current?.showModal()}
+              style={{ display: "block", width: "100%", padding: 0, border: 0, borderRadius: 10, background: "transparent", cursor: "zoom-in" }}>
               <img src={photo.src} alt={photo.alt} width={94} height={80}
                 loading="lazy" decoding="async" referrerPolicy="no-referrer"
                 onError={() => setFailedPhoto(photo.src)}
                 style={{ display: "block", width: "100%", height: 80, objectFit: "contain", borderRadius: 10, background: pageTheme.greenSoft }} />
-            </a>
+            </button>
+            <dialog ref={photoDialogRef}
+              aria-label={isKreol ? "Foto agrandi" : "Photo agrandie"}
+              onClose={() => photoButtonRef.current?.focus()}
+              onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}
+              style={{ border: 0, borderRadius: 18, padding: 0, width: "min(92vw, 760px)", maxWidth: "92vw", maxHeight: "90dvh", background: "#fff", color: "#28352d" }}>
+              <div style={{ position: "relative", padding: 12, display: "grid", gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <button type="button" autoFocus aria-label={isKreol ? "Ferm foto" : "Fermer la photo"}
+                    onClick={() => photoDialogRef.current?.close()}
+                    style={{ border: "1px solid #d5dfd6", borderRadius: 12, background: "#f0f5ef", color: "#28352d", minWidth: 44, minHeight: 44, fontSize: 24, cursor: "pointer", lineHeight: 1 }}>
+                    ×
+                  </button>
+                </div>
+                <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async"
+                  style={{ display: "block", width: "100%", maxHeight: "74dvh", objectFit: "contain", borderRadius: 10 }} />
+              </div>
+            </dialog>
 
           </figure>
         )}
