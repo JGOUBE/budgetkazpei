@@ -52,4 +52,6 @@ end $$;
 revoke all on function public.admin_moderate_good_deal_pro(uuid,boolean,text) from public,anon;
 grant execute on function public.admin_moderate_good_deal_pro(uuid,boolean,text) to authenticated;
 create or replace function public.moderate_good_deal_pro_preview(p_hidden boolean,p_reason text) returns boolean language sql security invoker set search_path=pg_catalog,public as $$select public.admin_moderate_good_deal_pro(auth.uid(),p_hidden,p_reason)$$;
+grant select on public.good_deal_pro_preview to service_role;
+grant update(payment_provider,provider_subscription_id,payment_observed_at,payment_state,paid_until) on public.good_deal_pro_preview to service_role;
 commit;
