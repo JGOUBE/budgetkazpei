@@ -55,7 +55,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
     <div style={{fontSize:12,color:colors.muted}}>{t("Accès privé · version de travail","Aksé privé · version travay")}</div>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
       <div><h2 style={{fontSize:20,margin:"0 0 5px"}}>{t("Espace professionnel","Lespas profesionèl")}</h2><p style={{margin:0,fontSize:13,color:colors.muted}}>{t("Présentez votre activité aux Réunionnais.","Prézant out aktivité bann Rényoné.")}</p></div>
-      <button type="button" onClick={()=>setOpen(!open)} aria-expanded={open} style={buttonStyle}>{open?t("Fermer","Fermé"):t("Je propose","Mi propoz")}</button>
+      <button type="button" onClick={()=>setOpen(!open)} aria-expanded={open} style={buttonStyle}>{open?t("Fermer","Fermé"):t("C’est par ici","Sé par isi")}</button>
     </div>
     {open && <form onSubmit={save} style={{display:"grid",gap:14}}>
       <p style={{margin:0,fontSize:13,color:colors.muted}}>{t("Brouillon privé : aucun paiement ni publication pendant les tests.","Brouyon privé : pa peyman ni piblikasyon pou le test.")}</p>
