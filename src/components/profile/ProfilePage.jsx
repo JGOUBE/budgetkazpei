@@ -1,3 +1,4 @@
+import { getPlayEntitlement } from "../../services/playBilling"
 import { useEffect, useState, useRef } from "react"
 import { useProfile } from "../../hooks/useProfile"
 import { supabase } from "../../services/supabase"
@@ -108,12 +109,13 @@ export default function ProfilePage({ user, t }) {
         return
       }
 
+      const playPremium = await getPlayEntitlement(user.id)
       const rows = Array.isArray(data) ? data : []
       const active = rows.find(row => ["active", "trialing"].includes(row.status))
       // A known canceled or expired subscription must not fall back to a
       // stale Premium flag from the profile.
-      setSubscriptionPlan(rows.length > 0
-        ? (active?.plan || "free")
+      setSubscriptionPlan(rows.length > 0 || playPremium
+        ? (active?.plan || (playPremium ? "premium" : "free"))
         : normalizeSubscriptionPlan(profile))
     } catch (err) {
       console.error("Erreur abonnement:", err)

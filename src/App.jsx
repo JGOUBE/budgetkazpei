@@ -1,3 +1,4 @@
+import { getPlayEntitlement, isPlayAndroid, restorePlayPurchases, subscriptionChanged } from "./services/playBilling"
 import AdvisorDiscoveries from "./components/conseiller/AdvisorDiscoveries"
 import { useCallback, useState, useEffect } from "react"
 import { useAuth } from "./hooks/useAuth"
@@ -108,7 +109,7 @@ export default function App() {
   if (route.page === "suppression-compte") return <SuppressionComptePage />
   if (route.page === "reset-password") return <ResetPasswordPage />
   if (route.page === "premium") {
-    return <PremiumLandingPage isAuthenticated={Boolean(auth.user)} email={auth.user?.email} />
+    return <PremiumLandingPage isAuthenticated={Boolean(auth.user)} email={auth.user?.email} userId={auth.user?.id} />
   }
 
   // Remount the authenticated shell when leaving auth or changing account.
@@ -122,7 +123,7 @@ export default function App() {
   }
 
   if (route.page === "app") {
-    return <BudgetKazPeiApp key={auth.user?.id || "signed-out"} auth={auth} initialAuthPage="login" next={APP_ROUTE} initialPathname={location.pathname} />
+    return <BudgetKazPeiApp key={auth.user?.id || "signed-out"} auth={auth} initialAuthPage="login" next={APP_ROUTE} initialAppSection={new URLSearchParams(location.search).get("section") === "premium" ? "premium" : "dashboard"} initialPathname={location.pathname} />
   }
 
   if (route.page === "admin-good-deals-review") {
@@ -273,17 +274,18 @@ function BudgetKazPeiApp({
           .limit(10)
 
         if (error) throw error
+        const playPremium = await getPlayEntitlement(user.id)
         const rows = Array.isArray(data) ? data : []
         const active = rows.find(row => ["active", "trialing"].includes(row.status))
         if (!canceled) {
           // A canceled subscription takes precedence over outdated profile
           // flags; profile fallback is reserved for genuine legacy accounts.
-          setSubscriptionHasBillingRecord(rows.length > 0)
-          setSubscriptionPlan(rows.length > 0
-            ? (active?.plan || "free")
+          setSubscriptionHasBillingRecord(rows.length > 0 || playPremium)
+          setSubscriptionPlan(rows.length > 0 || playPremium
+            ? (active?.plan || (playPremium ? "premium" : "free"))
             : (profile?.plan || "free"))
         }
-        return Boolean(active)
+        return Boolean(active || playPremium)
       } catch (error) {
         console.error("Erreur chargement abonnement:", error)
         if (!canceled) {
@@ -326,6 +328,8 @@ function BudgetKazPeiApp({
 
     setSubscriptionLoading(true)
     refreshAfterCheckout()
+    const refreshPlayEntitlement = () => { void loadSubscriptionPlan(false) }
+    window.addEventListener(subscriptionChanged, refreshPlayEntitlement)
     window.addEventListener("focus", recheckSubscription)
     document.addEventListener("visibilitychange", recheckSubscription)
     const subscriptionInterval = window.setInterval(recheckSubscription, 120000)
@@ -333,10 +337,24 @@ function BudgetKazPeiApp({
       canceled = true
       if (timer !== null) window.clearTimeout(timer)
       window.clearInterval(subscriptionInterval)
+      window.removeEventListener(subscriptionChanged, refreshPlayEntitlement)
       window.removeEventListener("focus", recheckSubscription)
       document.removeEventListener("visibilitychange", recheckSubscription)
     }
   }, [user?.id, profile?.plan])
+
+  useEffect(() => {
+    if (!isPlayAndroid || !user?.id) return
+    let lastSync = 0
+    function syncPlayOnForeground() {
+      if (document.visibilityState !== "visible" || Date.now() - lastSync < 30_000) return
+      lastSync = Date.now()
+      void restorePlayPurchases().catch(() => {})
+    }
+    syncPlayOnForeground()
+    document.addEventListener("visibilitychange", syncPlayOnForeground)
+    return () => document.removeEventListener("visibilitychange", syncPlayOnForeground)
+  }, [user?.id])
 
   const plan = normalizePlan(subscriptionPlan || profile?.plan || "free")
   const planFlags = getPlanFlags(plan, subscriptionHasBillingRecord ? {} : {

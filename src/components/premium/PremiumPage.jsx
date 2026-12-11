@@ -1,3 +1,5 @@
+import PlayCheckout from "./PlayCheckout"
+import { hasExistingPlaySubscription, isPlayAndroid, openPlayManagement } from "../../services/playBilling"
 import { useState } from "react"
 import { supabase } from "../../services/supabase"
 import {
@@ -267,7 +269,21 @@ function PlanCard({ planId, currentPlanId, labels, canSubscribe = false }) {
   )
 }
 
-function PremiumCheckout({ isKreol, email }) {
+function PremiumCheckout({ isKreol, email, userId }) {
+  const [message, setMessage] = useState("")
+  async function checkPlaySubscription(event) {
+    event.preventDefault()
+    const stripeUrl = event.currentTarget.href
+    try {
+      if (userId && await hasExistingPlaySubscription(userId)) {
+        await openPlayManagement()
+        return
+      }
+      window.location.assign(stripeUrl)
+    } catch {
+      setMessage(isKreol ? "Nou pé pa vérifyé out abonnman pou l’instant." : "Impossible de vérifier votre abonnement pour le moment.")
+    }
+  }
   const options = [
     { id: "monthly", label: isKreol ? "Chak mwa" : "Abonnement mensuel", price: PLAN_PRICES[PLAN_IDS.premium], href: STRIPE_LINKS.premiumMonthly, action: isKreol ? "Pran Premium chak mwa" : "Souscrire au mois" },
     { id: "annual", label: isKreol ? "Chak ané" : "Abonnement annuel", price: PREMIUM_ANNUAL_PRICE, href: STRIPE_LINKS.premiumAnnual, action: isKreol ? "Pran Premium chak ané" : "Souscrire à l’année" },
@@ -280,9 +296,10 @@ function PremiumCheckout({ isKreol, email }) {
         {options.map(option => <div key={option.id} style={{ background: "#F5FAF6", border: "1px solid #B7D1BF", borderRadius: 14, padding: 14, display: "grid", gap: 8 }}>
           <span style={{ fontWeight: 750, color: "#38684A" }}>{option.label}</span>
           <strong style={{ fontSize: 22 }}>{option.price}</strong>
-          <a className="bkp-premium-payment-link" href={buildPremiumPaymentUrl(option.href, email)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, padding: "10px 12px", boxSizing: "border-box", borderRadius: 12, border: "1px solid #AAC9B2", background: "#CFE6D5", color: "#285C45", textAlign: "center", textDecoration: "none", fontWeight: 850 }}><LockKeyhole size={16} aria-hidden="true" />{option.action}</a>
+          <a className="bkp-premium-payment-link" href={buildPremiumPaymentUrl(option.href, email)} onClick={checkPlaySubscription} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, padding: "10px 12px", boxSizing: "border-box", borderRadius: 12, border: "1px solid #AAC9B2", background: "#CFE6D5", color: "#285C45", textAlign: "center", textDecoration: "none", fontWeight: 850 }}><LockKeyhole size={16} aria-hidden="true" />{option.action}</a>
         </div>)}
       </div>
+      {message && <p role="alert">{message}</p>}
       <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: "#38684A" }}>{isKreol ? "Peyman sékirizé par Stripe. Ladres e-mail out kont BudgetKazPéi lé ranpli otomatikman. Ou pé arèt renouvèlman." : "Paiement sécurisé par Stripe. Votre adresse e-mail BudgetKazPéi est renseignée automatiquement. Vous pouvez arrêter le renouvellement."}</p>
     </section>
   )
@@ -333,6 +350,10 @@ export default function PremiumPage({
     setBillingLoading(true)
     setBillingError("")
     try {
+      if (user?.id && await hasExistingPlaySubscription(user.id)) {
+        await openPlayManagement()
+        return
+      }
       const { data, error } = await supabase.functions.invoke("budgetkazpei-billing-portal", {
         body: {},
       })
@@ -424,7 +445,9 @@ export default function PremiumPage({
           )}
         </div>
 
-        {!subscriptionLoading && !hasPremiumAccess && <PremiumCheckout isKreol={isKreol} email={user?.email} />}
+        {!subscriptionLoading && (isPlayAndroid
+          ? <PlayCheckout isKreol={isKreol} canSubscribe={!hasPremiumAccess} />
+          : !hasPremiumAccess && <PremiumCheckout isKreol={isKreol} email={user?.email} userId={user?.id} />)}
 
         <div
           style={{

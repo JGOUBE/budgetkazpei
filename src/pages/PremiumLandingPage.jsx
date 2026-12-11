@@ -1,3 +1,4 @@
+import { hasExistingPlaySubscription, isPlayAndroid } from "../services/playBilling"
 import { useEffect, useState } from "react"
 import { LockKeyhole, Check } from "lucide-react"
 import LandingHeader from "../components/landing/LandingHeader"
@@ -191,7 +192,7 @@ function usePremiumSeo(content, language) {
   }, [content, language])
 }
 
-function PlanCard({ plan, content, isAuthenticated, email, billingPeriod, onBillingPeriodChange, isFrench }) {
+function PlanCard({ plan, content, isAuthenticated, email, billingAllowed, billingPeriod, onBillingPeriodChange, isFrench }) {
   const isFree = plan.id === PLAN_IDS.free
   const annual = !isFree && billingPeriod === "annual"
   const badge = isFree ? null : content.recommended
@@ -205,6 +206,7 @@ function PlanCard({ plan, content, isAuthenticated, email, billingPeriod, onBill
   const href = isFree
     ? (isAuthenticated ? "/app" : "/register")
     : !isAuthenticated ? "/register"
+      : isPlayAndroid || !billingAllowed ? "/app?section=premium"
       : buildPremiumPaymentUrl(annual ? STRIPE_LINKS.premiumAnnual : STRIPE_LINKS.premiumMonthly, email)
   const displayPrice = isFree ? "0 €" : annual ? "49,90 €" : "4,99 €"
 
@@ -282,7 +284,18 @@ function PlanCard({ plan, content, isAuthenticated, email, billingPeriod, onBill
   )
 }
 
-export default function PremiumLandingPage({ isAuthenticated = false, email }) {
+export default function PremiumLandingPage({ isAuthenticated = false, email, userId }) {
+  const [eligibleUser, setEligibleUser] = useState(null)
+  useEffect(() => {
+    if (!userId || isPlayAndroid) return
+    let current = true
+    hasExistingPlaySubscription(userId).then(existing => {
+      if (current) setEligibleUser(existing ? null : userId)
+    }).catch(() => {
+      if (current) setEligibleUser(null)
+    })
+    return () => { current = false }
+  }, [userId])
   const [language, setLanguage] = useState(getInitialLanguage)
   const [billingPeriod, setBillingPeriod] = useState("monthly")
   const sharedContent = getLandingContent(language)
@@ -395,6 +408,7 @@ export default function PremiumLandingPage({ isAuthenticated = false, email }) {
                 content={content.offers}
                 isAuthenticated={isAuthenticated}
                 email={email}
+                billingAllowed={Boolean(userId && eligibleUser === userId)}
                 billingPeriod={billingPeriod}
                 onBillingPeriodChange={setBillingPeriod}
                 isFrench={fr}

@@ -832,7 +832,7 @@ async function buildAssistantContext(params: {
   const isQuickPreset = body.isQuickPreset === true || mode === "scan_profil"
   const consumesExchange = shouldConsumeAiExchange(question, isQuickPreset)
 
-  const [profileResult, subscriptionResult] = await Promise.all([
+  const [profileResult, subscriptionResult, playResult] = await Promise.all([
     supabaseAdmin.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabaseAdmin
       .from("user_subscriptions")
@@ -840,6 +840,10 @@ async function buildAssistantContext(params: {
       .eq("user_id", userId)
       .order("updated_at", { ascending: false })
       .limit(10),
+    supabaseAdmin.from("budgetkazpei_play_purchases").select("play_state")
+      .eq("user_id", userId).eq("superseded", false)
+      .in("play_state", ["ACTIVE", "IN_GRACE_PERIOD", "CANCELED"])
+      .gt("access_until", new Date().toISOString()).limit(1),
   ])
 
   if (profileResult.error) console.log("ADVISOR PROFILE LOAD ERROR", profileResult.error.message)
@@ -848,6 +852,7 @@ async function buildAssistantContext(params: {
   const profile = profileResult.data || {}
   const serverSubscriptions = Array.isArray(subscriptionResult.data) ? subscriptionResult.data : []
   const selectedSubscription = serverSubscriptions.find(row => ["active", "trialing"].includes(row.status))
+    || (playResult.data?.length ? { plan: "premium", status: "active" } : null)
     || serverSubscriptions[0] || null
   const plan = resolveServerPlan({ profile, subscription: selectedSubscription })
   const access = getAdvisorAccess(plan)
