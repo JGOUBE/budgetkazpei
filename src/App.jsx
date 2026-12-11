@@ -272,13 +272,13 @@ function BudgetKazPeiApp({
           .order("updated_at", { ascending: false })
           .limit(10)
 
-        if (error) throw error
-        const rows = Array.isArray(data) ? data : []
+        if (error) console.warn("Stripe subscription lookup unavailable", error.code)
+        const rows = !error && Array.isArray(data) ? data : []
         const active = rows.find(row => ["active", "trialing"].includes(row.status))
         const play = await supabase.rpc("budgetkazpei_my_play_entitlement")
         const google = Array.isArray(play.data) ? play.data[0] : play.data
         const googleActive = !play.error && google?.active === true
-        const hasBillingRecord = rows.length > 0 || google?.has_record === true || Boolean(play.error)
+        const hasBillingRecord = rows.length > 0 || google?.has_record === true || Boolean(play.error) || Boolean(error)
         if (!canceled) {
           setSubscriptionHasBillingRecord(hasBillingRecord)
           setSubscriptionPlan(active?.plan || (googleActive ? "premium" : hasBillingRecord ? "free" : (profile?.plan || "free")))
