@@ -327,6 +327,7 @@ function BudgetKazPeiApp({
     setSubscriptionLoading(true)
     refreshAfterCheckout()
     window.addEventListener("focus", recheckSubscription)
+    window.addEventListener("budgetkazpei:subscription-changed", recheckSubscription)
     document.addEventListener("visibilitychange", recheckSubscription)
     const subscriptionInterval = window.setInterval(recheckSubscription, 120000)
     return () => {
@@ -334,6 +335,7 @@ function BudgetKazPeiApp({
       if (timer !== null) window.clearTimeout(timer)
       window.clearInterval(subscriptionInterval)
       window.removeEventListener("focus", recheckSubscription)
+      window.removeEventListener("budgetkazpei:subscription-changed", recheckSubscription)
       document.removeEventListener("visibilitychange", recheckSubscription)
     }
   }, [user?.id, profile?.plan])
