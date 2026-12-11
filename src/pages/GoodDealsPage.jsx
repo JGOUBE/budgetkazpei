@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { BkIcons } from "../components/icons-budgetkazpei"
 import { loadPublishedGoodDeals } from "../services/retail/retailPromotionService"
 import { supabase } from "../services/supabase"
-import { getLeisurePhoto } from "../services/leisurePhotos.mjs"
+import { LEISURE_PHOTOS, getLeisurePhoto } from "../services/leisurePhotos.mjs"
 import { createColorAliases } from "../styles/designSystem"
 import { useTheme } from "../styles/ThemeProvider"
 
@@ -1059,12 +1059,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
                 onError={() => setFailedPhoto(photo.src)}
                 style={{ display: "block", width: "100%", height: 80, objectFit: "contain", borderRadius: 10, background: pageTheme.greenSoft }} />
             </a>
-            <figcaption style={{ fontSize: 10, lineHeight: 1.3, marginTop: 4, color: pageTheme.secondaryText, overflowWrap: "anywhere" }}>
-              <a href={photo.source} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.author}</a>
-              {" · "}
-              <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.license}</a>
-              {" · "}{isKreol ? "Foto rédui" : "Photo redimensionnée"}
-            </figcaption>
+
           </figure>
         )}
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -2452,6 +2447,23 @@ export default function GoodDealsPage({
       </div>
 
 
+
+      <details style={{ color: COLORS.muted, fontSize: 12, lineHeight: 1.5 }}>
+        <summary style={{ cursor: "pointer", width: "fit-content", padding: "8px 0" }}>
+          {isKreol ? "Krédi foto" : "Crédits photos"}
+        </summary>
+        <ul style={{ paddingInlineStart: 20 }}>
+          {Object.entries(LEISURE_PHOTOS).filter(([title, photo]) => getLeisurePhoto({ category: "leisure", title, commune: photo.commune })).map(([title, photo]) => (
+            <li key={title} style={{ marginBottom: 8, overflowWrap: "anywhere" }}>
+              {title} — {photo.author},{" "}
+              <a href={photo.source} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>Wikimedia Commons</a>
+              {" · "}
+              <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.license}</a>
+              {" · "}{isKreol ? "Foto rédui" : "Photo redimensionnée"}
+            </li>
+          ))}
+        </ul>
+      </details>
 
       <AreaExplorerDialog
         open={showAreaExplorer}
