@@ -5,7 +5,7 @@ const TABLE = "good_deal_pro_preview"
 const FIELDS = "owner_id,name,category,commune,coverage,description,website_url,social_url,contact_email,phone,selected_plan"
 const CATEGORIES = [["local","Commerce local","Komers lokal"],["food","Restauration","Manzé"],["home","Maison et services","Kaz ek servis"],["transport","Transport","Transport"],["leisure","Loisirs et famille","Sorti ek famiy"]]
 
-export default function GoodDealsProPreview({ userId, isKreol, colors, theme }) {
+export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fallback = null }) {
   const [draft,setDraft] = useState(null)
   const [open,setOpen] = useState(false)
   const [busy,setBusy] = useState(false)
@@ -25,7 +25,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme }) 
     load()
     return () => {current=false}
   },[userId])
-  if(!userId || !draft || draft.owner_id !== userId) return null
+  if(!userId || !draft || draft.owner_id !== userId) return fallback
   const change = (field,value) => {setDraft(d=>({...d,[field]:value}));setMessage("")}
   async function save(e) {
     e.preventDefault()
