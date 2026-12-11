@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { supabase } from "../services/supabase"
 
 const TABLE = "good_deal_pro_preview"
-const FIELDS = "owner_id,name,category,commune,coverage,description,website_url,social_url,contact_email,phone,selected_plan,review_state"
+const FIELDS = "owner_id,name,category,commune,coverage,description,website_url,social_url,contact_email,phone,selected_plan,review_state,review_note,reviewed_at"
 const BUCKET = "good-deal-pro-preview-media"
 const SLOTS = [["logo","Logo","Logo"],["photo-1","Photo 1","Foto 1"],["photo-2","Photo 2","Foto 2"],["photo-3","Photo 3","Foto 3"]]
 async function toWebP(file) {
@@ -31,6 +31,9 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
   const [open,setOpen] = useState(false)
   const [busy,setBusy] = useState(false)
   const [message,setMessage] = useState("")
+  const [admin,setAdmin]=useState(false)
+  const [reviewNote,setReviewNote]=useState("")
+  const [showPreview,setShowPreview]=useState(false)
   const [media,setMedia] = useState({})
   const [mediaBusy,setMediaBusy] = useState(false)
   const [mediaMessage,setMediaMessage] = useState("")
@@ -70,9 +73,19 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
     const timer=setInterval(refresh,240000)
     return ()=>{current=false;clearInterval(timer)}
   },[allowed,open,userId,isKreol])
+  useEffect(()=>{let current=true;if(allowed) supabase.rpc("good_deals_is_admin").then(({data,error})=>{if(current)setAdmin(!error&&data===true)}).catch(()=>{if(current)setAdmin(false)});return ()=>{current=false}},[allowed,userId])
   if(!allowed) return fallback
+  const locked=draft.review_state!=="draft"
+  const statusLabel=({draft:t("Brouillon","Brouyon"),submitted:t("En attente de validation (test)","An atant validasyon (test)"),approved:t("Validée (test)","Validé (test)"),changes_requested:t("Corrections demandées","Koreksyon demandé")})[draft.review_state]
+  async function review(next) {
+    if(busy||mediaBusy) return
+    if(next!=="draft"&&(!admin||draft.review_state!=="submitted"))return
+    if(next==="changes_requested"&&reviewNote.trim().length<3){setMessage(t("Indiquez les corrections nécessaires.","Mèt bann koreksyon i fo."));return}
+    setBusy(true);setMessage("")
+    try{const payload=next==="draft"?{review_state:"draft"}:{review_state:next,review_note:reviewNote.trim()};const {data,error}=await supabase.from(TABLE).update(payload).eq("owner_id",userId).eq("review_state",draft.review_state).select(FIELDS).single();if(error||!data)throw Error();setDraft(data);setReviewNote("");setMessage(t("Statut mis à jour. Aucune publication.","Stati lé azour. Pa de piblikasyon."))}catch{setMessage(t("Impossible de modifier le statut.","Pa réussi modifi lo stati."))}finally{setBusy(false)}
+  }
   async function editMedia(slot,file,remove=false) {
-    if(mediaBusy || busy) return
+    if(mediaBusy || busy || locked) return
     setMediaBusy(true);setMediaMessage("")
     const path=userId+"/"+slot+".webp"
     try {
@@ -95,7 +108,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
   const change = (field,value) => {setDraft(d=>({...d,[field]:value}));setMessage("")}
   async function save(e) {
     e.preventDefault()
-    if(busy || mediaBusy) return
+    if(busy || mediaBusy || locked) return
     const submit=e.nativeEvent.submitter?.value==="submitted"
     if(submit && (draft.name.trim().length<2 || draft.commune.trim().length<2 || draft.description.trim().length<20 || (!draft.contact_email.trim() && !draft.phone.trim()))) {
       setMessage(t("Renseignez le nom, la commune, une description d’au moins 20 caractères et un contact.","Mèt lo nom, kominn, in deskripsyon 20 karaktèr minimum ek in kontak."));return
@@ -111,7 +124,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
     }
     setBusy(true);setMessage("")
     try {
-      const payload = Object.fromEntries(FIELDS.split(",").filter(k=>k!=="owner_id").map(k=>[k,draft[k]]))
+      const payload = Object.fromEntries(FIELDS.split(",").filter(k=>!["owner_id","review_note","reviewed_at"].includes(k)).map(k=>[k,draft[k]]))
       payload.review_state=submit?"submitted":"draft"
       const {data,error} = await supabase.from(TABLE).update(payload).eq("owner_id",userId).select(FIELDS).single()
       if(error || data?.owner_id!==userId) throw Error()
@@ -128,9 +141,9 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
       <div><h2 style={{fontSize:20,margin:"0 0 5px"}}>{t("Espace professionnel","Lespas profesionèl")}</h2><p style={{margin:0,fontSize:13,color:colors.muted}}>{t("Présentez votre activité aux Réunionnais.","Prézant out aktivité bann Rényoné.")}</p></div>
       <button type="button" onClick={()=>setOpen(!open)} aria-expanded={open} style={buttonStyle}>{open?t("Fermer","Fermé"):t("C’est par ici","Sé par isi")}</button>
     </div>
-    {open && <form onSubmit={save} style={{display:"grid",gap:14}}>
+    {open && <><div style={{display:"grid",gap:10}}><strong>{statusLabel}</strong>{draft.review_note&&<p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{draft.review_note}</p>}<button type="button" style={buttonStyle} onClick={()=>setShowPreview(v=>!v)}>{showPreview?t("Masquer l’aperçu","Kasiet lapèrsi"):t("Voir ma fiche","War mon fis")}</button>{showPreview&&<article style={{display:"grid",gap:10,padding:14,border:"1px solid "+theme.border,borderRadius:12}}><small>{t("Aperçu privé · non publié","Lapèrsi privé · pa publié")}</small>{media.logo&&<img src={media.logo} alt="Logo" style={{width:80,height:80,objectFit:"contain"}}/>}<h3 style={{margin:0,overflowWrap:"anywhere"}}>{draft.name||t("Nom de votre activité","Nom out aktivité")}</h3><span>{CATEGORIES.find(c=>c[0]===draft.category)?.[isKreol?2:1]} · {draft.coverage==="island"?t("Toute La Réunion","Toute La Rényon"):draft.commune}</span><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",margin:0}}>{draft.description}</p><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{SLOTS.slice(1).map(([slot,fr,kr])=>media[slot]&&<img key={slot} src={media[slot]} alt={t(fr,kr)} style={{width:100,height:90,objectFit:"contain"}}/>)}</div>{[draft.contact_email,draft.phone,draft.website_url,draft.social_url].filter(Boolean).map((value,i)=><div key={i} style={{overflowWrap:"anywhere",fontSize:13}}>{value}</div>)}</article>}{locked&&<button type="button" style={buttonStyle} disabled={busy} onClick={()=>review("draft")}>{t("Reprendre les modifications","Repran bann modifikasyon")}</button>}{admin&&draft.review_state==="submitted"&&<section style={{display:"grid",gap:8,border:"1px solid "+theme.border,padding:12,borderRadius:12}}><strong>{t("Validation administrative · test privé","Validasyon administrativ · test privé")}</strong><label>{t("Motif ou commentaire","Motif ou komantèr")}<textarea value={reviewNote} onChange={e=>setReviewNote(e.target.value)} maxLength={1000} style={inputStyle} disabled={busy}/></label><button type="button" style={buttonStyle} disabled={busy} onClick={()=>review("approved")}>{t("Valider la fiche (test)","Valid lo fis (test)")}</button><button type="button" style={buttonStyle} disabled={busy} onClick={()=>review("changes_requested")}>{t("Demander des corrections","Demand bann koreksyon")}</button></section>}</div><form onSubmit={save} style={{display:"grid",gap:14}}>
       <p style={{margin:0,fontSize:13,color:colors.muted}}>{t("Brouillon privé : aucun paiement ni publication pendant les tests.","Brouyon privé : pa peyman ni piblikasyon pou le test.")}</p>
-      <p role="status" style={{margin:0,fontWeight:700,fontSize:13}}>{draft.review_state==="submitted"?t("Validation demandée (test)","Validasyon demandé (test)"):t("Brouillon","Brouyon")}</p>
+      <fieldset disabled={locked||busy||mediaBusy} style={{display:"grid",gap:14,border:0,padding:0,margin:0,minWidth:0}}>
       {field("name",t("Nom de l’activité","Nom aktivité"))}
       <label style={{display:"grid",gap:6,fontWeight:700,fontSize:13}}>{t("Catégorie","Kategori")}<select value={draft.category} onChange={e=>change("category",e.target.value)} style={inputStyle} disabled={busy}>{CATEGORIES.map(([v,fr,kr])=><option key={v} value={v}>{t(fr,kr)}</option>)}</select></label>
       {field("commune",t("Commune","Kominn"),"text",100)}
@@ -146,7 +159,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
       </fieldset>
       <button type="submit" value="draft" disabled={busy||mediaBusy} style={buttonStyle}>{busy?t("Enregistrement…","Anrezistreman…"):t("Enregistrer mon brouillon","Anrezistré mon brouyon")}</button>
       <button type="submit" value="submitted" disabled={busy||mediaBusy} style={buttonStyle}>{t("Demander la validation (test)","Demand validasyon (test)")}</button>
-      {message && <p role="status" style={{margin:0,fontSize:13}}>{message}</p>}
-    </form>}
+      </fieldset>
+    </form>{message && <p role="status" style={{margin:0,fontSize:13}}>{message}</p>}</>}
   </section>
 }
