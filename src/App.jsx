@@ -275,15 +275,15 @@ function BudgetKazPeiApp({
         if (error) throw error
         const rows = Array.isArray(data) ? data : []
         const active = rows.find(row => ["active", "trialing"].includes(row.status))
+        const play = await supabase.rpc("budgetkazpei_my_play_entitlement")
+        const google = Array.isArray(play.data) ? play.data[0] : play.data
+        const googleActive = !play.error && google?.active === true
+        const hasBillingRecord = rows.length > 0 || google?.has_record === true || Boolean(play.error)
         if (!canceled) {
-          // A canceled subscription takes precedence over outdated profile
-          // flags; profile fallback is reserved for genuine legacy accounts.
-          setSubscriptionHasBillingRecord(rows.length > 0)
-          setSubscriptionPlan(rows.length > 0
-            ? (active?.plan || "free")
-            : (profile?.plan || "free"))
+          setSubscriptionHasBillingRecord(hasBillingRecord)
+          setSubscriptionPlan(active?.plan || (googleActive ? "premium" : hasBillingRecord ? "free" : (profile?.plan || "free")))
         }
-        return Boolean(active)
+        return Boolean(active || googleActive)
       } catch (error) {
         console.error("Erreur chargement abonnement:", error)
         if (!canceled) {
