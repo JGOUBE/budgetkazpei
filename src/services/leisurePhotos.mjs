@@ -181,6 +181,168 @@ export const LEISURE_PHOTOS = Object.freeze({
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "alt": "Plateau sommital du Piton Grande Anse"
+  },
+  "Boucle pédestre de la Roche Merveilleuse": {
+    "commune": "Cilaos",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Roche_Merveilleuse_Cilaos_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Roche_Merveilleuse_Cilaos_03.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Roche Merveilleuse à Cilaos"
+  },
+  "Point de vue et pique-nique à la Roche Merveilleuse": {
+    "commune": "Cilaos",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/38/Cilaos_%40_Roche_Merveilleuse_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Cilaos_%40_Roche_Merveilleuse_01.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Vue de Cilaos depuis la Roche Merveilleuse"
+  },
+  "Promenade au site de Manapany-les-Bains": {
+    "commune": "Saint-Joseph",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/4/46/Promenade_am%C3%A9nag%C3%A9e_et_bassin_nautique_de_Manapany-les-Bains_-_Saint-Joseph_La_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Promenade_am%C3%A9nag%C3%A9e_et_bassin_nautique_de_Manapany-les-Bains_-_Saint-Joseph_La_R%C3%A9union.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Promenade du bassin de Manapany"
+  },
+  "Belvédère de Bois Court sur Grand Bassin": {
+    "commune": "Le Tampon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Belv%C3%A9d%C3%A8re_de_Bois_Court_%40_Grand_Bassin.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Belv%C3%A9d%C3%A8re_de_Bois_Court_%40_Grand_Bassin.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Belvédère de Bois Court vu de Grand Bassin"
+  },
+  "Route du Volcan et Plaine des Sables": {
+    "commune": "Le Tampon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/9/9e/La_Plaine_des_sables_%28La_R%C3%A9union%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:La_Plaine_des_sables_%28La_R%C3%A9union%29.jpg",
+    "author": "Eddy Legros",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Route traversant la Plaine des Sables"
+  },
+  "Visite du Lazaret de la Grande Chaloupe": {
+    "commune": "La Possession",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/20/Dortoir-lazaret-n%C2%B01-Grande-Chaloupe.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Dortoir-lazaret-n%C2%B01-Grande-Chaloupe.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Dortoir du lazaret de la Grande Chaloupe"
+  },
+  "Découverte de la Maison Carrère": {
+    "commune": "Saint-Denis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Maison-Carr%C3%A8re.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Maison-Carr%C3%A8re.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Façade de la Maison Carrère"
+  },
+  "Découverte de Mascarin, Jardin botanique de La Réunion": {
+    "commune": "Saint-Leu",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/88/Botanischer_Garten_Mascarin_auf_R%C3%A9union_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Botanischer_Garten_Mascarin_auf_R%C3%A9union_11.jpg",
+    "author": "Olaf2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Jardin botanique de Mascarin"
+  },
+  "Boucle Cap Noir – Roche Verre Bouteille": {
+    "commune": "La Possession",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/1/11/Cirque_de_Mafate_Ile_Reunion.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Cirque_de_Mafate_Ile_Reunion.jpg",
+    "author": "Air miasma",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Mafate depuis le sentier de Cap Noir"
+  },
+  "Baignade et pique-nique au lagon de l’Ermitage": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Vue_du_lagon_de_L%27Ermitage_au_matin.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Vue_du_lagon_de_L%27Ermitage_au_matin.jpg",
+    "author": "Philippe Bourjon",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Lagon de l’Ermitage"
+  },
+  "Panorama de la Fenêtre des Makes": {
+    "commune": "Saint-Louis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/22/Vue_sur_Cilaos_depuis_la_Fen%C3%AAtre_des_Makes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Vue_sur_Cilaos_depuis_la_Fen%C3%AAtre_des_Makes.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Vue de Cilaos depuis la Fenêtre des Makes"
+  },
+  "Baignade familiale au Bassin Pirogue": {
+    "commune": "L'Étang-Salé",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Plage_de_sable_noir_au_Bassin_Pirogue_-_L%27%C3%89tang-Sal%C3%A9_La_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Plage_de_sable_noir_au_Bassin_Pirogue_-_L%27%C3%89tang-Sal%C3%A9_La_R%C3%A9union.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Bassin Pirogue"
+  },
+  "Pique-nique et découverte de la plage de L’Étang-Salé": {
+    "commune": "L'Étang-Salé",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/59/Sous-bois_de_filaos_au_Bassin_Pirogue_-_L%27%C3%89tang-Sal%C3%A9_La_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Sous-bois_de_filaos_au_Bassin_Pirogue_-_L%27%C3%89tang-Sal%C3%A9_La_R%C3%A9union.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Filaos du Bassin Pirogue"
+  },
+  "Boucle littorale de la Pointe de la Table et du Puits Arabe": {
+    "commune": "Saint-Philippe",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/35/Pointe_de_la_Table_%C3%A0_Saint_Philippe_%283234141810%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Pointe_de_la_Table_%C3%A0_Saint_Philippe_%283234141810%29.jpg",
+    "author": "mwanasimba from La Réunion",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "alt": "Pointe de la Table"
+  },
+  "Randonnée historique du Chemin des Anglais": {
+    "commune": "La Possession",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Chemin_Cr%C3%A9mont_-_Entr%C3%A9e_avec_v%C3%A9g%C3%A9tation_et_viaduc_-_La_Possession_La_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Chemin_Cr%C3%A9mont_-_Entr%C3%A9e_avec_v%C3%A9g%C3%A9tation_et_viaduc_-_La_Possession_La_R%C3%A9union.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Départ du Chemin Crémont"
+  },
+  "Visite culturelle du temple Narassingua Péroumal": {
+    "commune": "Saint-Pierre",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/7/71/ReU_StPierre_Tamilentempel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:ReU_StPierre_Tamilentempel.jpg",
+    "author": "User: Bbb at wikivoyage shared",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Temple Narassingua Péroumal"
+  },
+  "Randonnée de la Canalisation des Orangers à l’Îlet des Orangers": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Sentier_panoramique_taill%C3%A9_%C3%A0_flanc_de_falaise_vers_Mafate_-_Canalisation_des_Orangers_Saint-Paul_La_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Sentier_panoramique_taill%C3%A9_%C3%A0_flanc_de_falaise_vers_Mafate_-_Canalisation_des_Orangers_Saint-Paul_La_R%C3%A9union.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Sentier de la Canalisation des Orangers"
+  },
+  "Forêt et aires de pique-nique des Makes": {
+    "commune": "Saint-Louis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c6/All%C3%A9e_menant_%C3%A0_la_Fen%C3%AAtre_des_Makes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:All%C3%A9e_menant_%C3%A0_la_Fen%C3%AAtre_des_Makes.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Allée forestière de la Fenêtre des Makes"
   }
 })
 
