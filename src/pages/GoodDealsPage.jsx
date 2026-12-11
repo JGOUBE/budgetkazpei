@@ -973,6 +973,34 @@ function AreaExplorerDialog({
   )
 }
 
+// Curated, individually verified image rights. No inferred matches or random photos.
+const LEISURE_PHOTOS = Object.freeze({
+  "Promenade à l’Anse des Cascades": {
+    commune: "Sainte-Rose",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Cascade-Anse-des-Cascades.JPG/320px-Cascade-Anse-des-Cascades.JPG",
+    source: "https://commons.wikimedia.org/wiki/File:Cascade-Anse-des-Cascades.JPG",
+    author: "Thierry Caro",
+    license: "CC BY-SA 3.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+    alt: "Une cascade de l’Anse des Cascades à Sainte-Rose",
+  },
+  "Visite de Kélonia, observatoire des tortues marines": {
+    commune: "Saint-Leu",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Lepidochelys-olivacea-K%C3%A9lonia-1.JPG/330px-Lepidochelys-olivacea-K%C3%A9lonia-1.JPG",
+    source: "https://commons.wikimedia.org/wiki/File:Lepidochelys-olivacea-K%C3%A9lonia-1.JPG",
+    author: "Thierry Caro",
+    license: "CC BY-SA 3.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+    alt: "Tortue olivâtre photographiée à Kélonia",
+  },
+})
+
+function getLeisurePhoto(deal) {
+  if (normalizeCategory(deal.category) !== "leisure") return null
+  const photo = Object.hasOwn(LEISURE_PHOTOS, deal.title) ? LEISURE_PHOTOS[deal.title] : null
+  return photo && deal.commune === photo.commune ? photo : null
+}
+
 function DealCard({ deal, isKreol, highlighted = false }) {
   const pageTheme = getGoodDealsThemeStyles()
   const categoryPalette = CATEGORY_OPTIONS.find(option => option.id === normalizeCategory(deal.category)) || CATEGORY_OPTIONS[0]
@@ -990,6 +1018,9 @@ function DealCard({ deal, isKreol, highlighted = false }) {
   const isVerified = Boolean(deal.business_is_verified)
   const lastVerificationText = getLastVerificationText(deal, isKreol)
   const CardIcon = permanentLeisure ? BkIcons.leisure : BkIcons.deals
+  const photo = getLeisurePhoto(deal)
+  const [failedPhoto, setFailedPhoto] = useState(null)
+  const showPhoto = Boolean(photo && failedPhoto !== photo.src)
 
   return (
     <article
@@ -1009,8 +1040,8 @@ function DealCard({ deal, isKreol, highlighted = false }) {
         minHeight: permanentLeisure ? 330 : 270,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-        <div
+      <div style={{ display: "flex", justifyContent: showPhoto ? "flex-end" : "space-between", alignItems: "flex-start", gap: 12 }}>
+        {!showPhoto && <div
           style={{
             width: 46,
             height: 46,
@@ -1025,7 +1056,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
           }}
         >
           <CardIcon size={22} />
-        </div>
+        </div>}
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
           <Badge
@@ -1046,7 +1077,23 @@ function DealCard({ deal, isKreol, highlighted = false }) {
         </div>
       </div>
 
-      <div style={{ minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
+        {showPhoto && (
+          <figure style={{ margin: 0, width: 94, flexShrink: 0 }}>
+            <a href={photo.source} target="_blank" rel="noopener noreferrer">
+              <img src={photo.src} alt={photo.alt} width={94} height={80}
+                loading="lazy" decoding="async" referrerPolicy="no-referrer"
+                onError={() => setFailedPhoto(photo.src)}
+                style={{ display: "block", width: "100%", height: 80, objectFit: "contain", borderRadius: 10, background: pageTheme.greenSoft }} />
+            </a>
+            <figcaption style={{ fontSize: 10, lineHeight: 1.3, marginTop: 4, color: pageTheme.secondaryText, overflowWrap: "anywhere" }}>
+              <a href={photo.source} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.author}</a>
+              {" · "}
+              <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.license}</a>
+            </figcaption>
+          </figure>
+        )}
+        <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ color: COLORS.muted, fontSize: 12, fontWeight: 900, marginBottom: 5 }}>
           {deal.business_name || deal.businessName || deal.store_name || (isKreol ? "Bon plan lokal" : "Bon plan local")}
         </div>
@@ -1060,6 +1107,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
             {displayDescription}
           </p>
         )}
+        </div>
       </div>
 
       <div style={{ marginTop: "auto", display: "grid", gap: 9 }}>
