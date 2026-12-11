@@ -37,5 +37,22 @@ export const LEISURE_PHOTO_ASSETS = Object.freeze({
   "Randonnée historique du Chemin des Anglais": "/images/leisure/a6f602f5827a8b251d14.webp",
   "Visite culturelle du temple Narassingua Péroumal": "/images/leisure/f78bc5085efe309077cb.webp",
   "Randonnée de la Canalisation des Orangers à l’Îlet des Orangers": "/images/leisure/917712240a42d6777d6a.webp",
-  "Forêt et aires de pique-nique des Makes": "/images/leisure/a3b91562f1e11d86815a.webp"
+  "Forêt et aires de pique-nique des Makes": "/images/leisure/a3b91562f1e11d86815a.webp",
+  "Visites guidées de la Villa Rivière": "/images/leisure/7b2b39dd86402349a8d2.webp",
+  "Visite du MADOI – Domaine de Maison Rouge": "/images/leisure/80b70d60deefa3b8e2c8.webp",
+  "20 Désanm au MADOI": "/images/leisure/80b70d60deefa3b8e2c8.webp",
+  "Jeux et promenade au parc du Colosse": "/images/leisure/9e9019e9716c65ec60f0.webp",
+  "Balade du Tour des Roches": "/images/leisure/1e44095613dc6e0f2ba2.webp",
+  "Promenade à la Marine de Sainte-Rose": "/images/leisure/745c38ecdffcef8095e5.webp",
+  "Pique-nique près du Bassin Bleu de Sainte-Anne": "/images/leisure/99d8b0767df405e4da16.webp",
+  "Promenade au parc du Bocage": "/images/leisure/b0d9306ccadf6dfcca19.webp",
+  "Promenade du port à Terre Sainte": "/images/leisure/abc412c2ae20777b251c.webp",
+  "Sortie en mer au départ de Saint-Pierre": "/images/leisure/0fd5a0946895a84b1b46.webp",
+  "Randonnée vers la Cascade Bras Rouge": "/images/leisure/dad4e0d646921d25f4e8.webp",
+  "Activités de découverte à la Réserve de l’Étang Saint-Paul": "/images/leisure/b06edd427c050ffed154.webp",
+  "Nout’ Léritaz #8 – Stella Matutina": "/images/leisure/8107d93c1a4539fa5f03.webp",
+  "Conférence Kélonia – Les tortues marines": "/images/leisure/c52c0f0e3a3b1b1eea2c.webp",
+  "Le Bout’show – théâtre petite enfance": "/images/leisure/234e3343bf75bd3ca126.webp",
+  "Journée Dinosaures – Cité du Volcan": "/images/leisure/234e3343bf75bd3ca126.webp",
+  "Visite libre de la Chapelle Pointue pendant les travaux de Villèle": "/images/leisure/66310aaf51fb76ae98a4.webp"
 })
