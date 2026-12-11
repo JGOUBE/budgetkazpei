@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { supabase } from "../../services/supabase"
 import { ds } from "../../styles/designSystem"
+import ProfessionalsAdmin from "./ProfessionalsAdmin"
 
 function toDateTimeInput(value) {
   if (!value) return ""
@@ -85,6 +86,7 @@ export default function GoodDealsReviewPage({
   profileLoading = false,
   onGoBack,
   onAccessDenied,
+  language = "fr",
   initialContentKind = "all",
   pageTitle = "Validation des bons plans",
   pageDescription = "File privée réservée à Jacques. Les candidats incertains restent invisibles au public tant qu'ils ne sont pas corrigés puis validés.",
@@ -290,6 +292,7 @@ export default function GoodDealsReviewPage({
 
   return (
     <div style={{ display: "grid", gap: 18 }}>
+      {initialContentKind === "all" && <ProfessionalsAdmin language={language} />}
       <div
         style={{
           background: `linear-gradient(135deg, ${ds.surface}, ${ds.elevated})`,
