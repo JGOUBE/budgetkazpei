@@ -2205,7 +2205,7 @@ export default function GoodDealsPage({
           }}
         >
           <BkIcons.contact size={17} />
-          {isKreol ? "Contacte a nou" : "Nous contacter"}
+          {isKreol ? "Sé par isi" : "C’est par ici"}
         </button>
       </div>
   )
