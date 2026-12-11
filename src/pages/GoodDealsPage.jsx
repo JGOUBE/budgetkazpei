@@ -1066,6 +1066,11 @@ function DealCard({ deal, isKreol, highlighted = false }) {
                 onError={() => setFailedPhoto(photo.src)}
                 style={{ display: "block", width: "100%", height: 80, objectFit: "contain", borderRadius: 10, background: pageTheme.greenSoft }} />
             </button>
+            {getDealContentKind(deal) === "event" && (
+              <span style={{ display: "block", marginTop: 4, color: pageTheme.secondaryText, fontSize: 10, lineHeight: 1.3, textAlign: "center" }}>
+                {isKreol ? "Foto du lieu" : "Photo du lieu"}
+              </span>
+            )}
             <dialog ref={photoDialogRef}
               aria-label={isKreol ? "Foto agrandi" : "Photo agrandie"}
               onClose={() => photoButtonRef.current?.focus()}

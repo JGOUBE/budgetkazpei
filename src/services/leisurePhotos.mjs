@@ -343,6 +343,168 @@ export const LEISURE_PHOTOS = Object.freeze({
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "alt": "Allée forestière de la Fenêtre des Makes"
+  },
+  "Visites guidées de la Villa Rivière": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/1/18/Villa_Rivi%C3%A8re.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Villa_Rivi%C3%A8re.JPG",
+    "author": "Emmanuel.riviere",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Villa Rivière, Saint-Paul"
+  },
+  "Matinée culturelle en famille": {
+    "commune": "Saint-Denis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Cit%C3%A9_des_arts_1503682.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Cit%C3%A9_des_arts_1503682.jpg",
+    "author": "Gérald Garitan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Cité des Arts, lieu de l’événement"
+  },
+  "Visite du MADOI – Domaine de Maison Rouge": {
+    "commune": "Saint-Louis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/54/Domaine-de-Maison-Rouge.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Domaine-de-Maison-Rouge.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Domaine de Maison Rouge"
+  },
+  "20 Désanm au MADOI": {
+    "commune": "Saint-Louis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/54/Domaine-de-Maison-Rouge.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Domaine-de-Maison-Rouge.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Domaine de Maison Rouge, lieu de l’événement"
+  },
+  "Jeux et promenade au parc du Colosse": {
+    "commune": "Saint-André",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Amenagements_paysagers_et_bassin_au_Parc_du_Colosse_-_Saint-Andr%C3%A9_La_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Amenagements_paysagers_et_bassin_au_Parc_du_Colosse_-_Saint-Andr%C3%A9_La_R%C3%A9union.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Bassin et jardins du parc du Colosse"
+  },
+  "Balade du Tour des Roches": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Moulin-%C3%A0-eau-Tour-des-Roches-1.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Moulin-%C3%A0-eau-Tour-des-Roches-1.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Moulin à eau du Tour des Roches"
+  },
+  "Promenade à la Marine de Sainte-Rose": {
+    "commune": "Sainte-Rose",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Port_de_Sainte-Rose_R%C3%A9union_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Port_de_Sainte-Rose_R%C3%A9union_03.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Port de Sainte-Rose"
+  },
+  "Pique-nique près du Bassin Bleu de Sainte-Anne": {
+    "commune": "Saint-Benoît",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/7/74/Bassin_Bleu_%40_Sainte-Anne_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Bassin_Bleu_%40_Sainte-Anne_01.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Bassin Bleu à Sainte-Anne"
+  },
+  "Promenade au parc du Bocage": {
+    "commune": "Sainte-Suzanne",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/1/15/Plan_d_eau_du_parc_du_Bocage_bord%C3%A9_de_bambous_-_Sainte-Suzanne_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Plan_d_eau_du_parc_du_Bocage_bord%C3%A9_de_bambous_-_Sainte-Suzanne_R%C3%A9union.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Plan d’eau du parc du Bocage"
+  },
+  "Promenade du port à Terre Sainte": {
+    "commune": "Saint-Pierre",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Vue_sur_le_phare_de_Saint-Pierre_depuis_la_c%C3%B4te_de_Terre_Sainte_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Vue_sur_le_phare_de_Saint-Pierre_depuis_la_c%C3%B4te_de_Terre_Sainte_R%C3%A9union.jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Vue du port depuis Terre Sainte"
+  },
+  "Sortie en mer au départ de Saint-Pierre": {
+    "commune": "Saint-Pierre",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/1/14/La_R%C3%A9union_Ville_de_Saint-Pierre_-_Port.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:La_R%C3%A9union_Ville_de_Saint-Pierre_-_Port.jpg",
+    "author": "BBCLCD",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Port de départ de la sortie"
+  },
+  "Randonnée vers la Cascade Bras Rouge": {
+    "commune": "Cilaos",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Cascade_Bras_Rouge_%2831408170592%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Cascade_Bras_Rouge_%2831408170592%29.jpg",
+    "author": "VillageHero from Ulm, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "alt": "Cascade Bras Rouge à Cilaos"
+  },
+  "Activités de découverte à la Réserve de l’Étang Saint-Paul": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/a/a5/%C3%89tang_Saint-Paul.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:%C3%89tang_Saint-Paul.jpg",
+    "author": "Osmusercontributor",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Étang de Saint-Paul"
+  },
+  "Nout’ Léritaz #8 – Stella Matutina": {
+    "commune": "Saint-Leu",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Museum_Stella_Matutina_auf_R%C3%A9union_17.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Museum_Stella_Matutina_auf_R%C3%A9union_17.jpg",
+    "author": "Olaf2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Musée Stella Matutina, lieu de l’événement"
+  },
+  "Conférence Kélonia – Les tortues marines": {
+    "commune": "Saint-Leu",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Lepidochelys-olivacea-K%C3%A9lonia-1.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Lepidochelys-olivacea-K%C3%A9lonia-1.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Tortue olivâtre photographiée à Kélonia"
+  },
+  "Le Bout’show – théâtre petite enfance": {
+    "commune": "Le Tampon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Cit%C3%A9_du_Volcan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Cit%C3%A9_du_Volcan.jpg",
+    "author": "Réunion des Musées Régionaux",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Cité du Volcan, lieu de l’événement"
+  },
+  "Journée Dinosaures – Cité du Volcan": {
+    "commune": "Le Tampon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Cit%C3%A9_du_Volcan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Cit%C3%A9_du_Volcan.jpg",
+    "author": "Réunion des Musées Régionaux",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Cité du Volcan, lieu de l’événement"
+  },
+  "Visite libre de la Chapelle Pointue pendant les travaux de Villèle": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Chapelle-Pointue.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Chapelle-Pointue.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Chapelle Pointue de Saint-Paul"
   }
 })
 
