@@ -505,6 +505,168 @@ export const LEISURE_PHOTOS = Object.freeze({
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "alt": "Chapelle Pointue de Saint-Paul"
+  },
+  "Visite du Jardin d’Eden": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Pandanus_utilis_dsc03670.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Pandanus_utilis_dsc03670.jpg",
+    "author": "David Monniaux",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Végétation photographiée au Jardin d’Éden"
+  },
+  "Atelier d’écriture au Jardin d’Eden": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Pandanus_utilis_dsc03670.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Pandanus_utilis_dsc03670.jpg",
+    "author": "David Monniaux",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Végétation du Jardin d’Éden, lieu de l’atelier"
+  },
+  "Visite guidée et dégustation au Jardin d’Eden": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Pandanus_utilis_dsc03670.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Pandanus_utilis_dsc03670.jpg",
+    "author": "David Monniaux",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Végétation du Jardin d’Éden, lieu de la visite"
+  },
+  "Randonnée du Col des Bœufs à La Nouvelle": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/7/73/Mafate_sentier.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Mafate_sentier.jpg",
+    "author": "User:JoKerozen",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "alt": "Sentier entre le Col des Bœufs et La Nouvelle"
+  },
+  "Petit sentier de découverte de Cayenne à Grand Place": {
+    "commune": "La Possession",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/85/R%C3%A9union_Mafate_Cayenne.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:R%C3%A9union_Mafate_Cayenne.jpeg",
+    "author": "Channer",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Îlet de Cayenne dans Mafate"
+  },
+  "Balade au Bras de la Plaine": {
+    "commune": "Entre-Deux",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Reunion_BrasDeLaPlaine.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Reunion_BrasDeLaPlaine.JPG",
+    "author": "B.navez",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Canyon du Bras de la Plaine"
+  },
+  "Ascension du Dimitile par le sentier Bayonne": {
+    "commune": "Entre-Deux",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/88/Dimitile_%40_Bras_de_Pontho_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Dimitile_%40_Bras_de_Pontho_01.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Massif du Dimitile"
+  },
+  "Visite des cases et jardins créoles de l’Entre-Deux": {
+    "commune": "Entre-Deux",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Entre-Deux.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Entre-Deux.JPG",
+    "author": "Campillo974",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Case créole de l’Entre-Deux"
+  },
+  "Promenade et sport dans la forêt de L’Étang-Salé": {
+    "commune": "L'Étang-Salé",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/0/03/Foret_de_l%27etang_sal%C3%A9.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Foret_de_l%27etang_sal%C3%A9.jpg",
+    "author": "Azertiple",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Lisière de la forêt de L’Étang-Salé"
+  },
+  "Circuit vélo du village du Tévelave": {
+    "commune": "Les Avirons",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Tevelave_Eglise.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Tevelave_Eglise.JPG",
+    "author": "B. Navez",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Église du village du Tévelave"
+  },
+  "Découverte des sentiers botaniques du Tévelave": {
+    "commune": "Les Avirons",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Weinmannia_tinctoria_blossom.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Weinmannia_tinctoria_blossom.JPG",
+    "author": "No machine-readable author provided. B.navez assumed (based on copyright claims).",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Tan rouge en fleur photographié au Tévelave"
+  },
+  "Sentier de découverte de la forêt de Mare Longue": {
+    "commune": "Saint-Philippe",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Sentier_Botanique_Mare_Longue_%2831409351782%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Sentier_Botanique_Mare_Longue_%2831409351782%29.jpg",
+    "author": "VillageHero from Ulm, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "alt": "Sentier botanique de Mare Longue"
+  },
+  "Circuit guidé des cases créoles de Hell-Bourg": {
+    "commune": "Salazie",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/9/98/Creole_Villa_at_Hell_Bourg_%2831440609051%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Creole_Villa_at_Hell_Bourg_%2831440609051%29.jpg",
+    "author": "VillageHero from Ulm, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "alt": "Case créole de Hell-Bourg"
+  },
+  "Jeu de piste familial à Hell-Bourg": {
+    "commune": "Salazie",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/7/72/Rue-Hell-Bourg.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Rue-Hell-Bourg.JPG",
+    "author": "I, Thierry Caro",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Rue du village de Hell-Bourg"
+  },
+  "Musée des musiques et instruments – Maison Morange": {
+    "commune": "Salazie",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Fa%C3%A7ade_maison_morange_mus%C3%A9e_des_musiques_et_instruments_de_l%27oc%C3%A9an_Indien.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Fa%C3%A7ade_maison_morange_mus%C3%A9e_des_musiques_et_instruments_de_l%27oc%C3%A9an_Indien.jpg",
+    "author": "Lauriane Giraud Fonlupt",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Façade du musée Maison Morange"
+  },
+  "Visite guidée de la Saga du Rhum": {
+    "commune": "Saint-Pierre",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/d/d5/La-Saga-du-Rhum.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:La-Saga-du-Rhum.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Musée de la Saga du Rhum"
+  },
+  "Circuit découverte de la vallée de Langevin": {
+    "commune": "Saint-Joseph",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/5b/La_R%C3%A9union.-_La_Cascade_de_Grand_Galet.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:La_R%C3%A9union.-_La_Cascade_de_Grand_Galet.JPG",
+    "author": "Pierre André",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Cascade de Grand Galet dans la vallée de Langevin"
+  },
+  "Grand défilé de la Liberté – 20 Désanm": {
+    "commune": "Saint-Denis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/87/Vue_du_Jardin_de_l%27%C3%89tat%2C_jardin_botanique_historique_de_Saint-Denis_%C3%A0_l%27%C3%AEle_de_la_R%C3%A9union..jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Vue_du_Jardin_de_l%27%C3%89tat%2C_jardin_botanique_historique_de_Saint-Denis_%C3%A0_l%27%C3%AEle_de_la_R%C3%A9union..jpg",
+    "author": "Clémenceau Lauret",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Jardin de l’État, lieu de départ du défilé"
   }
 })
 
