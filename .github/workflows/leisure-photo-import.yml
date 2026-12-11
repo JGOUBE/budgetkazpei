@@ -1,0 +1,36 @@
+name: Import des photos de loisirs
+on:
+  push:
+    branches:
+      - feature/loisirs-vignettes
+    paths:
+      - .github/workflows/leisure-photo-import.yml
+      - scripts/import-leisure-photos.py
+      - src/services/leisurePhotos.mjs
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: leisure-photo-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/feature/loisirs-vignettes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install image decoder
+        run: python3 -m pip install --user Pillow==11.3.0
+      - name: Import licensed images
+        run: python3 scripts/import-leisure-photos.py
+      - name: Verify local assets
+        run: node scripts/run-leisure-photo-tests.mjs
+      - name: Save verified assets on feature branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- public/images/leisure src/services/leisurePhotoAssets.mjs
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Import verified licensed leisure thumbnails"
+          git push origin HEAD:refs/heads/feature/loisirs-vignettes

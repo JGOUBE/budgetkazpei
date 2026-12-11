@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { BkIcons } from "../components/icons-budgetkazpei"
 import { loadPublishedGoodDeals } from "../services/retail/retailPromotionService"
 import { supabase } from "../services/supabase"
+import { LEISURE_PHOTOS, getLeisurePhoto } from "../services/leisurePhotos.mjs"
 import { createColorAliases } from "../styles/designSystem"
 import { useTheme } from "../styles/ThemeProvider"
 
@@ -990,6 +991,9 @@ function DealCard({ deal, isKreol, highlighted = false }) {
   const isVerified = Boolean(deal.business_is_verified)
   const lastVerificationText = getLastVerificationText(deal, isKreol)
   const CardIcon = permanentLeisure ? BkIcons.leisure : BkIcons.deals
+  const photo = getLeisurePhoto(deal)
+  const [failedPhoto, setFailedPhoto] = useState(null)
+  const showPhoto = Boolean(photo && failedPhoto !== photo.src)
 
   return (
     <article
@@ -1009,8 +1013,8 @@ function DealCard({ deal, isKreol, highlighted = false }) {
         minHeight: permanentLeisure ? 330 : 270,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-        <div
+      <div style={{ display: "flex", justifyContent: showPhoto ? "flex-end" : "space-between", alignItems: "flex-start", gap: 12 }}>
+        {!showPhoto && <div
           style={{
             width: 46,
             height: 46,
@@ -1025,7 +1029,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
           }}
         >
           <CardIcon size={22} />
-        </div>
+        </div>}
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
           <Badge
@@ -1046,7 +1050,19 @@ function DealCard({ deal, isKreol, highlighted = false }) {
         </div>
       </div>
 
-      <div style={{ minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
+        {showPhoto && (
+          <figure style={{ margin: 0, width: 94, flexShrink: 0 }}>
+            <a href={photo.source} target="_blank" rel="noopener noreferrer">
+              <img src={photo.src} alt={photo.alt} width={94} height={80}
+                loading="lazy" decoding="async" referrerPolicy="no-referrer"
+                onError={() => setFailedPhoto(photo.src)}
+                style={{ display: "block", width: "100%", height: 80, objectFit: "contain", borderRadius: 10, background: pageTheme.greenSoft }} />
+            </a>
+
+          </figure>
+        )}
+        <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ color: COLORS.muted, fontSize: 12, fontWeight: 900, marginBottom: 5 }}>
           {deal.business_name || deal.businessName || deal.store_name || (isKreol ? "Bon plan lokal" : "Bon plan local")}
         </div>
@@ -1060,6 +1076,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
             {displayDescription}
           </p>
         )}
+        </div>
       </div>
 
       <div style={{ marginTop: "auto", display: "grid", gap: 9 }}>
@@ -2430,6 +2447,23 @@ export default function GoodDealsPage({
       </div>
 
 
+
+      <details style={{ color: COLORS.muted, fontSize: 12, lineHeight: 1.5 }}>
+        <summary style={{ cursor: "pointer", width: "fit-content", padding: "8px 0" }}>
+          {isKreol ? "Krédi foto" : "Crédits photos"}
+        </summary>
+        <ul style={{ paddingInlineStart: 20 }}>
+          {Object.entries(LEISURE_PHOTOS).filter(([title, photo]) => getLeisurePhoto({ category: "leisure", title, commune: photo.commune })).map(([title, photo]) => (
+            <li key={title} style={{ marginBottom: 8, overflowWrap: "anywhere" }}>
+              {title} — {photo.author},{" "}
+              <a href={photo.source} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>Wikimedia Commons</a>
+              {" · "}
+              <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.license}</a>
+              {" · "}{isKreol ? "Foto rédui" : "Photo redimensionnée"}
+            </li>
+          ))}
+        </ul>
+      </details>
 
       <AreaExplorerDialog
         open={showAreaExplorer}
