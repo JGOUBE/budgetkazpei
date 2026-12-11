@@ -353,15 +353,6 @@ export const LEISURE_PHOTOS = Object.freeze({
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "alt": "Villa Rivière, Saint-Paul"
   },
-  "Matinée culturelle en famille": {
-    "commune": "Saint-Denis",
-    "src": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Cit%C3%A9_des_arts_1503682.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-    "source": "https://commons.wikimedia.org/wiki/File:Cit%C3%A9_des_arts_1503682.jpg",
-    "author": "Gérald Garitan",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "alt": "Cité des Arts, lieu de l’événement"
-  },
   "Visite du MADOI – Domaine de Maison Rouge": {
     "commune": "Saint-Louis",
     "src": "https://upload.wikimedia.org/wikipedia/commons/5/54/Domaine-de-Maison-Rouge.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
@@ -667,6 +658,78 @@ export const LEISURE_PHOTOS = Object.freeze({
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "alt": "Jardin de l’État, lieu de départ du défilé"
+  },
+  "Matinée culturelle en famille": {
+    "commune": "Saint-Denis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/57/Espace-Jeumon.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Espace-Jeumon.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Ancien espace Jeumon, site de la Cité des Arts à Saint-Denis"
+  },
+  "Sortie familiale à Croc Parc": {
+    "commune": "L'Étang-Salé",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Croc_Parc%2C_%C3%89tang_Sal%C3%A9%2C_%C3%8Ele_de_la_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Croc_Parc%2C_%C3%89tang_Sal%C3%A9%2C_%C3%8Ele_de_la_R%C3%A9union.jpg",
+    "author": "Jacques Paradoms",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Entrée de Croc Parc à L’Étang-Salé"
+  },
+  "Découverte du Domaine des Tourelles": {
+    "commune": "La Plaine-des-Palmistes",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Domaine_des_Tourelles.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Domaine_des_Tourelles.jpg",
+    "author": "Pradigue",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Domaine des Tourelles à la Plaine-des-Palmistes"
+  },
+  "Découverte de l’Aquarium de La Réunion": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Aquarium_im_Aquarium_R%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Aquarium_im_Aquarium_R%C3%A9union.jpg",
+    "author": "Olaf2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Bassin de l’aquarium de La Réunion"
+  },
+  "Visite du Jardin des Parfums et des Épices": {
+    "commune": "Saint-Philippe",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Piper_nigrum_dsc00197.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Piper_nigrum_dsc00197.jpg",
+    "author": "David Monniaux",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Poivrier photographié au Jardin des Parfums et des Épices"
+  },
+  "Randonnée d’Aurère à Îlet à Bourse": {
+    "commune": "La Possession",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Mafate_Malheur-Piton_des_Calumets.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Mafate_Malheur-Piton_des_Calumets.jpg",
+    "author": "Thouny",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "alt": "Vue du cirque de Mafate depuis Aurère"
+  },
+  "Promenade sur les berges de la Rivière du Mât": {
+    "commune": "Bras-Panon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/22/Rivi%C3%A8re_du_M%C3%A2t%2C_La_r%C3%A9union.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Rivi%C3%A8re_du_M%C3%A2t%2C_La_r%C3%A9union.jpg",
+    "author": "This photo has been taken by Matthieu Sontag (User:Mirgolth) and released under the licenses stated below. You are free to use it for any purpose as long as you credit me as author, Wikimedia Commons as site and follow the terms of the licenses. Could you be kind enough to leave me a message on this page to inform me about your use of this picture.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "La rivière du Mât"
+  },
+  "Balade en forêt de Notre-Dame-de-la-Paix": {
+    "commune": "Le Tampon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/7/77/Panneau-For%C3%AAt-Notre-Dame-de-la-Paix.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Panneau-For%C3%AAt-Notre-Dame-de-la-Paix.JPG",
+    "author": "Thierry Caro",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Panneau de la forêt Notre-Dame de la Paix"
   }
 })
 

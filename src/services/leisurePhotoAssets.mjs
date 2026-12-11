@@ -72,5 +72,13 @@ export const LEISURE_PHOTO_ASSETS = Object.freeze({
   "Musée des musiques et instruments – Maison Morange": "/images/leisure/7e378995d789e9092846.webp",
   "Visite guidée de la Saga du Rhum": "/images/leisure/8ed41ed7dc7c269c3cb2.webp",
   "Circuit découverte de la vallée de Langevin": "/images/leisure/a55aca49e13aa4eee40e.webp",
-  "Grand défilé de la Liberté – 20 Désanm": "/images/leisure/f095a6fafa35a80f257e.webp"
+  "Grand défilé de la Liberté – 20 Désanm": "/images/leisure/f095a6fafa35a80f257e.webp",
+  "Matinée culturelle en famille": "/images/leisure/4965af90a21dea0ae9f6.webp",
+  "Sortie familiale à Croc Parc": "/images/leisure/eec8f84d5fa3c7ed28c7.webp",
+  "Découverte du Domaine des Tourelles": "/images/leisure/7d43e922f46589b5fa31.webp",
+  "Découverte de l’Aquarium de La Réunion": "/images/leisure/63890721702cc35fdfe4.webp",
+  "Visite du Jardin des Parfums et des Épices": "/images/leisure/054c9f9124bf5b25e4da.webp",
+  "Randonnée d’Aurère à Îlet à Bourse": "/images/leisure/f709a347244eeadb971e.webp",
+  "Promenade sur les berges de la Rivière du Mât": "/images/leisure/8f1574f7c3fc1fc4dbe4.webp",
+  "Balade en forêt de Notre-Dame-de-la-Paix": "/images/leisure/ef701cf53f7739892831.webp"
 })
