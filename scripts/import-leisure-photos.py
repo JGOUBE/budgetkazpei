@@ -8,6 +8,8 @@ import pathlib
 import subprocess
 import urllib.parse
 import urllib.request
+import urllib.error
+import time
 from PIL import Image, ImageOps
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -30,6 +32,20 @@ for title, item in catalog.items():
         slug = hashlib.sha256(name.encode("utf-8")).hexdigest()[:20]
         target = OUT / (slug + ".webp")
         url = "https://upload.wikimedia.org/wikipedia/commons/" + digest[0] + "/" + digest[:2] + "/" + urllib.parse.quote(name, safe="")
+        # Reuse validated local files; never fetch the same original on every run.
+        if target.is_file():
+            try:
+                with Image.open(target) as check:
+                    if check.format != "WEBP" or max(check.size) > 360 or target.stat().st_size > 100_000:
+                        raise ValueError("Invalid cached thumbnail")
+                    check.verify()
+                assets[title] = "/images/leisure/" + target.name
+                print("CACHED", title)
+                continue
+            except Exception:
+                pass
+        # Keep requests sequential and spaced to reduce load on Commons.
+        time.sleep(3)
         request = urllib.request.Request(url, headers={"User-Agent": "BudgetKazPei/1.0 (bonjour@budgetkazpei.re; licensed thumbnail import)"})
         with urllib.request.urlopen(request, timeout=25) as response:
             if urllib.parse.urlsplit(response.geturl()).hostname != "upload.wikimedia.org":
@@ -54,6 +70,11 @@ for title, item in catalog.items():
         tmp.replace(target)
         assets[title] = "/images/leisure/" + target.name
         print("OK", title, len(payload), "bytes")
+    except urllib.error.HTTPError as exc:
+        print("SKIP", title, str(exc))
+        if exc.code == 429:
+            print("Rate limit reached; remaining images deferred. Retry-After:", exc.headers.get("Retry-After", "not supplied"))
+            break
     except Exception as exc:
         # Keep a previously imported, valid local file if a network refresh fails.
         print("SKIP", title, str(exc))
