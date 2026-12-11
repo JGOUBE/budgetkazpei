@@ -30,9 +30,14 @@ for title,commune,filename,alt in pending:
     author=val("Attribution") or val("Artist")
     src=info.get("url","")
     source=info.get("descriptionurl","")
-    if not re.fullmatch(r"CC BY(?:-SA)? [1-4]\.\d(?: [A-Z]{2})?",license) or not re.fullmatch(r"https?://creativecommons\.org/licenses/by(?:-sa)?/[1-4]\.\d/(?:[a-z]{2}/)?",license_url) or not author or urllib.parse.urlsplit(src).hostname!="upload.wikimedia.org" or urllib.parse.urlsplit(source).hostname!="commons.wikimedia.org":
-        print("SKIP license",title,license)
+    lic = urllib.parse.urlsplit(license_url)
+    valid_license = re.fullmatch(r"/licenses/by(?:-sa)?/[1-4]\.\d(?:/[a-z]{2})?/?", lic.path or "")
+    valid_label = re.fullmatch(r"CC BY(?:-SA)? [1-4]\.\d(?: [A-Z]{2})?", license)
+    if not valid_label or not valid_license or lic.hostname != "creativecommons.org" or lic.scheme not in ("http","https") or not author or urllib.parse.urlsplit(src).hostname != "upload.wikimedia.org" or urllib.parse.urlsplit(source).hostname != "commons.wikimedia.org":
+        print("SKIP license", title, repr(license), repr(license_url), "author present:", bool(author), "src host:", urllib.parse.urlsplit(src).hostname, "source host:", urllib.parse.urlsplit(source).hostname)
         continue
+    license_url = "https://creativecommons.org" + lic.path.rstrip("/") + "/"
+    source = "https://commons.wikimedia.org/wiki/File:" + urllib.parse.quote(p["title"].split(":",1)[1].replace(" ","_"),safe="")
     catalog[title]={"commune":commune,"src":src,"source":source,"author":author,"license":license,"licenseUrl":license_url.replace("http://","https://",1),"alt":alt}
     print("VERIFIED",title,license)
 source=FILE.read_text(encoding="utf-8")
