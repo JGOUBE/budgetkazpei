@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { BkIcons } from "../components/icons-budgetkazpei"
 import { loadPublishedGoodDeals } from "../services/retail/retailPromotionService"
 import { supabase } from "../services/supabase"
+import { getLeisurePhoto } from "../services/leisurePhotos.mjs"
 import { createColorAliases } from "../styles/designSystem"
 import { useTheme } from "../styles/ThemeProvider"
 
@@ -973,34 +974,6 @@ function AreaExplorerDialog({
   )
 }
 
-// Curated, individually verified image rights. No inferred matches or random photos.
-const LEISURE_PHOTOS = Object.freeze({
-  "Promenade à l’Anse des Cascades": {
-    commune: "Sainte-Rose",
-    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Cascade-Anse-des-Cascades.JPG/320px-Cascade-Anse-des-Cascades.JPG",
-    source: "https://commons.wikimedia.org/wiki/File:Cascade-Anse-des-Cascades.JPG",
-    author: "Thierry Caro",
-    license: "CC BY-SA 3.0",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
-    alt: "Une cascade de l’Anse des Cascades à Sainte-Rose",
-  },
-  "Visite de Kélonia, observatoire des tortues marines": {
-    commune: "Saint-Leu",
-    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Lepidochelys-olivacea-K%C3%A9lonia-1.JPG/330px-Lepidochelys-olivacea-K%C3%A9lonia-1.JPG",
-    source: "https://commons.wikimedia.org/wiki/File:Lepidochelys-olivacea-K%C3%A9lonia-1.JPG",
-    author: "Thierry Caro",
-    license: "CC BY-SA 3.0",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
-    alt: "Tortue olivâtre photographiée à Kélonia",
-  },
-})
-
-function getLeisurePhoto(deal) {
-  if (normalizeCategory(deal.category) !== "leisure") return null
-  const photo = Object.hasOwn(LEISURE_PHOTOS, deal.title) ? LEISURE_PHOTOS[deal.title] : null
-  return photo && deal.commune === photo.commune ? photo : null
-}
-
 function DealCard({ deal, isKreol, highlighted = false }) {
   const pageTheme = getGoodDealsThemeStyles()
   const categoryPalette = CATEGORY_OPTIONS.find(option => option.id === normalizeCategory(deal.category)) || CATEGORY_OPTIONS[0]
@@ -1090,6 +1063,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
               <a href={photo.source} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.author}</a>
               {" · "}
               <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.license}</a>
+              {" · "}{isKreol ? "Foto rédui" : "Photo redimensionnée"}
             </figcaption>
           </figure>
         )}
