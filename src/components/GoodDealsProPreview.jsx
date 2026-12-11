@@ -2,7 +2,28 @@ import { useEffect, useState } from "react"
 import { supabase } from "../services/supabase"
 
 const TABLE = "good_deal_pro_preview"
-const FIELDS = "owner_id,name,category,commune,coverage,description,website_url,social_url,contact_email,phone,selected_plan"
+const FIELDS = "owner_id,name,category,commune,coverage,description,website_url,social_url,contact_email,phone,selected_plan,review_state"
+const BUCKET = "good-deal-pro-preview-media"
+const SLOTS = [["logo","Logo","Logo"],["photo-1","Photo 1","Foto 1"],["photo-2","Photo 2","Foto 2"],["photo-3","Photo 3","Foto 3"]]
+async function toWebP(file) {
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 15*1024*1024) throw Error("invalid_image")
+  const url=URL.createObjectURL(file)
+  try {
+    const img=new Image()
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url})
+    if(!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight>50000000) throw Error("invalid_image")
+    const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight))
+    const canvas=document.createElement("canvas")
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale))
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height)
+    for(const quality of [.84,.65,.45]) {
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality))
+      if(blob?.type==="image/webp" && blob.size<=1048576) return blob
+    }
+    throw Error("invalid_image")
+  } finally {URL.revokeObjectURL(url)}
+}
 const CATEGORIES = [["local","Commerce local","Komers lokal"],["food","Restauration","Manzé"],["home","Maison et services","Kaz ek servis"],["transport","Transport","Transport"],["leisure","Loisirs et famille","Sorti ek famiy"]]
 
 export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fallback = null }) {
@@ -10,6 +31,9 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
   const [open,setOpen] = useState(false)
   const [busy,setBusy] = useState(false)
   const [message,setMessage] = useState("")
+  const [media,setMedia] = useState({})
+  const [mediaBusy,setMediaBusy] = useState(false)
+  const [mediaMessage,setMediaMessage] = useState("")
   const t = (fr,kr) => isKreol ? kr : fr
   useEffect(() => {
     let current = true
@@ -25,11 +49,57 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
     load()
     return () => {current=false}
   },[userId])
-  if(!userId || !draft || draft.owner_id !== userId) return fallback
+  const allowed = !!userId && draft?.owner_id === userId
+  useEffect(()=>{
+    if(!allowed || !open) return
+    let current=true
+    async function refresh(){
+      try {
+        const {data,error}=await supabase.storage.from(BUCKET).list(userId)
+        if(error) throw error
+        const files=new Set(data.map(f=>f.name))
+        const entries=await Promise.all(SLOTS.filter(([slot])=>files.has(slot+".webp")).map(async ([slot])=>{
+          const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(userId+"/"+slot+".webp",300)
+          if(error) throw error
+          return [slot,data.signedUrl]
+        }))
+        if(current) setMedia(Object.fromEntries(entries))
+      }catch{if(current) setMediaMessage(t("Impossible de charger les photos.","Pa réussi sarz bann foto."))}
+    }
+    refresh()
+    const timer=setInterval(refresh,240000)
+    return ()=>{current=false;clearInterval(timer)}
+  },[allowed,open,userId,isKreol])
+  if(!allowed) return fallback
+  async function editMedia(slot,file,remove=false) {
+    if(mediaBusy || busy) return
+    setMediaBusy(true);setMediaMessage("")
+    const path=userId+"/"+slot+".webp"
+    try {
+      if(remove) {
+        const {error}=await supabase.storage.from(BUCKET).remove([path])
+        if(error) throw error
+        setMedia(old=>{const next={...old};delete next[slot];return next})
+      } else {
+        const blob=await toWebP(file)
+        const {error}=await supabase.storage.from(BUCKET).upload(path,blob,{contentType:"image/webp",upsert:true,cacheControl:"0"})
+        if(error) throw error
+        const result=await supabase.storage.from(BUCKET).createSignedUrl(path,300)
+        if(result.error) throw result.error
+        setMedia(old=>({...old,[slot]:result.data.signedUrl}))
+      }
+      setMediaMessage(t("Photos mises à jour.","Bann foto lé azour."))
+    } catch {setMediaMessage(t("Impossible de modifier la photo. Choisissez un JPEG, PNG ou WebP de moins de 15 Mo.","Pa réussi modifi foto. Swazi in JPEG, PNG ou WebP mwins 15 Mo."))}
+    finally {setMediaBusy(false)}
+  }
   const change = (field,value) => {setDraft(d=>({...d,[field]:value}));setMessage("")}
   async function save(e) {
     e.preventDefault()
-    if(busy) return
+    if(busy || mediaBusy) return
+    const submit=e.nativeEvent.submitter?.value==="submitted"
+    if(submit && (draft.name.trim().length<2 || draft.commune.trim().length<2 || draft.description.trim().length<20 || (!draft.contact_email.trim() && !draft.phone.trim()))) {
+      setMessage(t("Renseignez le nom, la commune, une description d’au moins 20 caractères et un contact.","Mèt lo nom, kominn, in deskripsyon 20 karaktèr minimum ek in kontak."));return
+    }
     for(const field of ["website_url","social_url"]) {
       if(!draft[field].trim()) continue
       try {
@@ -42,9 +112,10 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
     setBusy(true);setMessage("")
     try {
       const payload = Object.fromEntries(FIELDS.split(",").filter(k=>k!=="owner_id").map(k=>[k,draft[k]]))
+      payload.review_state=submit?"submitted":"draft"
       const {data,error} = await supabase.from(TABLE).update(payload).eq("owner_id",userId).select(FIELDS).single()
       if(error || data?.owner_id!==userId) throw Error()
-      setDraft(data);setMessage(t("Brouillon enregistré.","Brouyon anrezistré."))
+      setDraft(data);setMessage(submit?t("Demande de validation enregistrée en test. Rien n’est publié.","Demand validasyon anrezistré an test. Rien lé publié."):t("Brouillon enregistré.","Brouyon anrezistré."))
     } catch {setMessage(t("Enregistrement impossible. Vérifiez votre connexion et votre accès.","Pa réussi anrezistré. Vérifi out koneksyon."))}
     finally {setBusy(false)}
   }
@@ -59,6 +130,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
     </div>
     {open && <form onSubmit={save} style={{display:"grid",gap:14}}>
       <p style={{margin:0,fontSize:13,color:colors.muted}}>{t("Brouillon privé : aucun paiement ni publication pendant les tests.","Brouyon privé : pa peyman ni piblikasyon pou le test.")}</p>
+      <p role="status" style={{margin:0,fontWeight:700,fontSize:13}}>{draft.review_state==="submitted"?t("Validation demandée (test)","Validasyon demandé (test)"):t("Brouillon","Brouyon")}</p>
       {field("name",t("Nom de l’activité","Nom aktivité"))}
       <label style={{display:"grid",gap:6,fontWeight:700,fontSize:13}}>{t("Catégorie","Kategori")}<select value={draft.category} onChange={e=>change("category",e.target.value)} style={inputStyle} disabled={busy}>{CATEGORIES.map(([v,fr,kr])=><option key={v} value={v}>{t(fr,kr)}</option>)}</select></label>
       {field("commune",t("Commune","Kominn"),"text",100)}
@@ -68,10 +140,12 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
       {field("social_url",t("Réseau social","Rézo sosyal"),"url",500)}
       {field("contact_email",t("Adresse e-mail professionnelle","Mail profesionèl"),"email",254)}
       {field("phone",t("Téléphone","Téléfon"),"tel",40)}
+      <div style={{display:"grid",gap:10}}><h3 style={{margin:0,fontSize:16}}>{t("Logo et photos","Logo ek bann foto")}</h3><p style={{margin:0,fontSize:12,color:colors.muted}}>{t("Ajoutez un logo et jusqu’à trois photos. Elles restent privées et sont enregistrées immédiatement.","Azout in logo ek ziska trwa foto. Bann foto i res privé ek i anrezistre toutswit.")}</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:10}}>{SLOTS.map(([slot,fr,kr])=><div key={slot} style={{display:"grid",gap:6,minWidth:0}}><strong style={{fontSize:13}}>{t(fr,kr)}</strong>{media[slot] && <img src={media[slot]} alt={t(fr,kr)} style={{width:"100%",height:100,objectFit:"contain"}}/>}<label style={{...buttonStyle,fontSize:12,textAlign:"center",display:"grid",alignItems:"center",cursor:mediaBusy||busy?"default":"pointer"}}>{media[slot]?t("Remplacer","Ranplasé"):t("Ajouter","Azouté")}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t(fr,kr)} disabled={mediaBusy||busy} style={{width:"100%",fontSize:11}} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file) editMedia(slot,file)}}/></label>{media[slot]&&<button type="button" disabled={mediaBusy||busy} style={{...buttonStyle,background:theme.cardBackground,fontSize:12}} onClick={()=>editMedia(slot,null,true)}>{t("Supprimer","Suprimé")}</button>}</div>)}</div>{mediaMessage&&<p role="status" style={{margin:0,fontSize:12}}>{mediaMessage}</p>}</div>
       <fieldset style={{margin:0,border:0,padding:0,display:"grid",gap:8}}><legend style={{fontWeight:700,marginBottom:8}}>{t("Formule envisagée","Formil swazir")}</legend>
         {[["monthly",t("2,99 € / mois","2,99 € / mwa")],["yearly",t("29,90 € / an","29,90 € / an")]].map(([v,label])=><label key={v} style={{display:"flex",gap:10,alignItems:"center",padding:12,border:"1px solid "+theme.border,borderRadius:10,background:draft.selected_plan===v?theme.greenSoft:theme.cardBackground}}><input type="radio" name="pro-preview-plan" value={v} checked={draft.selected_plan===v} onChange={()=>change("selected_plan",v)} disabled={busy}/>{label}</label>)}
       </fieldset>
-      <button type="submit" disabled={busy} style={buttonStyle}>{busy?t("Enregistrement…","Anrezistreman…"):t("Enregistrer mon brouillon","Anrezistré mon brouyon")}</button>
+      <button type="submit" value="draft" disabled={busy||mediaBusy} style={buttonStyle}>{busy?t("Enregistrement…","Anrezistreman…"):t("Enregistrer mon brouillon","Anrezistré mon brouyon")}</button>
+      <button type="submit" value="submitted" disabled={busy||mediaBusy} style={buttonStyle}>{t("Demander la validation (test)","Demand validasyon (test)")}</button>
       {message && <p role="status" style={{margin:0,fontSize:13}}>{message}</p>}
     </form>}
   </section>
