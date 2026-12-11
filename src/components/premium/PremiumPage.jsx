@@ -1,4 +1,6 @@
 import { useState } from "react"
+import PlayPremiumCheckout from "./PlayPremiumCheckout"
+import { isPlayBilling, managePlaySubscription } from "../../services/playBilling"
 import { supabase } from "../../services/supabase"
 import {
   BadgeCheck,
@@ -333,6 +335,7 @@ export default function PremiumPage({
     setBillingLoading(true)
     setBillingError("")
     try {
+      if (isPlayBilling()) { await managePlaySubscription(); return }
       const { data, error } = await supabase.functions.invoke("budgetkazpei-billing-portal", {
         body: {},
       })
@@ -424,7 +427,7 @@ export default function PremiumPage({
           )}
         </div>
 
-        {!subscriptionLoading && !hasPremiumAccess && <PremiumCheckout isKreol={isKreol} email={user?.email} />}
+        {!subscriptionLoading && !hasPremiumAccess && (isPlayBilling() ? <PlayPremiumCheckout key={user?.id || "anonymous"} isKreol={isKreol} user={user} /> : <PremiumCheckout isKreol={isKreol} email={user?.email} />)}
 
         <div
           style={{
