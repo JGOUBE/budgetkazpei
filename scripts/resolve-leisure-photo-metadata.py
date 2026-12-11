@@ -2,13 +2,12 @@
 import json, pathlib, re, html, subprocess, urllib.parse, urllib.request, unicodedata
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FILE = ROOT / "src/services/leisurePhotos.mjs"
-CANDIDATES = json.loads("[[\"Matinée culturelle en famille\",\"Saint-Denis\",\"Espace-Jeumon.JPG\",\"Ancien espace Jeumon, site de la Cité des Arts à Saint-Denis\"],[\"Sortie familiale à Croc Parc\",\"L'Étang-Salé\",\"Croc Parc, Étang Salé, Île de la Réunion.jpg\",\"Entrée de Croc Parc à L’Étang-Salé\"],[\"Découverte du Domaine des Tourelles\",\"La Plaine-des-Palmistes\",\"Domaine des Tourelles.jpg\",\"Domaine des Tourelles à la Plaine-des-Palmistes\"],[\"Découverte de l’Aquarium de La Réunion\",\"Saint-Paul\",\"Aquarium im Aquarium Réunion.jpg\",\"Bassin de l’aquarium de La Réunion\"],[\"Visite du Jardin des Parfums et des Épices\",\"Saint-Philippe\",\"Piper nigrum dsc00197.jpg\",\"Poivrier photographié au Jardin des Parfums et des Épices\"],[\"Randonnée d’Aurère à Îlet à Bourse\",\"La Possession\",\"Mafate Malheur-Piton des Calumets.jpg\",\"Vue du cirque de Mafate depuis Aurère\"],[\"Promenade sur les berges de la Rivière du Mât\",\"Bras-Panon\",\"Rivière du Mât, La réunion.jpg\",\"La rivière du Mât\"],[\"Balade en forêt de Notre-Dame-de-la-Paix\",\"Le Tampon\",\"Panneau-Forêt-Notre-Dame-de-la-Paix.JPG\",\"Panneau de la forêt Notre-Dame de la Paix\"]]")
+CANDIDATES = json.loads("[[\"Parcours autonome du patrimoine du Port\",\"Le Port\",\"LePort.JPG\",\"Vue générale de la ville du Port depuis la route de la Montagne\",true]]")
 def clean(value):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", "", value or "")).split())
 def norm(value):
     return unicodedata.normalize("NFC", value.replace("_", " ")).strip()
 catalog = json.loads(subprocess.check_output(["node","--input-type=module","-e","import {LEISURE_PHOTOS} from './src/services/leisurePhotos.mjs'; console.log(JSON.stringify(LEISURE_PHOTOS))"],cwd=ROOT,text=True))
-catalog.pop('Matinée culturelle en famille', None)
 pending = [r for r in CANDIDATES if r[0] not in catalog]
 if not pending:
     raise SystemExit(0)
@@ -17,7 +16,7 @@ req = urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+urllib.p
 with urllib.request.urlopen(req,timeout=30) as resp:
     data=json.load(resp)
 pages={norm(p["title"]):p for p in data.get("query",{}).get("pages",[]) if "missing" not in p}
-for title,commune,filename,alt in pending:
+for title,commune,filename,alt,illustration in pending:
     p=pages.get(norm("File:"+filename),{})
     infos=p.get("imageinfo",[])
     if not infos:
@@ -39,7 +38,7 @@ for title,commune,filename,alt in pending:
         continue
     license_url = "https://creativecommons.org" + lic.path.rstrip("/") + "/"
     source = "https://commons.wikimedia.org/wiki/File:" + urllib.parse.quote(p["title"].split(":",1)[1].replace(" ","_"),safe="")
-    catalog[title]={"commune":commune,"src":src,"source":source,"author":author,"license":license,"licenseUrl":license_url.replace("http://","https://",1),"alt":alt}
+    catalog[title]={"commune":commune,"src":src,"source":source,"author":author,"license":license,"licenseUrl":license_url.replace("http://","https://",1),"alt":alt,"illustration":illustration}
     print("VERIFIED",title,license)
 source=FILE.read_text(encoding="utf-8")
 start=source.index("export const LEISURE_PHOTOS = Object.freeze(")

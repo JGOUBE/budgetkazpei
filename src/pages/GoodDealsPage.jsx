@@ -1066,9 +1066,9 @@ function DealCard({ deal, isKreol, highlighted = false }) {
                 onError={() => setFailedPhoto(photo.src)}
                 style={{ display: "block", width: "100%", height: "auto", maxHeight: 140, objectFit: "contain", border: 0, borderRadius: 0, background: "transparent", boxShadow: "none" }} />
             </button>
-            {getDealContentKind(deal) === "event" && (
+            {(photo.illustration || getDealContentKind(deal) === "event") && (
               <span style={{ display: "block", marginTop: 4, color: pageTheme.secondaryText, fontSize: 10, lineHeight: 1.3, textAlign: "center" }}>
-                {isKreol ? "Foto du lieu" : "Photo du lieu"}
+                {photo.illustration ? (isKreol ? "Foto pou illistré" : "Photo d’illustration") : (isKreol ? "Foto du lieu" : "Photo du lieu")}
               </span>
             )}
             <dialog ref={photoDialogRef}

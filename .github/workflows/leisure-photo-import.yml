@@ -2,7 +2,7 @@ name: Import des photos de loisirs
 on:
   push:
     branches:
-      - feature/loisirs-photos-lot6
+      - feature/loisirs-photos-lot7
     paths:
       - .github/workflows/leisure-photo-import.yml
       - scripts/import-leisure-photos.py
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   import:
-    if: github.ref == 'refs/heads/feature/loisirs-photos-lot6'
+    if: github.ref == 'refs/heads/feature/loisirs-photos-lot7'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,4 +36,4 @@ jobs:
           git add -- public/images/leisure src/services/leisurePhotoAssets.mjs src/services/leisurePhotos.mjs
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Import verified licensed leisure thumbnails"
-          git push origin HEAD:refs/heads/feature/loisirs-photos-lot6
+          git push origin HEAD:refs/heads/feature/loisirs-photos-lot7

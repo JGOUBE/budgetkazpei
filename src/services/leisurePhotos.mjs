@@ -730,6 +730,256 @@ export const LEISURE_PHOTOS = Object.freeze({
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "alt": "Panneau de la forêt Notre-Dame de la Paix"
+  },
+  "Visite de la coopérative Provanille": {
+    "commune": "Bras-Panon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Vanilla_plantation_in_shader_dsc01168.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Vanilla_plantation_in_shader_dsc01168.jpg",
+    "author": "David Monniaux",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Plantation de vanille sous ombrière à la coopérative de Bras-Panon",
+    "illustration": false
+  },
+  "Découverte de la plantation de vanille Roulof": {
+    "commune": "Saint-André",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/9/90/Vanilla_plantation_dsc01187.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Vanilla_plantation_dsc01187.jpg",
+    "author": "David Monniaux",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Vanillier photographié à la Maison de la Vanille, Saint-André",
+    "illustration": true
+  },
+  "Visite de la plantation Vanilla Bourbon": {
+    "commune": "Sainte-Rose",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Vanilla_plantation_in_wood_dsc00190.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Vanilla_plantation_in_wood_dsc00190.jpg",
+    "author": "David Monniaux",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Liane de vanille cultivée à La Réunion",
+    "illustration": true
+  },
+  "Visite de la Maison du Curcuma": {
+    "commune": "Saint-Joseph",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/7/71/Curcuma_p%C3%A9%C3%AF.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Curcuma_p%C3%A9%C3%AF.jpg",
+    "author": "Guilleron",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Safran péï produit à La Réunion",
+    "illustration": true
+  },
+  "Atelier découverte à la Maison du Coco": {
+    "commune": "Saint-Leu",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Noix_de_coco_sur_le_cocotier_%283476055384%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Noix_de_coco_sur_le_cocotier_%283476055384%29.jpg",
+    "author": "mwanasimba from La Réunion",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "alt": "Noix de coco sur un cocotier, photo thématique",
+    "illustration": true
+  },
+  "Découverte de la Maison de l’Abeille": {
+    "commune": "Petite-Île",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/4/41/Persea_americana_flowers_3.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Persea_americana_flowers_3.JPG",
+    "author": "B.navez",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Abeille butinant un avocatier à La Réunion",
+    "illustration": true
+  },
+  "Visite du Domaine du Café Grillé": {
+    "commune": "Saint-Pierre",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Plantation_Cafe.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Plantation_Cafe.jpg",
+    "author": "Anne97432",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Plantation de café à La Réunion, photo thématique",
+    "illustration": true
+  },
+  "Marché artisanal couvert de Saint-Leu": {
+    "commune": "Saint-Leu",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/6/66/LE_MARCHE-04041.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:LE_MARCHE-04041.jpg",
+    "author": "Tchaosy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Marché forain de Saint-Paul, illustration des marchés réunionnais",
+    "illustration": true
+  },
+  "Marché forain du front de mer de Saint-Leu": {
+    "commune": "Saint-Leu",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Stpierre033.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Stpierre033.jpg",
+    "author": "Anne97432",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Marché forain de Saint-Pierre, illustration des marchés réunionnais",
+    "illustration": true
+  },
+  "Magik Noël": {
+    "commune": "Bras-Panon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Sapin de Noël à Grand Bassin, illustration des fêtes réunionnaises",
+    "illustration": true
+  },
+  "Marché de Noël de L’Étang-Salé": {
+    "commune": "L'Étang-Salé",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Stpierre033.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Stpierre033.jpg",
+    "author": "Anne97432",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Marché forain de Saint-Pierre, illustration des marchés réunionnais",
+    "illustration": true
+  },
+  "Marché de Noël de la Plaine des Cafres": {
+    "commune": "Le Tampon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Sapin de Noël à Grand Bassin, Le Tampon, illustration festive",
+    "illustration": true
+  },
+  "Marché de Noël du Tampon": {
+    "commune": "Le Tampon",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Sapin de Noël à Grand Bassin, Le Tampon, illustration festive",
+    "illustration": true
+  },
+  "Marché de Noël de Saint-Leu": {
+    "commune": "Saint-Leu",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/0/04/Combava_en_vente_sur_le_march%C3%A9_forain_de_Saint_Paul_%28La_R%C3%A9union%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Combava_en_vente_sur_le_march%C3%A9_forain_de_Saint_Paul_%28La_R%C3%A9union%29.jpg",
+    "author": "Marie-angele.joly",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Produits locaux sur le marché de Saint-Paul, illustration thématique",
+    "illustration": true
+  },
+  "Village de Noël de La Rivière": {
+    "commune": "Saint-Louis",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Sapin de Noël à Grand Bassin, illustration festive",
+    "illustration": true
+  },
+  "Marché de Noël de l’Éperon": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/6/66/LE_MARCHE-04041.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:LE_MARCHE-04041.jpg",
+    "author": "Tchaosy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Marché forain de Saint-Paul, illustration thématique",
+    "illustration": true
+  },
+  "Marché de Noël du Domaine des Palmiers": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/0/04/Combava_en_vente_sur_le_march%C3%A9_forain_de_Saint_Paul_%28La_R%C3%A9union%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Combava_en_vente_sur_le_march%C3%A9_forain_de_Saint_Paul_%28La_R%C3%A9union%29.jpg",
+    "author": "Marie-angele.joly",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Produits locaux sur le marché de Saint-Paul, illustration thématique",
+    "illustration": true
+  },
+  "Village de Noël de Sainte-Marie": {
+    "commune": "Sainte-Marie",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Chapelle_Saint-Joseph-Ouvrier_de_Grand-Bassin_christmas_tree.jpg",
+    "author": "Rémih",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Sapin de Noël à Grand Bassin, illustration festive",
+    "illustration": true
+  },
+  "M’Nout Terroir – village de Noël": {
+    "commune": "Salazie",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/0/04/Combava_en_vente_sur_le_march%C3%A9_forain_de_Saint_Paul_%28La_R%C3%A9union%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Combava_en_vente_sur_le_march%C3%A9_forain_de_Saint_Paul_%28La_R%C3%A9union%29.jpg",
+    "author": "Marie-angele.joly",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Produits du terroir réunionnais au marché de Saint-Paul",
+    "illustration": true
+  },
+  "Marché du terroir et de Noël": {
+    "commune": "Saint-Benoît",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Stpierre033.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Stpierre033.jpg",
+    "author": "Anne97432",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Marché forain de Saint-Pierre, illustration thématique",
+    "illustration": true
+  },
+  "Marché nocturne de Saint-Gilles – 12 décembre 2026": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/6/66/LE_MARCHE-04041.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:LE_MARCHE-04041.jpg",
+    "author": "Tchaosy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Marché forain de Saint-Paul, illustration thématique",
+    "illustration": true
+  },
+  "Fét Kaf – concert du Bisik": {
+    "commune": "Saint-Benoît",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Maloya03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Maloya03.jpg",
+    "author": "Anne97432",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "alt": "Danse traditionnelle de La Réunion, illustration de la Fèt Kaf",
+    "illustration": true
+  },
+  "Fèt Kaf dans les quartiers de Saint-Paul": {
+    "commune": "Saint-Paul",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/5/50/LE_MALOYA-06304.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:LE_MALOYA-06304.jpg",
+    "author": "Tchaosy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Danse maloya à La Réunion, illustration culturelle",
+    "illustration": true
+  },
+  "20 Désanm – Nout liberté, nout léritaz": {
+    "commune": "Saint-Pierre",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Simangavol2.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:Simangavol2.JPG",
+    "author": "ReporterIndpdt",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Spectacle de maloya sur le marché forain de Saint-Pierre, illustration culturelle",
+    "illustration": true
+  },
+  "Parcours autonome du patrimoine du Port": {
+    "commune": "Le Port",
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/82/LePort.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "source": "https://commons.wikimedia.org/wiki/File:LePort.JPG",
+    "author": "B.Navez",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": "Vue générale de la ville du Port depuis la route de la Montagne",
+    "illustration": true
   }
 })
 
