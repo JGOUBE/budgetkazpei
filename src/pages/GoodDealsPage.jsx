@@ -2176,8 +2176,8 @@ export default function GoodDealsPage({
           </div>
           <div style={{ color: COLORS.muted, fontSize: 13, lineHeight: 1.55, marginTop: 8 }}>
             {isKreol
-              ? "Chaque demande sera vérifié avant publication. Bann partenariat payant sera signalé clairement."
-              : "Chaque demande sera vérifiée avant publication. Les partenariats payants seront clairement signalés."}
+              ? "Lespas profesionèl lé an préparasyon. Bann piblikasyon i respekt pa bann règ i pé èt kasiet."
+              : "L’espace professionnel est en préparation. Les publications non conformes pourront être masquées."}
           </div>
         </div>
 
