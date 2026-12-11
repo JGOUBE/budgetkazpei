@@ -973,6 +973,79 @@ function AreaExplorerDialog({
   )
 }
 
+// Individually reviewed Commons photographs; exact title + commune avoids misleading matches.
+const LEISURE_PHOTOS = [
+  {
+    "title": "Découverte de la cascade Niagara",
+    "commune": "Sainte-Suzanne",
+    "file": "Cascade Niagara, Ile de la Réunion.jpg",
+    "author": "Durane974",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Cascade_Niagara%2C_Ile_de_la_R%C3%A9union.jpg/330px-Cascade_Niagara%2C_Ile_de_la_R%C3%A9union.jpg"
+  },
+  {
+    "title": "Promenade à l’Anse des Cascades",
+    "commune": "Sainte-Rose",
+    "file": "Anse des cascades, Parc National de La Réunion.jpg",
+    "author": "Manon2bray",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Anse_des_cascades%2C_Parc_National_de_La_R%C3%A9union.jpg/320px-Anse_des_cascades%2C_Parc_National_de_La_R%C3%A9union.jpg"
+  },
+  {
+    "title": "Découverte de la cascade Grand Galet",
+    "commune": "Saint-Joseph",
+    "file": "La Réunion.- La Cascade de Grand Galet.JPG",
+    "author": "Pierre André Leclercq",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/La_R%C3%A9union.-_La_Cascade_de_Grand_Galet.JPG?width=330"
+  },
+  {
+    "title": "Pique-nique et panorama au Cap Méchant",
+    "commune": "Saint-Philippe",
+    "file": "Panorama Cap Méchant - La Réunion.jpg",
+    "author": "Twinlions",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Panorama_Cap_M%C3%A9chant_-_La_R%C3%A9union.jpg?width=330"
+  },
+  {
+    "title": "Promenade au Jardin de l’État",
+    "commune": "Saint-Denis",
+    "file": "Vue du Jardin de l'État, jardin botanique historique de Saint-Denis à l'île de la Réunion..jpg",
+    "author": "Clemenceau Lauret",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Vue_du_Jardin_de_l'%C3%89tat%2C_jardin_botanique_historique_de_Saint-Denis_%C3%A0_l'%C3%AEle_de_la_R%C3%A9union..jpg?width=330"
+  },
+  {
+    "title": "Découverte de Notre-Dame des Laves",
+    "commune": "Sainte-Rose",
+    "file": "Église Notre-Dame-des-Laves - Vue générale - Piton Sainte-Rose Sainte-Rose La Réunion.jpg",
+    "author": "Clémenceau Lauret",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/%C3%89glise_Notre-Dame-des-Laves_-_Vue_g%C3%A9n%C3%A9rale_-_Piton_Sainte-Rose_Sainte-Rose_La_R%C3%A9union.jpg?width=330"
+  }
+]
+const LEISURE_PHOTO_LICENSE = "https://creativecommons.org/licenses/by-sa/4.0/"
+
+function LeisureDealPhoto({ photo }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return null
+  const source = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file.replaceAll(" ", "_"))}`
+  return (
+    <figure style={{ margin: 0, width: 104, flexShrink: 0 }}>
+      <img
+        src={photo.url}
+        alt=""
+        width={104}
+        height={76}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        style={{ display: "block", width: "100%", height: 76, objectFit: "contain", borderRadius: 10 }}
+      />
+      <figcaption style={{ color: COLORS.muted, fontSize: 10, lineHeight: 1.35, marginTop: 4, overflowWrap: "anywhere" }}>
+        <a href={source} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{photo.author} / Wikimedia Commons</a>
+        {" · "}
+        <a href={LEISURE_PHOTO_LICENSE} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>CC BY-SA 4.0</a>
+      </figcaption>
+    </figure>
+  )
+}
+
 function DealCard({ deal, isKreol, highlighted = false }) {
   const pageTheme = getGoodDealsThemeStyles()
   const categoryPalette = CATEGORY_OPTIONS.find(option => option.id === normalizeCategory(deal.category)) || CATEGORY_OPTIONS[0]
@@ -990,6 +1063,9 @@ function DealCard({ deal, isKreol, highlighted = false }) {
   const isVerified = Boolean(deal.business_is_verified)
   const lastVerificationText = getLastVerificationText(deal, isKreol)
   const CardIcon = permanentLeisure ? BkIcons.leisure : BkIcons.deals
+  const leisurePhoto = (permanentLeisure || getDealContentKind(deal) === "event")
+    ? LEISURE_PHOTOS.find(photo => normalizeSearchText(photo.title) === normalizeSearchText(deal.title) && normalizePlace(photo.commune) === normalizePlace(deal.commune))
+    : null
 
   return (
     <article
@@ -1046,7 +1122,9 @@ function DealCard({ deal, isKreol, highlighted = false }) {
         </div>
       </div>
 
-      <div style={{ minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: leisurePhoto ? 12 : 0 }}>
+        {leisurePhoto && <LeisureDealPhoto key={leisurePhoto.file} photo={leisurePhoto} />}
+        <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ color: COLORS.muted, fontSize: 12, fontWeight: 900, marginBottom: 5 }}>
           {deal.business_name || deal.businessName || deal.store_name || (isKreol ? "Bon plan lokal" : "Bon plan local")}
         </div>
@@ -1060,6 +1138,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
             {displayDescription}
           </p>
         )}
+        </div>
       </div>
 
       <div style={{ marginTop: "auto", display: "grid", gap: 9 }}>
