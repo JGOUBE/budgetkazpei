@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { supabase } from "../services/supabase"
 
 const TABLE = "good_deal_pro_preview"
-const FIELDS = "owner_id,name,category,commune,coverage,description,website_url,social_url,contact_email,phone,selected_plan,moderation_hidden,moderation_reason"
+const FIELDS = "owner_id,name,category,commune,coverage,description,website_url,social_url,contact_email,phone,selected_plan,moderation_hidden,moderation_reason,payment_state,payment_provider,paid_until"
 const BUCKET = "good-deal-pro-preview-media"
 const SLOTS = [["logo","Logo","Logo"],["photo-1","Photo 1","Foto 1"],["photo-2","Photo 2","Foto 2"],["photo-3","Photo 3","Foto 3"]]
 async function toWebP(file) {
@@ -31,6 +31,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
   const [open,setOpen] = useState(false)
   const [busy,setBusy] = useState(false)
   const [message,setMessage] = useState("")
+  const [checkoutReady,setCheckoutReady]=useState(false)
   const [admin,setAdmin]=useState(false)
   const [reviewNote,setReviewNote]=useState("")
   const [showPreview,setShowPreview]=useState(false)
@@ -74,9 +75,17 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
     return ()=>{current=false;clearInterval(timer)}
   },[allowed,open,userId,isKreol])
   useEffect(()=>{let current=true;if(allowed) supabase.rpc("good_deals_is_admin").then(({data,error})=>{if(current)setAdmin(!error&&data===true)}).catch(()=>{if(current)setAdmin(false)});return ()=>{current=false}},[allowed,userId])
+  useEffect(()=>{let current=true;if(allowed&&open) supabase.rpc("good_deal_pro_checkout_status").then(({data,error})=>{if(current)setCheckoutReady(!error&&data===true)}).catch(()=>{if(current)setCheckoutReady(false)});return ()=>{current=false}},[allowed,open,userId])
   if(!allowed) return fallback
   const locked=false
-  const statusLabel=draft.moderation_hidden?t("Fiche masquée","Fis kasiet"):t("Brouillon privé","Brouyon privé")
+  const paid=draft.payment_state==="active"&&Date.parse(draft.paid_until)>Date.now()
+  const playContext=typeof window.getDigitalGoodsService==="function"||document.referrer.startsWith("android-app://")
+  const statusLabel=draft.moderation_hidden?t("Fiche masquée","Fis kasiet"):paid?t("Abonnement actif","Abonman aktif"):t("Brouillon privé","Brouyon privé")
+  async function refreshPayment(){
+    if(busy||mediaBusy)return
+    setBusy(true);setMessage("")
+    try{const r=await supabase.functions.invoke("budgetkazpei-pro-stripe",{body:{action:"status"}});if(r.error||!r.data?.success)throw Error();const {data,error}=await supabase.from(TABLE).select(FIELDS).eq("owner_id",userId).single();if(error||!data)throw Error();setDraft(data);setMessage(t("Statut de l’abonnement actualisé.","Stati abonman lé azour."))}catch{setMessage(t("Impossible de vérifier le paiement pour le moment.","Pa réussi vérifi peyman pou le moman."))}finally{setBusy(false)}
+  }
   async function moderate(hidden) {
     if(!admin||busy||mediaBusy)return
     if(hidden&&reviewNote.trim().length<3){setMessage(t("Indiquez le motif du masquage.","Mèt lo motif pou kasiet."));return}
@@ -128,10 +137,14 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
     }
     setBusy(true);setMessage("")
     try {
-      const payload = Object.fromEntries(FIELDS.split(",").filter(k=>!["owner_id","moderation_hidden","moderation_reason"].includes(k)).map(k=>[k,draft[k]]))
+      const payload = Object.fromEntries(FIELDS.split(",").filter(k=>!["owner_id","moderation_hidden","moderation_reason","payment_state","payment_provider","paid_until"].includes(k)).map(k=>[k,draft[k]]))
       const {data,error} = await supabase.from(TABLE).update(payload).eq("owner_id",userId).select(FIELDS).single()
       if(error || data?.owner_id!==userId) throw Error()
-      setDraft(data);setMessage(submit?t("Fiche enregistrée. Le paiement sera disponible après raccordement des abonnements.","Fis anrezistré. Peyman sera disponib kan abonman i mars."):t("Brouillon enregistré.","Brouyon anrezistré."))
+      setDraft(data);
+      if(!submit){setMessage(t("Brouillon enregistré.","Brouyon anrezistré."));return}
+      if(playContext){setMessage(t("Le paiement Google Play est en préparation.","Peyman Google Play lé an préparasyon."));return}
+      if(!checkoutReady){setMessage(t("Fiche enregistrée. Le paiement reste fermé pendant les tests.","Fis anrezistré. Peyman i res fermé pandan test."));return}
+      try{const result=await supabase.functions.invoke("budgetkazpei-pro-stripe",{body:{action:"checkout"}});const url=result.data?.url;if(result.error||!result.data?.success||typeof url!=="string"||!url.startsWith("https://checkout.stripe.com/"))throw Error();window.location.assign(url)}catch{setMessage(t("Fiche enregistrée. Impossible d’ouvrir le paiement pour le moment.","Fis anrezistré. Pa réussi ouv peyman pou le moman."))}
     } catch {setMessage(t("Enregistrement impossible. Vérifiez votre connexion et votre accès.","Pa réussi anrezistré. Vérifi out koneksyon."))}
     finally {setBusy(false)}
   }
@@ -147,7 +160,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
       <div><h2 style={{fontSize:20,margin:"0 0 5px"}}>{t("Espace professionnel","Lespas profesionèl")}</h2><p style={{margin:0,fontSize:13,color:colors.muted}}>{t("Présentez votre activité aux Réunionnais.","Prézant out aktivité bann Rényoné.")}</p></div>
       <button type="button" onClick={()=>setOpen(!open)} aria-expanded={open} style={buttonStyle}>{open?t("Fermer","Fermé"):t("C’est par ici","Sé par isi")}</button>
     </div>
-    {open && <><div style={{display:"grid",gap:10}}><strong>{statusLabel}</strong>{draft.moderation_reason&&<p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{draft.moderation_reason}</p>}<button type="button" style={buttonStyle} onClick={()=>setShowPreview(v=>!v)}>{showPreview?t("Masquer l’aperçu","Kasiet lapèrsi"):t("Voir ma fiche","War mon fis")}</button>{showPreview&&<article style={{display:"grid",gap:10,padding:14,border:"1px solid "+theme.border,borderRadius:12}}><small>{t("Aperçu privé · non publié","Lapèrsi privé · pa publié")}</small>{media.logo&&<img src={media.logo} alt="Logo" style={{width:80,height:80,objectFit:"contain"}}/>}<h3 style={{margin:0,overflowWrap:"anywhere"}}>{draft.name||t("Nom de votre activité","Nom out aktivité")}</h3><span>{CATEGORIES.find(c=>c[0]===draft.category)?.[isKreol?2:1]} · {draft.coverage==="island"?t("Toute La Réunion","Toute La Rényon"):draft.commune}</span><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",margin:0}}>{draft.description}</p><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{SLOTS.slice(1).map(([slot,fr,kr])=>media[slot]&&<img key={slot} src={media[slot]} alt={t(fr,kr)} style={{width:100,height:90,objectFit:"contain"}}/>)}</div>{[draft.contact_email,draft.phone,draft.website_url,draft.social_url].filter(Boolean).map((value,i)=><div key={i} style={{overflowWrap:"anywhere",fontSize:13}}>{value}</div>)}</article>}{admin&&<section style={{display:"grid",gap:8,border:"1px solid "+theme.border,padding:12,borderRadius:12}}><strong>{t("Modération · test privé","Moderasyon · test privé")}</strong><label>{t("Motif du masquage","Motif pou kasiet")}<textarea value={reviewNote} onChange={e=>setReviewNote(e.target.value)} maxLength={1000} style={inputStyle} disabled={busy}/></label>{draft.moderation_hidden?<button type="button" style={buttonStyle} disabled={busy} onClick={()=>moderate(false)}>{t("Rétablir la visibilité (test)","Remèt vizibilité (test)")}</button>:<button type="button" style={buttonStyle} disabled={busy} onClick={()=>moderate(true)}>{t("Masquer la fiche (test)","Kasiet lo fis (test)")}</button>}</section>}</div><form onSubmit={save} style={{display:"grid",gap:14}}>
+    {open && <><div style={{display:"grid",gap:10}}><strong>{statusLabel}</strong>{paid&&<small>{t("Abonnement valable jusqu’au","Abonman i fini le")} {new Date(draft.paid_until).toLocaleDateString("fr-FR",{timeZone:"Indian/Reunion"})}</small>}{!playContext&&(checkoutReady||draft.payment_provider==="stripe")&&<button type="button" disabled={busy||mediaBusy} style={buttonStyle} onClick={refreshPayment}>{t("Actualiser mon abonnement","Mèt mon abonman azour")}</button>}{draft.moderation_reason&&<p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{draft.moderation_reason}</p>}<button type="button" style={buttonStyle} onClick={()=>setShowPreview(v=>!v)}>{showPreview?t("Masquer l’aperçu","Kasiet lapèrsi"):t("Voir ma fiche","War mon fis")}</button>{showPreview&&<article style={{display:"grid",gap:10,padding:14,border:"1px solid "+theme.border,borderRadius:12}}><small>{t("Aperçu privé · non publié","Lapèrsi privé · pa publié")}</small>{media.logo&&<img src={media.logo} alt="Logo" style={{width:80,height:80,objectFit:"contain"}}/>}<h3 style={{margin:0,overflowWrap:"anywhere"}}>{draft.name||t("Nom de votre activité","Nom out aktivité")}</h3><span>{CATEGORIES.find(c=>c[0]===draft.category)?.[isKreol?2:1]} · {draft.coverage==="island"?t("Toute La Réunion","Toute La Rényon"):draft.commune}</span><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",margin:0}}>{draft.description}</p><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{SLOTS.slice(1).map(([slot,fr,kr])=>media[slot]&&<img key={slot} src={media[slot]} alt={t(fr,kr)} style={{width:100,height:90,objectFit:"contain"}}/>)}</div>{[draft.contact_email,draft.phone,draft.website_url,draft.social_url].filter(Boolean).map((value,i)=><div key={i} style={{overflowWrap:"anywhere",fontSize:13}}>{value}</div>)}</article>}{admin&&<section style={{display:"grid",gap:8,border:"1px solid "+theme.border,padding:12,borderRadius:12}}><strong>{t("Modération · test privé","Moderasyon · test privé")}</strong><label>{t("Motif du masquage","Motif pou kasiet")}<textarea value={reviewNote} onChange={e=>setReviewNote(e.target.value)} maxLength={1000} style={inputStyle} disabled={busy}/></label>{draft.moderation_hidden?<button type="button" style={buttonStyle} disabled={busy} onClick={()=>moderate(false)}>{t("Rétablir la visibilité (test)","Remèt vizibilité (test)")}</button>:<button type="button" style={buttonStyle} disabled={busy} onClick={()=>moderate(true)}>{t("Masquer la fiche (test)","Kasiet lo fis (test)")}</button>}</section>}</div><form onSubmit={save} style={{display:"grid",gap:14}}>
       <p style={{margin:0,fontSize:13,color:colors.muted}}>{t("Brouillon privé : aucun paiement ni publication pendant les tests.","Brouyon privé : pa peyman ni piblikasyon pou le test.")}</p>
       <fieldset disabled={locked||busy||mediaBusy} style={{display:"grid",gap:14,border:0,padding:0,margin:0,minWidth:0}}>
       {field("name",t("Nom de l’activité","Nom aktivité"))}
@@ -165,7 +178,7 @@ export default function GoodDealsProPreview({ userId, isKreol, colors, theme, fa
         {[["monthly",t("2,99 € / mois","2,99 € / mwa")],["yearly",t("29,90 € / an","29,90 € / an")]].map(([v,label])=><label key={v} style={{display:"flex",gap:10,alignItems:"center",padding:12,border:"1px solid "+theme.border,borderRadius:10,background:draft.selected_plan===v?theme.greenSoft:theme.cardBackground}}><input type="radio" name="pro-preview-plan" value={v} checked={draft.selected_plan===v} onChange={()=>change("selected_plan",v)} disabled={busy}/>{label}</label>)}
       </fieldset>
       <button type="submit" value="draft" disabled={busy||mediaBusy} style={buttonStyle}>{busy?t("Enregistrement…","Anrezistreman…"):t("Enregistrer mon brouillon","Anrezistré mon brouyon")}</button>
-      <button type="submit" value="continue" disabled={busy||mediaBusy} style={buttonStyle}>{t("Continuer vers le paiement (test)","Kontinyé ver peyman (test)")}</button>
+      <button type="submit" value="continue" disabled={busy||mediaBusy||paid||!checkoutReady||playContext||draft.moderation_hidden} style={buttonStyle}>{checkoutReady&&!playContext?t("Continuer vers le paiement","Kontinyé ver peyman"):t("Paiement en préparation","Peyman an préparasyon")}</button>
       </fieldset>
     </form>{message && <p role="status" style={{margin:0,fontSize:13}}>{message}</p>}</>}
   </section>
