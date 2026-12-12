@@ -3,7 +3,7 @@ import { supabase } from "../../services/supabase"
 import { ds } from "../../styles/designSystem"
 
 export default function ProfessionalsAdmin({ language="fr" }) {
-  const kr=language==="kr"||language==="kreol"
+  const kr=language==="cr"||language==="kr"||language==="kreol"
   const t=(fr,k)=>kr?k:fr
   const [rows,setRows]=useState([])
   const [expanded,setExpanded]=useState(false)
