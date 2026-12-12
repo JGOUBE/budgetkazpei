@@ -131,10 +131,12 @@ Deno.serve(async req=>{
      const old=await stripe("checkout/sessions/"+encodeURIComponent(r.stripe_session_id))
      if(old.status==="open"&&typeof old.url==="string"&&old.url.startsWith("https://checkout.stripe.com/"))return reply(200,{success:true,url:old.url})
      if(old.status==="complete"){
-       if(id(old.subscription))await sync(db,id(old.subscription),"sync-"+crypto.randomUUID(),user.id)
-       return reply(409,{code:"MANAGE_EXISTING"})
-     }
-     if(old.status!=="expired")return reply(409,{code:"CHECKOUT_UNAVAILABLE"})
+       const subId=id(old.subscription)
+       if(!subId)return reply(409,{code:"MANAGE_EXISTING"})
+       const prior=await stripe("subscriptions/"+encodeURIComponent(subId))
+       if(prior.metadata?.bkp_scope!==SCOPE||prior.metadata?.owner_id!==user.id||!["canceled","incomplete_expired"].includes(prior.status))return reply(409,{code:"MANAGE_EXISTING"})
+       await sync(db,subId,"sync-"+crypto.randomUUID(),user.id)
+     }else if(old.status!=="expired")return reply(409,{code:"CHECKOUT_UNAVAILABLE"})
      const {error:del}=await db.from("good_deal_pro_checkout").delete().eq("owner_id",user.id).eq("attempt_id",r.attempt_id)
      if(del)throw Error("RESERVATION_FAILED")
      const next=await db.rpc("reserve_good_deal_pro_checkout",{p_owner:user.id,p_email:user.email})
