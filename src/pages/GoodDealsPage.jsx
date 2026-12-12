@@ -1913,6 +1913,33 @@ export default function GoodDealsPage({
   const activeCommune = activeArea.commune || ""
   const activeMicroRegion = activeArea.microRegion || getMicroRegion(activeCommune)
   const isExploringElsewhere = Boolean(selectedArea)
+  const [proListings,setProListings]=useState([])
+  useEffect(()=>{
+    let current=true, timer
+    setProListings([])
+    if(!user?.id||!CATEGORY_OPTIONS.some(c=>c.id===activeCategory))return
+    async function refresh(){
+      try{
+        const {data,error}=await supabase.functions.invoke("budgetkazpei-pro-listings",{body:{category:activeCategory}})
+        if(!current)return
+        if(error)throw error
+        const rows=Array.isArray(data?.listings)?data.listings:[]
+        setProListings(rows)
+        if(rows.length)timer=setTimeout(refresh,45000)
+      }catch{if(current)setProListings([])}
+    }
+    refresh()
+    return()=>{current=false;clearTimeout(timer)}
+  },[user?.id,activeCategory,reloadKey])
+  const visibleProListings=proListings.filter(row=>{
+    if(activeCategory==="leisure"&&leisureView!=="permanent_leisure")return false
+    if(activeCategory!=="all"&&row.category!==activeCategory)return false
+    if(row.coverage==="island"||activeArea.type==="all")return true
+    if(activeCommune)return normalizePlace(row.commune)===normalizePlace(activeCommune)
+    return Boolean(activeMicroRegion&&getMicroRegion(row.commune)===activeMicroRegion)
+  })
+  const safeProLink=value=>{try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:null}catch{return null}}
+
 
   function handleAreaSelect(area) {
     const selectedProfileCommune = area.type === "commune" &&
@@ -2409,6 +2436,22 @@ export default function GoodDealsPage({
         />
       )}
 
+      {visibleProListings.length>0&&<section style={{display:"grid",gap:12}}>
+        <h3 style={{fontSize:17,margin:0,color:COLORS.text}}>{isKreol?"Bann profesionèl":"Professionnels"}</h3>
+        <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"repeat(3,minmax(0,1fr))",gap:14}}>
+        {visibleProListings.map(row=><article key={row.owner_id} style={{display:"grid",gap:10,padding:14,minWidth:0,border:"1px solid "+pageTheme.border,borderRadius:16,background:pageTheme.cardBackground,color:COLORS.text}}>
+          <small style={{color:COLORS.muted}}>{isKreol?"Piblikasyon payant":"Publication sponsorisée"}</small>
+          {row.photos?.logo&&<img src={row.photos.logo} alt="" style={{width:64,height:64,objectFit:"contain"}}/>}
+          <h4 style={{fontSize:17,margin:0,overflowWrap:"anywhere"}}>{row.name}</h4>
+          <div style={{fontSize:13,color:COLORS.muted}}>{row.coverage==="island"?(isKreol?"Toute La Rényon":"Toute La Réunion"):row.commune}</div>
+          <p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{row.description}</p>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{["photo-1","photo-2","photo-3"].map(slot=>row.photos?.[slot]&&<img key={slot} src={row.photos[slot]} alt={isKreol?"Foto aktivité":"Photo de l’activité"} style={{width:"min(100%,100px)",height:85,objectFit:"contain"}}/>)}</div>
+          {row.phone&&<span style={{overflowWrap:"anywhere"}}>{row.phone}</span>}
+          {row.contact_email&&<span style={{overflowWrap:"anywhere"}}>{row.contact_email}</span>}
+          {[["website_url","Site internet","Sit internet"],["social_url","Réseau social","Rézo sosyal"]].map(([key,fr,kr])=>safeProLink(row[key])&&<a key={key} href={safeProLink(row[key])} target="_blank" rel="noopener noreferrer" style={{color:COLORS.text,overflowWrap:"anywhere"}}>{isKreol?kr:fr}</a>)}
+        </article>)}
+        </div>
+      </section>}
       {activeCategory === "" ? null : loading ? (
         <LoadingDealsState isKreol={isKreol} />
       ) : error ? (
@@ -2431,7 +2474,7 @@ export default function GoodDealsPage({
             </div>
           </div>
         ))
-      ) : (
+      ) : visibleProListings.length>0 ? null : (
         <EmptyDealsState
           commune={activeAreaLabel}
           isKreol={isKreol}
