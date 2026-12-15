@@ -146,6 +146,7 @@ function createPersistenceMocks(options: { failAt?: string, delayCreate?: boolea
     validateReceipt: [],
     syncShoppingItemsFromReceipt: [],
     syncAnonymizedMarketReceipt: [],
+    syncVerifiedReceiptCatalogOnly: [],
     createScanMetric: [],
   }
   let receiptIndex = 0
@@ -185,6 +186,11 @@ function createPersistenceMocks(options: { failAt?: string, delayCreate?: boolea
         calls.syncAnonymizedMarketReceipt.push({ receiptId })
         maybeFail("syncAnonymizedMarketReceipt")
         return { ok: true }
+      },
+      syncVerifiedReceiptCatalogOnly: async (receiptId: string) => {
+        calls.syncVerifiedReceiptCatalogOnly.push({ receiptId })
+        maybeFail("syncVerifiedReceiptCatalogOnly")
+        return { ok: true, scheduled: true }
       },
       createScanMetric: async (args: any) => {
         calls.createScanMetric.push(args)
@@ -725,6 +731,39 @@ export async function runReceiptScannerFrontRegressionFixtures(): Promise<Regres
   results.push(assertEqual("persist-trusted-market-service-only", trustedPersistenceMocks.calls.syncAnonymizedMarketReceipt.length, 1))
   results.push(assertEqual("persist-trusted-not-user-validated", trustedPersistenceMocks.calls.validateReceipt[0]?.items?.[0]?.item_status, "trusted"))
 
+  // A fully reconciled ticket may still have the Python partial status because
+  // of line-level warnings. The independent catalog path must not be blocked.
+  const balancedPartialResponse: ReceiptScanResponse = {
+    ...mixedPartialResponse,
+    should_feed_market_database: false,
+    should_feed_verified_articles: true,
+    budget_amount: 10.5,
+    unattributed_amount: null,
+    receipt: {
+      ...mixedPartialResponse.receipt,
+      declared_item_count: 2,
+      counted_quantity: 2,
+      product_line_count: 2,
+      items_total: 10.5,
+      article_total: 10.5,
+      immediate_discount_total: 0,
+      payable_total: 10.5,
+      total: 10.5,
+    },
+  }
+  const balancedPartialDraft = mapPythonScanToDraft(balancedPartialResponse)
+  const balancedPartialMocks = createPersistenceMocks()
+  const balancedPartialSaved = await persistPythonScanResult({
+    userId: "user-1",
+    draft: balancedPartialDraft,
+    items: balancedPartialDraft.items,
+    state: createPythonScanPersistenceState(),
+    services: balancedPartialMocks.services,
+  })
+  results.push(assertEqual("balanced-partial-saved", balancedPartialSaved.status, "saved"))
+  results.push(assertEqual("balanced-partial-catalog-only", balancedPartialMocks.calls.syncVerifiedReceiptCatalogOnly.length, 1))
+  results.push(assertEqual("balanced-partial-market-still-blocked", balancedPartialMocks.calls.syncAnonymizedMarketReceipt.length, 0))
+
   const partialPersistenceMocks = createPersistenceMocks()
   const partialDraft = mapPythonScanToDraft(partialResponse)
   const partialPersisted = await persistPythonScanResult({
@@ -760,6 +799,7 @@ export async function runReceiptScannerFrontRegressionFixtures(): Promise<Regres
   results.push(assertEqual("persist-partial-mixed-shopping-fed", mixedPartialPersistenceMocks.calls.syncShoppingItemsFromReceipt.length, 1))
   results.push(assertEqual("persist-partial-mixed-shopping-count", mixedPartialPersistenceMocks.calls.syncShoppingItemsFromReceipt[0]?.items?.length, 1))
   results.push(assertEqual("persist-partial-mixed-no-market", mixedPartialPersistenceMocks.calls.syncAnonymizedMarketReceipt.length, 0))
+  results.push(assertEqual("unbalanced-partial-no-catalog", mixedPartialPersistenceMocks.calls.syncVerifiedReceiptCatalogOnly.length, 0))
 
   const discountedPersistenceMocks = createPersistenceMocks()
   const discountedPersisted = await persistPythonScanResult({
