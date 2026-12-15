@@ -5,6 +5,12 @@ param(
   [Parameter(Mandatory=$true)][string]$Alias
 )
 $ErrorActionPreference = 'Stop'
+$studioJava = 'C:\Program Files\Android\Android Studio\jbr'
+if (Test-Path (Join-Path $studioJava 'bin\jarsigner.exe')) {
+  $env:JAVA_HOME = $studioJava
+  $env:Path = (Join-Path $studioJava 'bin') + ';' + $env:Path
+}
+if (-not (Get-Command jarsigner -ErrorAction SilentlyContinue)) { throw 'Java JDK / jarsigner not found' }
 function Invoke-Checked {
   param([string]$Exe,[string[]]$Arguments)
   & $Exe @Arguments
