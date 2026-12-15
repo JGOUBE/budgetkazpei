@@ -14,7 +14,7 @@ function anonKey() {
   return key
 }
 
-async function postMarketObservation(receiptId: string, action: "sync" | "delete") {
+async function postMarketObservation(receiptId: string, action: "sync" | "delete" | "catalog") {
   const cleanReceiptId = String(receiptId || "").trim()
   if (!cleanReceiptId) {
     return { ok: false, skipped: true, reason: "missing_receipt_id" }
@@ -52,7 +52,7 @@ async function postMarketObservation(receiptId: string, action: "sync" | "delete
   }
 }
 
-async function safeMarketObservation(receiptId: string, action: "sync" | "delete") {
+async function safeMarketObservation(receiptId: string, action: "sync" | "delete" | "catalog") {
   try {
     return await postMarketObservation(receiptId, action)
   } catch (error) {
@@ -69,4 +69,9 @@ export async function syncAnonymizedMarketReceipt(receiptId: string) {
 
 export async function deleteAnonymizedMarketReceipt(receiptId: string) {
   return safeMarketObservation(receiptId, "delete")
+}
+
+// Catalog enrichment is distinct from publishing collective market observations.
+export async function syncVerifiedReceiptCatalogOnly(receiptId: string) {
+  return safeMarketObservation(receiptId, "catalog")
 }
