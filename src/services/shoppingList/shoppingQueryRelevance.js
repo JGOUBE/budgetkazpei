@@ -63,6 +63,11 @@ export function isTableEggProduct(row = {}) {
 export function normalizeShoppingSearchText(value = "") {
   const normalized = normalizeShoppingQuery(value)
     .replace(/\b(?:cotons?\s+tiges?|cotontiges?)\b/g, "cotontige")
+    // Expand only well-defined receipt abbreviations for search, never identity or price matching.
+    .replace(/\bsce\b/g, "sauce")
+    .replace(/\b(sirop\s+)menth\b/g, "$1menthe")
+    .replace(/\b(oeufs?)\s+p\s+air\b/g, "$1 plein air")
+    .replace(/\b(?:de|du|des|d)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim()
   // Both "coton" and "cotons" should retrieve "cotons-tiges".
