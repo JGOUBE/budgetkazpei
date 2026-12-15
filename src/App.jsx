@@ -48,6 +48,7 @@ import GoodDealsReviewPage from "./pages/admin/GoodDealsReviewPage"
 import RetailPriceValidationPage from "./pages/admin/RetailPriceValidationPage"
 import AdvisorRestrictionsPage from "./pages/admin/AdvisorRestrictionsPage"
 import PremiumLandingPage from "./pages/PremiumLandingPage"
+import { isPlayBilling } from "./services/playBilling"
 import PublicHomePage from "./pages/PublicHomePage"
 import PrivacyPage from "./pages/PrivacyPage"
 import LegalNoticesPage from "./pages/LegalNoticesPage"
@@ -108,6 +109,10 @@ export default function App() {
   if (route.page === "suppression-compte") return <SuppressionComptePage />
   if (route.page === "reset-password") return <ResetPasswordPage />
   if (route.page === "premium") {
+    if (isPlayBilling()) {
+      if (!auth.user) return <RouteRedirect to={LOGIN_ROUTE} />
+      return <BudgetKazPeiApp key={auth.user.id} auth={auth} initialAppSection="premium" initialPathname={APP_ROUTE} />
+    }
     return <PremiumLandingPage isAuthenticated={Boolean(auth.user)} email={auth.user?.email} />
   }
 
