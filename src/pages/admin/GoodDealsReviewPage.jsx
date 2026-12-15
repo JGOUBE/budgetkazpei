@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { supabase } from "../../services/supabase"
 import { ds } from "../../styles/designSystem"
-import ProfessionalsAdmin from "./ProfessionalsAdmin"
 
 function toDateTimeInput(value) {
   if (!value) return ""
@@ -292,7 +291,6 @@ export default function GoodDealsReviewPage({
 
   return (
     <div style={{ display: "grid", gap: 18 }}>
-      {initialContentKind === "all" && <ProfessionalsAdmin language={language} />}
       <div
         style={{
           background: `linear-gradient(135deg, ${ds.surface}, ${ds.elevated})`,
