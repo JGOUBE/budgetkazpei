@@ -147,3 +147,15 @@ const privateAliasResult = rankShoppingSuggestionGroups({
 }, "pain au lait curcuma MiKif x8", { limit: 1 });
 assert.deepEqual(privateAliasResult.catalog.map(row => row.key), ["catalog:mikif"]);
 console.log("OK: alias-backed products can rank as exact catalog matches without leaking raw OCR labels.");
+
+// Regression: receipt abbreviations must remain discoverable by natural French queries.
+for (const [label, query] of [
+  ["SCE ANDALOUSE SOUPL,249G", "sauce andalouse"],
+  ["SIROP MENTH.SS SUCRE BIDON 75C", "sirop de menthe"],
+  ["COQUES EN PAT X18 OEUFS P.AIR", "œufs plein air x18"],
+]) {
+  assert.ok(getShoppingCatalogSuggestionScore(label, query) >= 0, query)
+}
+assert.equal(getShoppingCatalogSuggestionScore("SIROP GRENADINE 75CL", "sirop de menthe"), -1)
+assert.equal(getShoppingCatalogSuggestionScore("SCE BARBECUE 249G", "sauce andalouse"), -1)
+console.log("OK: receipt abbreviations are searchable without merging different flavors.")
