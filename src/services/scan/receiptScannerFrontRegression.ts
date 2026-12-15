@@ -1,3 +1,4 @@
+import { PREMIUM_PLUS_SAFETY_SCAN_LIMIT } from "../../config/plans.js"
 import { formatReceiptQuotaLabelFr, resolveReceiptQuotaState } from "../../features/receipts/hooks/useReceiptQuota"
 import { MONTHLY_SCAN_QUOTA_MESSAGE, ReceiptScannerApiError, scanLongReceiptWithApi, scanSingleReceiptWithApi } from "./receiptScannerApi"
 import {
@@ -237,29 +238,29 @@ export async function runReceiptScannerFrontRegressionFixtures(): Promise<Regres
     source: "scan_usage",
   })
   results.push(assertEqual("quota-free-server-plan", freeQuota.plan, "free"))
-  results.push(assertEqual("quota-free-1-on-1-label", formatReceiptQuotaLabelFr(freeQuota), "Analyses IA : 1 / 1 — Gratuit"))
+  results.push(assertEqual("quota-free-discovery-label", formatReceiptQuotaLabelFr(freeQuota), "Scanner découverte"))
   const premiumQuota = resolveReceiptQuotaState({
     usage: { used: 9, aiUsed: 9, manualUsed: 0, plan: "premium" },
     fallbackPlan: "free",
     source: "scan_usage",
   })
-  results.push(assertEqual("quota-premium-9-on-10-label", formatReceiptQuotaLabelFr(premiumQuota), "Analyses IA : 9 / 10 — Premium"))
+  results.push(assertEqual("quota-premium-commercial-label", formatReceiptQuotaLabelFr(premiumQuota), "Scanner Premium"))
   const premiumPlusQuota = resolveReceiptQuotaState({
     usage: { used: 27, aiUsed: 27, manualUsed: 0, plan: "premium_plus" },
     fallbackPlan: "free",
     source: "scan_usage",
   })
   const premiumPlusLabel = formatReceiptQuotaLabelFr(premiumPlusQuota)
-  results.push(assertEqual("quota-premium-plus-unlimited-label", premiumPlusLabel, "Analyses IA illimitées — Premium+"))
+  results.push(assertEqual("quota-premium-plus-commercial-label", premiumPlusLabel, "Scanner Premium"))
   results.push(assertFalse("quota-premium-plus-label-hides-digits", /\d/.test(premiumPlusLabel)))
-  results.push(assertFalse("quota-premium-plus-label-hides-safety-limit", premiumPlusLabel.includes("50")))
+  results.push(assertFalse("quota-premium-plus-label-hides-safety-limit", premiumPlusLabel.includes(String(PREMIUM_PLUS_SAFETY_SCAN_LIMIT))))
   const premiumPlusSafetyQuota = resolveReceiptQuotaState({
-    usage: { used: 50, aiUsed: 50, manualUsed: 0, plan: "premium_plus" },
+    usage: { used: PREMIUM_PLUS_SAFETY_SCAN_LIMIT, aiUsed: PREMIUM_PLUS_SAFETY_SCAN_LIMIT, manualUsed: 0, plan: "premium_plus" },
     fallbackPlan: "free",
     source: "scan_usage",
   })
   results.push(assertTrue("quota-premium-plus-safety-flag", premiumPlusSafetyQuota.safetyLimitReached))
-  results.push(assertEqual("quota-premium-plus-safety-label-stays-commercial", formatReceiptQuotaLabelFr(premiumPlusSafetyQuota), "Analyses IA illimitées — Premium+"))
+  results.push(assertEqual("quota-premium-plus-safety-label-stays-commercial", formatReceiptQuotaLabelFr(premiumPlusSafetyQuota), "Scanner Premium"))
   results.push(assertTrue("quota-refresh-after-python-success", shouldRefreshQuotaAfterPythonScan({ engineUsed: "python" })))
 
   const quotaApiError = new ReceiptScannerApiError({
