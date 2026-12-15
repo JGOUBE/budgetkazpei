@@ -133,6 +133,9 @@ async function readOwnedReceipt(
       validation_status,
       is_food_ticket,
       duplicate_confirmed,
+      duplicate_of_receipt_id,
+      hidden_at,
+      removed_from_history_at,
       receipt_items (
         id,
         name,
@@ -288,7 +291,7 @@ Deno.serve(async (req) => {
     const receiptId = String(body.receipt_id || "").trim();
     const action = String(body.action || "").trim();
 
-    if (!UUID_PATTERN.test(receiptId) || !["sync", "delete"].includes(action)) {
+    if (!UUID_PATTERN.test(receiptId) || !["sync", "delete", "catalog"].includes(action)) {
       return jsonResponse({ ok: false, error: "invalid_payload" }, 400);
     }
 
@@ -308,15 +311,33 @@ Deno.serve(async (req) => {
     // Do not delay the existing scan synchronization (the mobile client has a
     // short request timeout). Supabase keeps this independently managed task
     // alive after the HTTP response with EdgeRuntime.waitUntil.
-    const catalogJob = syncVerifiedReceiptCatalog(supabaseAdmin, receipt)
-      .then(catalog => console.info("[catalog-sync] summary", catalog))
-      .catch(catalogError => {
-        console.warn("[catalog-sync] nonblocking failure",
-          catalogError instanceof Error ? catalogError.message : "unknown");
-      });
+    const catalogEligible = receipt.hidden_at == null && receipt.removed_from_history_at == null
+      && receipt.duplicate_of_receipt_id == null && receipt.duplicate_confirmed !== true
+      && receipt.validation_status === "validated" && receipt.is_food_ticket === true && isReliableDate(receipt);
+    if (action === "catalog" && !catalogEligible) {
+      return jsonResponse({ ok: true, skipped: true, reason: "receipt_not_eligible" });
+    }
+    const catalogJob = catalogEligible
+      ? syncVerifiedReceiptCatalog(supabaseAdmin, receipt)
+        .then(async catalog => {
+          console.info("[catalog-sync] summary", catalog);
+          if (action === "catalog") {
+            // The owner-scoped RPC links only exact verified identities, after learning.
+            const { error } = await supabaseUser.rpc("shopping_link_verified_receipt_items", { p_receipt_id: receiptId });
+            if (error) console.warn("[catalog-sync] exact linking unavailable", error.message);
+          }
+        })
+        .catch(catalogError => {
+          console.warn("[catalog-sync] nonblocking failure",
+            catalogError instanceof Error ? catalogError.message : "unknown");
+        })
+      : Promise.resolve();
     const edgeRuntime = (globalThis as any).EdgeRuntime;
-    if (typeof edgeRuntime?.waitUntil === "function") edgeRuntime.waitUntil(catalogJob);
+    const scheduled = typeof edgeRuntime?.waitUntil === "function";
+    if (scheduled) edgeRuntime.waitUntil(catalogJob);
     else await catalogJob; // Local Deno fallback without the hosted Edge runtime.
+    // Never enter the separate market-observation write/delete path for a catalog-only request.
+    if (action === "catalog") return jsonResponse({ ok: true, scheduled });
 
     const storeResolution = await resolveStore(supabaseAdmin, receipt);
     const storeId = storeResolution.storeId;

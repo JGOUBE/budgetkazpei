@@ -53,7 +53,7 @@ export function isTableEggQuery(query = "") {
 export function isTableEggProduct(row = {}) {
   const label = normalizeShoppingQuery(typeof row === "string" ? row :
     row.label || row.productName || row.product_name || row.display_name || row.name)
-  if (!label || /\b(lompe|poisson|caviar|boeuf)\b/.test(label)) return false
+  if (!label || /\b(lompe|poisson|caviar|boeuf|cabillaud|saumon|tarama|truite)\b/.test(label)) return false
   return /(?:^|\s)oeufs?(?:\s|$)/.test(label)
 }
 
@@ -63,6 +63,14 @@ export function isTableEggProduct(row = {}) {
 export function normalizeShoppingSearchText(value = "") {
   const normalized = normalizeShoppingQuery(value)
     .replace(/\b(?:cotons?\s+tiges?|cotontiges?)\b/g, "cotontige")
+    // Expand only well-defined receipt abbreviations for search, never identity or price matching.
+    .replace(/\bsce\b/g, "sauce")
+    .replace(/\b(sirop\s+)menth\b/g, "$1menthe")
+    .replace(/\b(oeufs?)\s+p\s+air\b/g, "$1 plein air")
+    .replace(/\bsirop\s+(?:de\s+)?menthe\b/g, "sirop menthe")
+    .replace(/\b(sirop\s+menthe\s+)ss\s+sucre\b/g, "$1sans sucre")
+    .replace(/\b(sauce\s+andalouse\s+)soupl\b/g, "$1souple")
+    .replace(/\b(cacahuetes?\s+)gril\s+sal\b/g, "$1grillees salees")
     .replace(/\s+/g, " ")
     .trim()
   // Both "coton" and "cotons" should retrieve "cotons-tiges".

@@ -1,3 +1,4 @@
+import { normalizeReceiptDisplayName } from "./receiptLabelNormalization.js"
 import { runSmartScan, runSmartScanLongTicket, type ScanEngineOptions } from "./scanEngine"
 import { ReceiptScannerApiError, normalizeLongReceiptFiles, scanLongReceiptWithApi, scanSingleReceiptWithApi, type ReceiptScannerApiOptions } from "./receiptScannerApi"
 import type { LongReceiptFiles, ReceiptScannerEngineMode, ReceiptScannerResult, ReceiptScanItem, ReceiptScanResponse } from "./receiptScannerTypes"
@@ -48,11 +49,13 @@ export function mapPythonScanToDraft(response: ReceiptScanResponse) {
     ? (response.items || []).map((item, index) => {
         const qualityStatus = itemStatus(item, response)
         const trusted = qualityStatus === "trusted"
+        const originalName = item.canonical_name || item.raw_name || ""
+        const readableName = trusted ? normalizeReceiptDisplayName(originalName, receipt.store_name || "") : originalName
 
         return {
-          name: item.canonical_name || item.raw_name || "Produit à vérifier",
+          name: readableName || "Produit à vérifier",
           ocr_name: item.raw_name || "",
-          corrected_name: item.canonical_name || item.raw_name || "",
+          corrected_name: readableName,
           quantity: item.quantity ?? 1,
           unit_price: item.unit_price ?? "",
           total_price: item.total_price ?? "",

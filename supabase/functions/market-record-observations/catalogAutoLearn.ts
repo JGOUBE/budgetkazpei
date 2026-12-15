@@ -274,6 +274,10 @@ async function addPrice(admin: Client, productId: string, line: Line, receipt: R
   if (!Number.isFinite(at.valueOf()) || at.getTime() > now.getTime()+86400000 || at.getTime() < now.getTime()-365*86400000) return false;
   const quantity = money(line.quantity ?? 1);
   const total = money(line.total_price);
+  // Only countable packs are safe to publish as pack prices. Measured or
+  // ambiguous quantities must not be interpreted as a number of packs.
+  const lineUnit = normOne(line.unit);
+  if (!Number.isInteger(quantity) || quantity <= 0 || !["", "piece", "pieces", "unite", "unites", "pack", "lot"].includes(lineUnit)) return false;
   const price = Math.round(total / quantity *100)/100;
   if (!Number.isFinite(price) || price <=0 || price >500) return false;
   const perUnit = money(line.unit_price);
