@@ -1007,6 +1007,7 @@ function BudgetKazPeiApp({
 
         {activeNav === "goodDealsAdminReview" && (
           <GoodDealsReviewPage
+            language={lang}
             user={user}
             profile={profile}
             profileLoading={profileLoading}

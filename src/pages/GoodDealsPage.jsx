@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import GoodDealsProPreview from "../components/GoodDealsProPreview"
 import { BkIcons } from "../components/icons-budgetkazpei"
 import { loadPublishedGoodDeals } from "../services/retail/retailPromotionService"
 import { supabase } from "../services/supabase"
+import { LEISURE_PHOTOS, getLeisurePhoto } from "../services/leisurePhotos.mjs"
 import { createColorAliases } from "../styles/designSystem"
 import { useTheme } from "../styles/ThemeProvider"
 
 const COLORS = createColorAliases()
 const REUNION_TIME_ZONE = "Indian/Reunion"
 const GOOD_DEALS_INTERACTION_STYLES = `
+  .good-deals-card dialog::backdrop { background: rgba(15, 23, 42, .62); }
+
   .good-deals-hoverable,
   .good-deals-card {
     transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
@@ -990,6 +994,11 @@ function DealCard({ deal, isKreol, highlighted = false }) {
   const isVerified = Boolean(deal.business_is_verified)
   const lastVerificationText = getLastVerificationText(deal, isKreol)
   const CardIcon = permanentLeisure ? BkIcons.leisure : BkIcons.deals
+  const photo = getLeisurePhoto(deal)
+  const [failedPhoto, setFailedPhoto] = useState(null)
+  const photoDialogRef = useRef(null)
+  const photoButtonRef = useRef(null)
+  const showPhoto = Boolean(photo && failedPhoto !== photo.src)
 
   return (
     <article
@@ -1009,8 +1018,8 @@ function DealCard({ deal, isKreol, highlighted = false }) {
         minHeight: permanentLeisure ? 330 : 270,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-        <div
+      <div style={{ display: "flex", justifyContent: showPhoto ? "flex-end" : "space-between", alignItems: "flex-start", gap: 12 }}>
+        {!showPhoto && <div
           style={{
             width: 46,
             height: 46,
@@ -1025,7 +1034,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
           }}
         >
           <CardIcon size={22} />
-        </div>
+        </div>}
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
           <Badge
@@ -1046,7 +1055,44 @@ function DealCard({ deal, isKreol, highlighted = false }) {
         </div>
       </div>
 
-      <div style={{ minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
+        {showPhoto && (
+          <figure style={{ margin: 0, width: 94, flexShrink: 0 }}>
+            <button type="button" ref={photoButtonRef} aria-haspopup="dialog"
+              aria-label={isKreol ? "Agrandir foto" : "Agrandir la photo"}
+              onClick={() => photoDialogRef.current?.showModal()}
+              style={{ display: "block", width: "100%", padding: 0, border: 0, background: "transparent", boxShadow: "none", appearance: "none", cursor: "zoom-in" }}>
+              <img src={photo.src} alt={photo.alt} width={94} height={80}
+                loading="lazy" decoding="async" referrerPolicy="no-referrer"
+                onError={() => setFailedPhoto(photo.src)}
+                style={{ display: "block", width: "100%", height: "auto", maxHeight: 140, objectFit: "contain", border: 0, borderRadius: 0, background: "transparent", boxShadow: "none" }} />
+            </button>
+            {(photo.illustration || getDealContentKind(deal) === "event") && (
+              <span style={{ display: "block", marginTop: 4, color: pageTheme.secondaryText, fontSize: 10, lineHeight: 1.3, textAlign: "center" }}>
+                {photo.illustration ? (isKreol ? "Foto pou illistré" : "Photo d’illustration") : (isKreol ? "Foto du lieu" : "Photo du lieu")}
+              </span>
+            )}
+            <dialog ref={photoDialogRef}
+              aria-label={isKreol ? "Foto agrandi" : "Photo agrandie"}
+              onClose={() => photoButtonRef.current?.focus()}
+              onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}
+              style={{ border: 0, borderRadius: 0, padding: 0, width: "min(92vw, 760px)", maxWidth: "92vw", maxHeight: "90dvh", background: "transparent", boxShadow: "none", color: "#28352d" }}>
+              <div style={{ position: "relative", padding: 0, display: "grid", gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <button type="button" autoFocus aria-label={isKreol ? "Ferm foto" : "Fermer la photo"}
+                    onClick={() => photoDialogRef.current?.close()}
+                    style={{ border: "1px solid #d5dfd6", borderRadius: 12, background: "#f0f5ef", color: "#28352d", minWidth: 44, minHeight: 44, fontSize: 24, cursor: "pointer", lineHeight: 1 }}>
+                    ×
+                  </button>
+                </div>
+                <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async"
+                  style={{ display: "block", width: "auto", maxWidth: "100%", maxHeight: "74dvh", objectFit: "contain", margin: "0 auto", border: 0, borderRadius: 0, background: "transparent", boxShadow: "none" }} />
+              </div>
+            </dialog>
+
+          </figure>
+        )}
+        <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ color: COLORS.muted, fontSize: 12, fontWeight: 900, marginBottom: 5 }}>
           {deal.business_name || deal.businessName || deal.store_name || (isKreol ? "Bon plan lokal" : "Bon plan local")}
         </div>
@@ -1060,6 +1106,7 @@ function DealCard({ deal, isKreol, highlighted = false }) {
             {displayDescription}
           </p>
         )}
+        </div>
       </div>
 
       <div style={{ marginTop: "auto", display: "grid", gap: 9 }}>
@@ -1826,7 +1873,7 @@ export default function GoodDealsPage({
   const pageTheme = getGoodDealsThemeStyles()
 
   const isKreol = isKreolLanguage(language)
-  const [activeCategory, setActiveCategory] = useState("all")
+  const [activeCategory, setActiveCategory] = useState("")
   const [leisureView, setLeisureView] = useState("event")
   const [shoppingView, setShoppingView] = useState("product_promotion")
   const [shoppingProductCategory, setShoppingProductCategory] = useState("all")
@@ -1866,6 +1913,33 @@ export default function GoodDealsPage({
   const activeCommune = activeArea.commune || ""
   const activeMicroRegion = activeArea.microRegion || getMicroRegion(activeCommune)
   const isExploringElsewhere = Boolean(selectedArea)
+  const [proListings,setProListings]=useState([])
+  useEffect(()=>{
+    let current=true, timer
+    setProListings([])
+    if(!user?.id||!CATEGORY_OPTIONS.some(c=>c.id===activeCategory))return
+    async function refresh(){
+      try{
+        const {data,error}=await supabase.functions.invoke("budgetkazpei-pro-listings",{body:{category:activeCategory}})
+        if(!current)return
+        if(error)throw error
+        const rows=Array.isArray(data?.listings)?data.listings:[]
+        setProListings(rows)
+        if(rows.length)timer=setTimeout(refresh,45000)
+      }catch{if(current)setProListings([])}
+    }
+    refresh()
+    return()=>{current=false;clearTimeout(timer)}
+  },[user?.id,activeCategory,reloadKey])
+  const visibleProListings=proListings.filter(row=>{
+    if(activeCategory==="leisure"&&leisureView!=="permanent_leisure")return false
+    if(activeCategory!=="all"&&row.category!==activeCategory)return false
+    if(row.coverage==="island"||activeArea.type==="all")return true
+    if(activeCommune)return normalizePlace(row.commune)===normalizePlace(activeCommune)
+    return Boolean(activeMicroRegion&&getMicroRegion(row.commune)===activeMicroRegion)
+  })
+  const safeProLink=value=>{try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:null}catch{return null}}
+
 
   function handleAreaSelect(area) {
     const selectedProfileCommune = area.type === "commune" &&
@@ -2105,6 +2179,64 @@ export default function GoodDealsPage({
     return groups
   }, [visibleDeals])
 
+  const professionalContactCard = (
+    <div
+        style={{
+          background: pageTheme.cardBackground,
+          border: `1px solid ${pageTheme.borderSubtle}`,
+          borderRadius: 22,
+          padding: isMobile ? 20 : 24,
+          boxShadow: "none",
+          display: "flex",
+          alignItems: isMobile ? "flex-start" : "center",
+          justifyContent: "space-between",
+          gap: 18,
+          flexDirection: isMobile ? "column" : "row",
+        }}
+      >
+        <div style={{ maxWidth: 720 }}>
+          <div style={{ color: COLORS.accent, fontSize: 13, fontWeight: 950, marginBottom: 7 }}>
+            {isKreol ? "Ou lé in professionnel ?" : "Vous êtes un professionnel ?"}
+          </div>
+          <div style={{ color: COLORS.text, fontSize: isMobile ? 20 : 24, fontWeight: 950, lineHeight: 1.15 }}>
+            {isKreol ? "Propoz out komers, servis ou in lof utile." : "Proposez votre commerce, votre service ou une offre utile."}
+          </div>
+          <div style={{ color: COLORS.muted, fontSize: 13, lineHeight: 1.55, marginTop: 8 }}>
+            {isKreol
+              ? "Lespas profesionèl lé an préparasyon. Bann piblikasyon i respekt pa bann règ i pé èt kasiet."
+              : "L’espace professionnel est en préparation. Les publications non conformes pourront être masquées."}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={openContactPage}
+          className="good-deals-primary"
+          style={{
+            ...pageTheme.primaryHoverVars,
+            minHeight: 46,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            padding: "0 16px",
+            borderRadius: 14,
+            border: `1px solid ${pageTheme.border}`,
+            background: pageTheme.greenSoft,
+            color: COLORS.text,
+            fontWeight: 950,
+            fontSize: 13,
+            whiteSpace: "nowrap",
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
+        >
+          <BkIcons.contact size={17} />
+          {isKreol ? "Sé par isi" : "C’est par ici"}
+        </button>
+      </div>
+  )
+
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <style>{GOOD_DEALS_INTERACTION_STYLES}</style>
@@ -2241,6 +2373,7 @@ export default function GoodDealsPage({
                 if (id !== "shopping") setShoppingView("product_promotion")
               }}
             >
+              <option value="">{isKreol ? "Swazi in kategori" : "Choisir une catégorie"}</option>
               {CATEGORY_OPTIONS.map(option => (
                 <option key={option.id} value={option.id}>{isKreol ? option.kr : option.fr}</option>
               ))}
@@ -2255,7 +2388,7 @@ export default function GoodDealsPage({
                 active={activeCategory === option.id}
                 isKreol={isKreol}
                 onClick={() => {
-                  setActiveCategory(option.id)
+                  setActiveCategory(activeCategory === option.id ? "" : option.id)
                   if (option.id !== "leisure") setLeisureView("event")
                   if (option.id !== "shopping") setShoppingView("product_promotion")
                 }}
@@ -2264,6 +2397,8 @@ export default function GoodDealsPage({
           </div>
         )}
       </div>
+
+      {activeCategory === "" && (user?.id ? <GoodDealsProPreview key={user.id} userId={user.id} isKreol={isKreol} colors={COLORS} theme={pageTheme} fallback={professionalContactCard} /> : professionalContactCard)}
 
       {activeCategory === "leisure" && (
         <LeisureModeSelector
@@ -2301,7 +2436,23 @@ export default function GoodDealsPage({
         />
       )}
 
-      {loading ? (
+      {visibleProListings.length>0&&<section style={{display:"grid",gap:12}}>
+        <h3 style={{fontSize:17,margin:0,color:COLORS.text}}>{isKreol?"Bann profesionèl":"Professionnels"}</h3>
+        <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"repeat(3,minmax(0,1fr))",gap:14}}>
+        {visibleProListings.map(row=><article key={row.owner_id} style={{display:"grid",gap:10,padding:14,minWidth:0,border:"1px solid "+pageTheme.border,borderRadius:16,background:pageTheme.cardBackground,color:COLORS.text}}>
+          <small style={{color:COLORS.muted}}>{isKreol?"Piblikasyon payant":"Publication sponsorisée"}</small>
+          {row.photos?.logo&&<img src={row.photos.logo} alt="" style={{width:64,height:64,objectFit:"contain"}}/>}
+          <h4 style={{fontSize:17,margin:0,overflowWrap:"anywhere"}}>{row.name}</h4>
+          <div style={{fontSize:13,color:COLORS.muted}}>{row.coverage==="island"?(isKreol?"Toute La Rényon":"Toute La Réunion"):row.commune}</div>
+          <p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{row.description}</p>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{["photo-1","photo-2","photo-3"].map(slot=>row.photos?.[slot]&&<img key={slot} src={row.photos[slot]} alt={isKreol?"Foto aktivité":"Photo de l’activité"} style={{width:"min(100%,100px)",height:85,objectFit:"contain"}}/>)}</div>
+          {row.phone&&<span style={{overflowWrap:"anywhere"}}>{row.phone}</span>}
+          {row.contact_email&&<span style={{overflowWrap:"anywhere"}}>{row.contact_email}</span>}
+          {[["website_url","Site internet","Sit internet"],["social_url","Réseau social","Rézo sosyal"]].map(([key,fr,kr])=>safeProLink(row[key])&&<a key={key} href={safeProLink(row[key])} target="_blank" rel="noopener noreferrer" style={{color:COLORS.text,overflowWrap:"anywhere"}}>{isKreol?kr:fr}</a>)}
+        </article>)}
+        </div>
+      </section>}
+      {activeCategory === "" ? null : loading ? (
         <LoadingDealsState isKreol={isKreol} />
       ) : error ? (
         <ErrorDealsState isKreol={isKreol} onRetry={() => setReloadKey(key => key + 1)} />
@@ -2323,7 +2474,7 @@ export default function GoodDealsPage({
             </div>
           </div>
         ))
-      ) : (
+      ) : visibleProListings.length>0 ? null : (
         <EmptyDealsState
           commune={activeAreaLabel}
           isKreol={isKreol}
@@ -2339,7 +2490,7 @@ export default function GoodDealsPage({
         />
       )}
 
-      {!loading && !error && visibleDeals.length > 0 && activeCategory !== "leisure" && (
+      {activeCategory !== "" && !loading && !error && visibleDeals.length > 0 && activeCategory !== "leisure" && (
         <div style={{ display: "flex", justifyContent: "center" }}>
           <ContactDealLink commune={activeAreaLabel} isKreol={isKreol} />
         </div>
@@ -2373,63 +2524,26 @@ export default function GoodDealsPage({
         />
       </div>
 
-      <div
-        style={{
-          background: pageTheme.cardBackground,
-          border: `1px solid ${pageTheme.borderSubtle}`,
-          borderRadius: 22,
-          padding: isMobile ? 20 : 24,
-          boxShadow: pageTheme.cardShadow,
-          display: "flex",
-          alignItems: isMobile ? "flex-start" : "center",
-          justifyContent: "space-between",
-          gap: 18,
-          flexDirection: isMobile ? "column" : "row",
-        }}
-      >
-        <div style={{ maxWidth: 720 }}>
-          <div style={{ color: COLORS.accent, fontSize: 13, fontWeight: 950, marginBottom: 7 }}>
-            {isKreol ? "Ou lé in professionnel ?" : "Vous êtes un professionnel ?"}
-          </div>
-          <div style={{ color: COLORS.text, fontSize: isMobile ? 20 : 24, fontWeight: 950, lineHeight: 1.15 }}>
-            {isKreol ? "Propoz out komers, servis ou in lof utile." : "Proposez votre commerce, votre service ou une offre utile."}
-          </div>
-          <div style={{ color: COLORS.muted, fontSize: 13, lineHeight: 1.55, marginTop: 8 }}>
-            {isKreol
-              ? "Chaque demande sera vérifié avant publication. Bann partenariat payant sera signalé clairement."
-              : "Chaque demande sera vérifiée avant publication. Les partenariats payants seront clairement signalés."}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={openContactPage}
-          className="good-deals-primary"
-          style={{
-            ...pageTheme.primaryHoverVars,
-            minHeight: 46,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            padding: "0 16px",
-            borderRadius: 14,
-            border: "none",
-            background: COLORS.accent,
-            color: "#fff",
-            fontWeight: 950,
-            fontSize: 13,
-            whiteSpace: "nowrap",
-            cursor: "pointer",
-            fontFamily: "inherit",
-          }}
-        >
-          <BkIcons.contact size={17} />
-          {isKreol ? "Contacte a nou" : "Nous contacter"}
-        </button>
-      </div>
+      {activeCategory !== "" && professionalContactCard}
 
 
+
+      <details style={{ color: COLORS.muted, fontSize: 12, lineHeight: 1.5 }}>
+        <summary style={{ cursor: "pointer", width: "fit-content", padding: "8px 0" }}>
+          {isKreol ? "Krédi foto" : "Crédits photos"}
+        </summary>
+        <ul style={{ paddingInlineStart: 20 }}>
+          {Object.entries(LEISURE_PHOTOS).filter(([title, photo]) => getLeisurePhoto({ category: "leisure", title, commune: photo.commune })).map(([title, photo]) => (
+            <li key={title} style={{ marginBottom: 8, overflowWrap: "anywhere" }}>
+              {title} — {photo.author},{" "}
+              <a href={photo.source} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>Wikimedia Commons</a>
+              {" · "}
+              <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{photo.license}</a>
+              {" · "}{isKreol ? "Foto rédui" : "Photo redimensionnée"}
+            </li>
+          ))}
+        </ul>
+      </details>
 
       <AreaExplorerDialog
         open={showAreaExplorer}
