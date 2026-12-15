@@ -1,3 +1,5 @@
+import { canSyncBalancedReceiptCatalog } from "../src/services/scan/receiptCatalogSyncPolicy.js";
+import { normalizeReceiptDisplayName } from "../src/services/scan/receiptLabelNormalization.js";
 import assert from "node:assert/strict";
 import { hasUsefulShoppingQuery, filterShoppingIntentSuggestions, getShoppingCatalogSuggestionScore, isCottonSwabQuery, normalizeShoppingSearchText, rankShoppingSuggestionGroups } from "../src/services/shoppingList/shoppingQueryRelevance.js";
 assert.equal(hasUsefulShoppingQuery("la"),false);
@@ -159,3 +161,26 @@ for (const [label, query] of [
 assert.equal(getShoppingCatalogSuggestionScore("SIROP GRENADINE 75CL", "sirop de menthe"), -1)
 assert.equal(getShoppingCatalogSuggestionScore("SCE BARBECUE 249G", "sauce andalouse"), -1)
 console.log("OK: receipt abbreviations are searchable without merging different flavors.")
+
+// Exact, chain-specific display expansions never invent brands or change formats.
+assert.equal(normalizeReceiptDisplayName("SCE ANDALOUSE SOUPL,249G", "E.Leclerc"),"Sauce andalouse 249 g");
+assert.equal(normalizeReceiptDisplayName("SIROP MENTH.SS SUCRE BIDON 75C","E.Leclerc"),"Sirop de menthe sans sucre 75 cl");
+assert.equal(normalizeReceiptDisplayName("COQUES EN PAT X18 OEUFS P.AIR","E.Leclerc"),"Œufs plein air x18");
+assert.equal(normalizeReceiptDisplayName("SIROP MENTH.SS SUCRE BIDON 75C","Autre enseigne"),"SIROP MENTH.SS SUCRE BIDON 75C");
+assert.equal(normalizeReceiptDisplayName("SCE ANDALOUSE SOUPL,220G","E.Leclerc"),"Sauce andalouse 220 g");
+assert.equal(normalizeReceiptDisplayName("SIROP GRENADINE 75C","E.Leclerc"),"SIROP GRENADINE 75C");
+assert.equal(normalizeReceiptDisplayName("COQUES EN PAT X12 OEUFS P.AIR","E.Leclerc"),"Œufs plein air x12");
+assert.deepEqual(filterShoppingIntentSuggestions([{label:"Tarama aux œufs de cabillaud 100 g"},{label:"Œufs plein air x18"}],"œufs"),[{label:"Œufs plein air x18"}]);
+// Regression: receipt arithmetic must account for the discount, not compare against the paid total alone.
+const balancedReceipt={is_food_ticket:true,scan_status:"budget_ok_articles_partial",total_amount:201.11,declared_items_count:73,counted_quantity:73,parser_debug:{article_total:203.81,immediate_discount_total:2.70,unattributed_amount:null}};
+const reliableLine=(price)=>({total_price:price,confidence_score:98,item_status:"trusted",needs_review:false,eligible_for_courses:true});
+const balancedLines=[reliableLine(145.62),reliableLine(58.19)];
+assert.equal(canSyncBalancedReceiptCatalog(balancedReceipt,balancedLines),true);
+assert.equal(canSyncBalancedReceiptCatalog({...balancedReceipt,counted_quantity:54},balancedLines),false);
+assert.equal(canSyncBalancedReceiptCatalog(balancedReceipt,[reliableLine(145.62)]),false);
+assert.equal(canSyncBalancedReceiptCatalog({...balancedReceipt,duplicate_confirmed:true},balancedLines),false);
+assert.equal(canSyncBalancedReceiptCatalog({...balancedReceipt,scan_status:"budget_needs_review"},balancedLines),false);
+assert.equal(canSyncBalancedReceiptCatalog(balancedReceipt,balancedLines.map(i=>({...i,needs_review:true}))),false);
+assert.equal(canSyncBalancedReceiptCatalog({...balancedReceipt,parser_debug:{...balancedReceipt.parser_debug,unattributed_amount:55.49}},balancedLines),false);
+assert.equal(canSyncBalancedReceiptCatalog({...balancedReceipt,parser_debug:{...balancedReceipt.parser_debug,immediate_discount_total:0}},balancedLines),false);
+console.log("OK: receipt label normalization and reconciled catalog gate; incomplete tickets cannot auto-publish.");
