@@ -20,3 +20,32 @@ assert.match(source, /savingPleaseWait: "Nou lé an trin anrezistré/, "Kreol sa
 assert.match(source, /savingSmartShoppingInfo: "BudgetKazPei i anrezistr/, "Kreol smart shopping explanation")
 assert.ok(source.includes("{txt.savingPleaseWait}"), "Prominent saving message")
 console.log("OK: scanner patience messages and admin-only discrepancy notice")
+
+const guide = readFileSync(new URL("../src/features/receipts/components/ReceiptScanGuide.jsx", import.meta.url), "utf8")
+const guideCss = readFileSync(new URL("../src/features/receipts/components/ReceiptScanGuide.css", import.meta.url), "utf8")
+const guidePhoto = readFileSync(new URL("../src/features/receipts/assets/scan-guide-ticket.webp", import.meta.url))
+assert.match(source, /showMethodActions && <ReceiptScanGuide isKreol=\{isKreol\}/, "Guide is available directly before the scan methods")
+assert.match(guide, /aria-haspopup="dialog"/)
+assert.match(guide, /showModal\(\)/)
+assert.match(guide, /close\(\)/)
+assert.match(guide, /Ticket moyen : 2 photos/)
+assert.match(guide, /Grand ticket : 3 photos/)
+assert.match(guide, /Tiké mwayin : 2 foto/)
+assert.match(guide, /Gran tiké : 3 foto/)
+assert.match(guideCss, /\.bkp-scan-guide-photo\.is-bad::after/, "Incorrect frames have a visible cross-out")
+assert.equal(guidePhoto.toString("ascii", 8, 12), "WEBP")
+assert.ok(guidePhoto.length < 200_000, "Keep guide lightweight")
+for (const name of ["TWO", "THREE", "WITH_GAP"]) {
+  const match = guide.match(new RegExp("const " + name + " = (\\[.*\\])"))
+  assert.ok(match, "Photo framing examples must be declared")
+  const sections = JSON.parse(match[1])
+  assert.equal(sections.length, name === "THREE" ? 3 : 2)
+  assert.equal(sections[0][0], 0)
+  assert.equal(sections.at(-1)[1], 1)
+  for (let i = 1; i < sections.length; i++) {
+    assert.ok(sections[i][0] > sections[i - 1][0], "Sections follow top-to-bottom order")
+    if (name === "WITH_GAP") assert.ok(sections[i][0] > sections[i - 1][1], "Bad example leaves a gap")
+    else assert.ok(sections[i][0] < sections[i - 1][1], "Good example overlaps the prior photo")
+  }
+}
+console.log("OK: optional bilingual scan guide, lightweight photo, overlapping sections and gap example")
