@@ -66,6 +66,7 @@ import { createScanMetric, incrementScanUsage } from "../../../services/scan/sca
 import { syncShoppingItemsFromReceipt } from "../../shopping/services/shoppingEngine"
 import { BkIcons } from "../../../components/icons-budgetkazpei"
 import { createColorAliases, ds } from "../../../styles/designSystem"
+import ReceiptScanGuide from "../components/ReceiptScanGuide"
 
 const COLORS = createColorAliases({
   cardLight: () => ds.elevated,
@@ -2505,6 +2506,8 @@ export default function ReceiptsPage({
           </button>
         </div>
       )}
+
+      {showMethodActions && <ReceiptScanGuide isKreol={isKreol} />}
 
       <div style={{ display: showMethodActions ? "grid" : "none", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 12 }}>
         <ActionButton
