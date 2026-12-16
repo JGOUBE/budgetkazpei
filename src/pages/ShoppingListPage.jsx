@@ -768,19 +768,6 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     setDuplicateCandidate(prev => prev?.existingId === id ? null : prev)
   }
 
-  async function refreshSnapshots() {
-    const requestVersion = ++snapshotRequestVersionRef.current
-    try {
-      const rows = await listShoppingListSnapshots({ userId: user?.id })
-      if (requestVersion !== snapshotRequestVersionRef.current) return false
-      setSnapshots((rows || []).filter(row => !deletedSnapshotIdsRef.current.has(row.id)))
-      return true
-    } catch (error) {
-      if (import.meta.env.DEV) console.warn("[Shopping snapshots] refresh failed", error?.code || "unknown")
-      return false
-    }
-  }
-
   function draftIdentity() {
     const key = "budgetkazpei:shopping-draft-id:" + user?.id
     let id
@@ -804,7 +791,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     preEditItemsRef.current = fresh || initialItems ? [] : items
     const owner = user?.id
     const pending = readPendingShoppingSnapshot({ userId: owner, id: snapshot.id })
-    const original = fresh ? "" : JSON.stringify(restored)
+    const original = fresh || draftKey ? "" : JSON.stringify(restored)
     let created = !fresh
     lastQueuedSignatureRef.current = original
     const queue = createShoppingSnapshotAutosave({
@@ -818,7 +805,10 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
       onPending: job => {
         writePendingShoppingSnapshot({ userId: owner, id: snapshot.id, items: job ? job.payload.draftItems : null })
         if (draftKey) {
-          if (job) saveShoppingListDraft({ userId: owner, items: job.payload.draftItems })
+          if (job) {
+            saveShoppingListDraft({ userId: owner, items: job.payload.draftItems })
+            try { window.localStorage.setItem(draftKey, snapshot.id) } catch {}
+          }
           else {
             saveShoppingListDraft({ userId: owner, items: [] })
             try { window.localStorage.removeItem(draftKey) } catch {}
@@ -1404,7 +1394,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
                   <ShoppingCart size={16} /> {readShoppingRun(user?.id, snapshot) ? (locale === "cr" ? "Repran" : "Reprendre") : (locale === "cr" ? "Komanse" : "Commencer")}
                 </button>
                 <SmallButton onClick={() => shareSavedSnapshot(snapshot)} icon={<Send size={16} />} label={txt.share} />
-                <SmallButton onClick={() => deleteSnapshot(snapshot.id)} icon={<Trash2 size={16} />} label={isDeleting ? txt.deleting : txt.delete} disabled={isDeleting || editingSnapshot?.id === snapshot.id} danger />
+                <SmallButton onClick={() => deleteSnapshot(snapshot.id)} icon={<Trash2 size={16} />} label={isDeleting ? txt.deleting : txt.delete} disabled={isDeleting} danger />
               </div>
             </div>
             )
