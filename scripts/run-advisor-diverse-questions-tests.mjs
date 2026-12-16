@@ -934,8 +934,9 @@ assert.doesNotMatch(advisorEdgeSource,/recordedPurchaseEvidence\(recordedPurchas
  assert.match(frontend,/const groceryKnowHow = !purchaseConstraintFollowUp && !needsContextualReasoning && !multipleQuestions && !isPersonalPurchaseAnalysisQuestion\(sentQuestion\) \? buildGroceryKnowHow/)
  const shoppingPage=await readFile(new URL("../src/pages/ShoppingListPage.jsx",import.meta.url),"utf8")
  assert.match(shoppingPage,/currentListTitle = editingSnapshot\?\.title \|\| snapshotTitle\(txt\)/)
- assert.match(shoppingPage,/await navigator\.share\(\{ title: currentListTitle, text: shareText \}\)\s*if \(!editingSnapshot\) \{\s*await saveSnapshot\("native_share"\)/)
- assert.match(shoppingPage,/if \(!shareModal\?\.snapshot && !editingSnapshot\) \{\s*await saveSnapshot\(method/)
+ assert.match(shoppingPage,/await navigator\.share\(\{ title: currentListTitle, text: shareText \}\)/)
+ assert.doesNotMatch(shoppingPage,/saveSnapshot\(|saveCurrentSnapshot/)
+ assert.match(shoppingPage,/Sharing never creates a second copy/)
  assert.match(shoppingPage,/await markShoppingListSnapshotDeleted\(\{ userId: user\?\.id, id \}\)\s*writePendingShoppingSnapshot\(\{ userId: user\?\.id, id, items: null \}\)/)
  console.log("OK: generic grocery advice respects personalized follow-ups; sharing existing shopping lists avoids duplicate snapshots.")
 }
