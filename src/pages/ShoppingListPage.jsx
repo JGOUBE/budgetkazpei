@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ChevronRight, Copy, ExternalLink, Mail, MessageCircle, Minus, Pencil, Plus, Save, Send, Share2, ShoppingCart, Tag, Trash2 } from "lucide-react"
+import { ChevronRight, Copy, ExternalLink, Mail, MessageCircle, Minus, Pencil, Plus, Send, Share2, ShoppingCart, Tag, Trash2 } from "lucide-react"
 import { listShoppingItems } from "../features/shopping/services/shoppingEngine"
 import { supabase } from "../services/supabase"
 import { createAppSectionTarget } from "../services/appSectionNavigation"
@@ -341,9 +341,9 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
   const [notice, setNotice] = useState(null)
   const [showAllSuggestions, setShowAllSuggestions] = useState(false)
   const [duplicateCandidate, setDuplicateCandidate] = useState(null)
-  const [isSaving, setIsSaving] = useState(false)
+  const [snapshotsReady, setSnapshotsReady] = useState(false)
+  const [draftError, setDraftError] = useState(false)
   const [deletingSnapshotIds, setDeletingSnapshotIds] = useState(() => new Set())
-  const saveInFlightRef = useRef(false)
   const snapshotRequestVersionRef = useRef(0)
   const deletedSnapshotIdsRef = useRef(new Set())
 
@@ -430,16 +430,18 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
 
   useEffect(() => {
     let ignore = false
+    setSnapshotsReady(false)
     deletedSnapshotIdsRef.current.clear()
     const requestVersion = ++snapshotRequestVersionRef.current
     listShoppingListSnapshots({ userId: user?.id })
       .then(rows => {
         if (!ignore && requestVersion === snapshotRequestVersionRef.current) {
           setSnapshots((rows || []).filter(row => !deletedSnapshotIdsRef.current.has(row.id)))
+          setSnapshotsReady(true)
         }
       })
       .catch(() => {
-        if (!ignore && requestVersion === snapshotRequestVersionRef.current) setSnapshots([])
+        if (!ignore && requestVersion === snapshotRequestVersionRef.current) { setSnapshots([]); setSnapshotsReady(true) }
       })
     return () => {
       ignore = true
@@ -683,7 +685,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     suggestions.observed.length === 0 &&
     suggestions.retail.length === 0 &&
     suggestions.catalog.length === 0
-  const visibleSnapshots = snapshots.filter(snapshot => !hiddenSnapshotIds.has(snapshot.id))
+  const visibleSnapshots = snapshots.filter(snapshot => !hiddenSnapshotIds.has(snapshot.id) && snapshot.id !== editingSnapshot?.id)
   const editSignature = JSON.stringify(items)
   const editDirty = Boolean(editingSnapshot) && editSignature !== editingSnapshotOriginal
 
@@ -779,28 +781,19 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     }
   }
 
-  async function saveSnapshot(method, payload = {}) {
-    const rows = payload.items || buildShoppingBasketSnapshotItems(estimate.items)
-    try {
-      const saved = await saveShoppingListSnapshot({
-        userId: user?.id,
-        title: payload.title || snapshotTitle(txt),
-        items: rows,
-        totalEstimated: payload.totalEstimated ?? estimate.total,
-        missingPriceCount: payload.missingPriceCount ?? estimate.missingPriceCount,
-        totalItems: payload.totalItems ?? estimate.totalItems,
-        shareMethod: method,
-      })
-      if (saved) setSnapshots(prev => [saved, ...prev.filter(row => row.id !== saved.id)])
-      return saved
-    } catch (error) {
-      console.warn("Sauvegarde temporaire liste impossible:", error)
-      return null
+  function draftIdentity() {
+    const key = "budgetkazpei:shopping-draft-id:" + user?.id
+    let id
+    try { id = window.localStorage.getItem(key) } catch {}
+    if (!id) {
+      id = globalThis.crypto.randomUUID()
+      try { window.localStorage.setItem(key, id) } catch {}
     }
+    return { id, key }
   }
 
-  function editSavedSnapshot(snapshot) {
-    if (editingSnapshot || isSaving || !Array.isArray(snapshot?.items)) return
+  function openSnapshotEditor(snapshot, { fresh = false, draftKey = null, initialItems = null } = {}) {
+    if (editingSnapshot || !Array.isArray(snapshot?.items)) return
     const restored = snapshot.items.map((item, index) => ({
       ...item,
       id: item.id || `saved-${snapshot.id}-${index}`,
@@ -808,33 +801,70 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
       list_quantity: getShoppingListQuantity(item),
       checked: Boolean(item.checked),
     }))
-    preEditItemsRef.current = items
+    preEditItemsRef.current = fresh || initialItems ? [] : items
     const owner = user?.id
     const pending = readPendingShoppingSnapshot({ userId: owner, id: snapshot.id })
-    const original = JSON.stringify(restored)
+    const original = fresh ? "" : JSON.stringify(restored)
+    let created = !fresh
     lastQueuedSignatureRef.current = original
     const queue = createShoppingSnapshotAutosave({
-      persist: updateShoppingListSnapshot,
+      persist: async payload => {
+        if (created) return updateShoppingListSnapshot(payload)
+        const saved = await saveShoppingListSnapshot({ ...payload, title: snapshot.title, shareMethod: MANUAL_SAVE_METHOD })
+        if (saved) created = true
+        return saved
+      },
       onState: state => { if (autoSaveRef.current === queue) setAutoSaveState(state) },
-      onPending: job => writePendingShoppingSnapshot({ userId: owner, id: snapshot.id, items: job ? job.payload.draftItems : null }),
+      onPending: job => {
+        writePendingShoppingSnapshot({ userId: owner, id: snapshot.id, items: job ? job.payload.draftItems : null })
+        if (draftKey) {
+          if (job) saveShoppingListDraft({ userId: owner, items: job.payload.draftItems })
+          else {
+            saveShoppingListDraft({ userId: owner, items: [] })
+            try { window.localStorage.removeItem(draftKey) } catch {}
+          }
+        }
+      },
       onSaved: (saved, signature) => {
         if (autoSaveRef.current !== queue) return
         setEditingSnapshotOriginal(signature)
         snapshotRequestVersionRef.current += 1
-        setSnapshots(prev => prev.map(row => row.id === saved.id ? saved : row))
+        setSnapshots(prev => [saved, ...prev.filter(row => row.id !== saved.id)])
       },
     })
     autoSaveRef.current = queue
-    setAutoSaveState("saved")
-    setSkippedFrequentProductKeys(new Set())
-    setItems(pending || restored)
+    setAutoSaveState(fresh ? "saving" : "saved")
+    setDraftError(false)
+    if (!fresh && !initialItems) setSkippedFrequentProductKeys(new Set())
+    setItems(pending || initialItems || restored)
     setEditingSnapshot(snapshot)
     setEditingSnapshotOriginal(original)
-    setQuery("")
-    setPreviewSnapshot(null)
-    setNotice(null)
-    window.scrollTo({ top: 0, behavior: "smooth" })
+    if (!fresh && !initialItems) {
+      setQuery("")
+      setPreviewSnapshot(null)
+      setNotice(null)
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    }
   }
+
+  function editSavedSnapshot(snapshot) {
+    openSnapshotEditor(snapshot)
+  }
+
+  // A new list becomes an editable server snapshot as soon as its first item is added.
+  // Keep the draft and stable UUID until the latest queued version is acknowledged.
+  useEffect(() => {
+    if (!user?.id || !snapshotsReady || editingSnapshot || !items.length || autoSaveRef.current) return
+    try {
+      const identity = draftIdentity()
+      const sameIds = row => row.items?.length === items.length
+        && items.every(item => item.id && row.items.some(saved => saved.id === item.id))
+      const existing = snapshots.find(row => row.id === identity.id) || snapshots.find(sameIds)
+      openSnapshotEditor(existing || { id: identity.id, title: snapshotTitle(txt), items: [] }, {
+        fresh: !existing, draftKey: identity.key, initialItems: items,
+      })
+    } catch { setDraftError(true) }
+  }, [items, editingSnapshot, snapshotsReady, snapshots, user?.id, txt])
 
   function finishSnapshotEdit({ restoreDraft = true } = {}) {
     if (restoreDraft && preEditItemsRef.current) setItems(preEditItemsRef.current)
@@ -857,27 +887,6 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     finishSnapshotEdit()
   }
 
-  async function saveCurrentSnapshot() {
-    if (editingSnapshot || saveInFlightRef.current) return
-    if (estimate.items.length === 0) {
-      setNotice({ message: txt.addBeforeSave, kind: "error" })
-      return
-    }
-    saveInFlightRef.current = true
-    setIsSaving(true)
-    try {
-      const saved = await saveSnapshot(MANUAL_SAVE_METHOD)
-      if (!saved) throw new Error("snapshot_not_saved")
-      await refreshSnapshots()
-      setNotice({ message: txt.saved, kind: "success" })
-    } catch {
-      setNotice({ message: txt.saveError, kind: "error" })
-    } finally {
-      saveInFlightRef.current = false
-      setIsSaving(false)
-    }
-  }
-
   async function startShare() {
     if (estimate.items.length === 0) {
       setNotice({ message: txt.addBeforeShare, kind: "error" })
@@ -892,10 +901,6 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
     if (navigator.share) {
       try {
         await navigator.share({ title: currentListTitle, text: shareText })
-        if (!editingSnapshot) {
-          await saveSnapshot("native_share")
-          await refreshSnapshots()
-        }
         setNotice({ message: txt.sharedNative, kind: "success" })
         return
       } catch (error) {
@@ -937,11 +942,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
       setNotice({ message: txt.whatsappReady, kind: "success" })
     }
 
-    // Sharing a saved list must not insert a second copy or extend its retention.
-    if (!shareModal?.snapshot && !editingSnapshot) {
-      await saveSnapshot(method, shareModal || {})
-      await refreshSnapshots()
-    }
+    // Sharing never creates a second copy of the automatically saved list.
     setShareModal(null)
   }
 
@@ -1086,12 +1087,12 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
       locale={locale} txt={txt} sharedCatalog={sharedCatalog} sharedUnitPrices={sharedUnitPrices}
       onClose={() => {
         setPreviewSnapshot(null)
-        window.requestAnimationFrame(() => savedListsRef.current?.scrollIntoView({ block: "start" }))
+        if (!editingSnapshot) window.requestAnimationFrame(() => savedListsRef.current?.scrollIntoView({ block: "start" }))
       }} />
   )
 
   return (
-    <div className={standalone ? "bkp-shopping-list-standalone" : undefined} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+    <div className={standalone ? "bkp-shopping-list-standalone" : undefined} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {standalone && (
         <header className="bkp-shopping-list-standalone-head" style={{ order: -1, padding: isMobile ? "0 3px" : "0 4px" }}>
           <p style={{ color: "#4A642F", fontSize: 13, fontWeight: 800, letterSpacing: ".07em", margin: "0 0 6px", textTransform: "uppercase" }}>
@@ -1101,7 +1102,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
             {locale === "cr" ? "Fé mon liste courses" : "Faire ma liste de courses"}
           </h1>
           <p style={{ color: COLORS.muted, fontSize: 15, lineHeight: 1.5, margin: 0 }}>
-            {locale === "cr" ? "Azout out produits, anrezistr ou partaz out liste." : "Ajoutez vos produits, puis sauvegardez ou partagez votre liste."}
+            {locale === "cr" ? "Azout out produits, out liste i anrezistre tousèl." : "Ajoutez vos produits, votre liste s’enregistre automatiquement."}
           </p>
         </header>
       )}
@@ -1214,13 +1215,15 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
       )}
 
       <div style={card({ order: 1 })}>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
-          <input ref={searchInputRef} data-shopping-add value={query} onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)} onChange={e => { setQuery(e.target.value); setShowAllSuggestions(false); if (isMobile) window.requestAnimationFrame(() => searchInputRef.current?.scrollIntoView({ block: "start", behavior: "smooth" })) }} onKeyDown={e => e.key === "Enter" && addItem()} placeholder={txt.addPlaceholder} style={{ minHeight: 50, scrollMarginTop: 100, borderRadius: 14, border: `1px solid ${COLORS.inputBorder}`, background: COLORS.input, color: COLORS.text, padding: "0 14px" }} />
+        <div data-shopping-add-actions style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 8 }}>
+          <input ref={searchInputRef} data-shopping-add value={query} onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)} onChange={e => { setQuery(e.target.value); setShowAllSuggestions(false); if (isMobile) window.requestAnimationFrame(() => searchInputRef.current?.scrollIntoView({ block: "start", behavior: "smooth" })) }} onKeyDown={e => e.key === "Enter" && addItem()} placeholder={txt.addPlaceholder} style={{ minHeight: 50, scrollMarginTop: 100, borderRadius: 14, border: `1px solid ${COLORS.inputBorder}`, background: COLORS.input, color: COLORS.text, padding: "0 12px", minWidth: 0 }} />
+          <button className="bkp-shopping-add-button" type="button" disabled={!query.trim()} onClick={() => addItem()} style={{ minHeight: 50, borderRadius: 14, background: "#E0ECCD", color: "#405B2C", border: "1px solid #BCD1A9", boxShadow: "none", fontWeight: 850, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 5 }}><Plus size={16} aria-hidden="true" />{txt.add}</button>
         </div>
+        {draftError && <p role="alert" style={{ color: COLORS.danger }}>{locale === "cr" ? "La lis lé gardé isi. Réessaye an rouvrant la page." : "Liste conservée sur cet appareil. Rouvrez la page pour réessayer la synchronisation."}</p>}
         {editingSnapshot && (
           <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", color: COLORS.text, fontSize: 12 }}>
-            <span>{locale === "cr" ? "Ou i modifi" : "Modification"} : {editingSnapshot.title}<span role="status" style={{ display: "block", marginTop: 4, color: autoSaveState === "error" ? COLORS.danger : COLORS.muted }}>{autoSaveState === "error" ? (locale === "cr" ? "Anrezistreman la pa abouti." : "Enregistrement impossible. Vos modifications restent ici.") : autoSaveState === "saving" || editDirty ? (locale === "cr" ? "I anrezistre..." : "Enregistrement automatique…") : (locale === "cr" ? "Bann modifikasion lé anrezistré" : "Modifications enregistrées automatiquement")}</span>{autoSaveState === "error" && <button type="button" onClick={() => autoSaveRef.current?.retry()} style={{ marginTop: 4, color: COLORS.text, background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px" }}>{locale === "cr" ? "Réessayé" : "Réessayer"}</button>}</span>
-            <button type="button" onClick={requestFinishSnapshotEdit} disabled={editDirty || autoSaveState !== "saved"} style={{ minHeight: 44, border: `1px solid ${COLORS.border}`, borderRadius: 12, background: COLORS.card, padding: "0 12px", color: COLORS.text, fontWeight: 800 }}>{locale === "cr" ? "Terminé" : "Terminer"}</button>
+            <span>{locale === "cr" ? "Ou i modifi" : "Liste en cours"} : {editingSnapshot.title}<span role="status" style={{ display: "block", marginTop: 4, color: autoSaveState === "error" ? COLORS.danger : COLORS.muted }}>{autoSaveState === "error" ? (locale === "cr" ? "Anrezistreman la pa abouti." : "Enregistrement impossible. Vos modifications restent ici.") : autoSaveState === "saving" || editDirty ? (locale === "cr" ? "I anrezistre..." : "Enregistrement automatique…") : (locale === "cr" ? "Bann modifikasion lé anrezistré" : "Enregistrée automatiquement")}</span>{autoSaveState === "error" && <button type="button" onClick={() => autoSaveRef.current?.retry()} style={{ marginTop: 4, color: COLORS.text, background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px" }}>{locale === "cr" ? "Réessayé" : "Réessayer"}</button>}</span>
+            <button type="button" onClick={requestFinishSnapshotEdit} disabled={editDirty || autoSaveState !== "saved"} style={{ minHeight: 44, border: `1px solid ${COLORS.border}`, borderRadius: 12, background: COLORS.card, padding: "0 12px", color: COLORS.text, fontWeight: 800 }}>{locale === "cr" ? "Nouvèl lis" : "Nouvelle liste"}</button>
           </div>
         )}
         {duplicateCandidate && (
@@ -1245,17 +1248,6 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
             {showAllSuggestions ? txt.showFewerSuggestions : txt.showMoreSuggestions(suggestionCount - 4)}
           </button>
         )}
-        </div>
-        <div data-shopping-add-actions style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) auto", gap: 10, marginTop: 12 }}>
-          <button className="bkp-shopping-add-button" type="button" onClick={() => addItem()} style={{ minHeight: 50, border: "none", borderRadius: 14, background: "#E0ECCD", color: "#405B2C", border: "1px solid #BCD1A9", boxShadow: "none", fontWeight: 950, padding: "0 16px" }}>{txt.add}</button>
-          <div data-shopping-list-actions style={{ display: "grid", gridTemplateColumns: editingSnapshot ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: 8, minWidth: 0 }}>
-            {!editingSnapshot && <button className="bkp-shopping-save-button" type="button" onClick={saveCurrentSnapshot} disabled={isSaving} style={{ minWidth: 0, minHeight: 50, border: "1px solid #D9BFA9", borderRadius: 14, background: "#EDDFD2", color: "#694B38", fontSize: isMobile ? 12 : 13, fontWeight: 950, padding: "0 4px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "normal", opacity: isSaving ? 0.7 : 1, cursor: isSaving ? "wait" : "pointer" }}>
-              <Save size={17} aria-hidden="true" /> <span>{isSaving ? txt.saving : txt.save}</span>
-            </button>}
-            <button className="bkp-shopping-share-button" type="button" onClick={startShare} style={{ minWidth: 0, minHeight: 50, border: "1px solid #D9BFA9", borderRadius: 14, background: "#EDDFD2", color: "#694B38", fontSize: isMobile ? 12 : 13, fontWeight: 950, padding: "0 4px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, whiteSpace: "normal" }}>
-              <Share2 size={17} aria-hidden="true" /> <span>{txt.share}</span>
-            </button>
-          </div>
         </div>
         {hasQueryWithoutResult && <div style={{ color: COLORS.muted, marginTop: 10 }}>{txt.noProduct}</div>}
         {frequentProducts.length > 0 && (
@@ -1291,6 +1283,7 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
       </div>
 
       <div style={card({ order: 2, display: standalone && estimate.items.length === 0 ? "none" : undefined })}>
+        {estimate.items.length > 0 && <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}><strong style={{ color: COLORS.text }}>{txt.products(estimate.totalItems)}</strong><strong style={{ color: COLORS.green }}>{formatMontant(estimate.total)}</strong></div>}
         {estimate.items.length === 0 ? <div style={{ color: COLORS.muted }}>{txt.empty}</div> : estimate.items.map(item => {
           const displayedPrice = Number(item.estimatedLineCost || 0)
           const listQuantity = getShoppingListQuantity(item)
@@ -1372,6 +1365,10 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
             </div>
           </div>
         })}
+        {estimate.items.length > 0 && <div data-shopping-list-actions style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 8, marginTop: 12 }}>
+          <button type="button" disabled={!editingSnapshot || editDirty || autoSaveState !== "saved"} onClick={() => { const current = snapshots.find(row => row.id === editingSnapshot?.id); if (current) { setPreviewSnapshot(current); window.scrollTo({ top: 0 }) } }} style={{ minHeight: 44, borderRadius: 12, border: "1px solid #BCD1A9", background: "#E7EFDF", color: "#426238", fontWeight: 850, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "8px" }}><ShoppingCart size={18} /> {locale === "cr" ? "Komanse mon courses" : "Commencer mes courses"}</button>
+          <button className="bkp-shopping-share-button" type="button" onClick={startShare} style={{ minHeight: 44, borderRadius: 12, border: "1px solid #D6CBE0", background: "#F1EDF5", color: "#705B83", fontWeight: 850, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, padding: "8px" }}><Share2 size={16} /> {txt.share}</button>
+        </div>}
       </div>
 
       <div ref={savedListsRef} data-shopping-saved-lists style={card({ order: 5, scrollMarginTop: 88, display: standalone && visibleSnapshots.length === 0 ? "none" : undefined })}>
@@ -1400,11 +1397,11 @@ export default function ShoppingListPage({ user, isMobile = false, onOpenReceipt
                   ].filter(Boolean).join(" · ")}
                 </div>
               </div>
-              <div className="bkp-snapshot-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <SmallButton onClick={() => editSavedSnapshot(snapshot)} disabled={Boolean(editingSnapshot) || isSaving} icon={<Pencil size={16} />} label={locale === "cr" ? "Modifié" : "Modifier"} />
+              <div className="bkp-snapshot-actions" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, minWidth: 0 }}>
+                <SmallButton onClick={() => editSavedSnapshot(snapshot)} disabled={Boolean(editingSnapshot)} icon={<Pencil size={16} />} label={locale === "cr" ? "Modifié" : "Modifier"} />
                 <button type="button" onClick={() => { setPreviewSnapshot(snapshot); window.scrollTo({ top: 0 }) }}
-                  style={{ minHeight: 44, flexBasis: "100%", borderRadius: 12, border: `1px solid ${COLORS.border}`, background: "#E7EFDF", color: "#426238", fontWeight: 850, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "8px 10px" }}>
-                  <ShoppingCart size={18} /> {readShoppingRun(user?.id, snapshot) ? (locale === "cr" ? "Repran mon courses" : "Reprendre mes courses") : (locale === "cr" ? "Komanse mon courses" : "Commencer mes courses")}
+                  style={{ minHeight: 44, minWidth: 0, borderRadius: 12, border: `1px solid ${COLORS.border}`, background: "#E7EFDF", color: "#426238", fontWeight: 850, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "8px 6px", fontSize: 13 }} aria-label={readShoppingRun(user?.id, snapshot) ? (locale === "cr" ? "Repran mon courses" : "Reprendre mes courses") : (locale === "cr" ? "Komanse mon courses" : "Commencer mes courses")}>
+                  <ShoppingCart size={16} /> {readShoppingRun(user?.id, snapshot) ? (locale === "cr" ? "Repran" : "Reprendre") : (locale === "cr" ? "Komanse" : "Commencer")}
                 </button>
                 <SmallButton onClick={() => shareSavedSnapshot(snapshot)} icon={<Send size={16} />} label={txt.share} />
                 <SmallButton onClick={() => deleteSnapshot(snapshot.id)} icon={<Trash2 size={16} />} label={isDeleting ? txt.deleting : txt.delete} disabled={isDeleting || editingSnapshot?.id === snapshot.id} danger />
