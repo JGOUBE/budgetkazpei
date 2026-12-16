@@ -220,11 +220,12 @@ const [page, service, migration] = await Promise.all([
   read("supabase/migrations/202608270001_shopping_list_manual_snapshots_retention.sql"),
 ])
 
-assert.match(page, /async function saveCurrentSnapshot\(\)[\s\S]*saveSnapshot\(MANUAL_SAVE_METHOD\)[\s\S]*refreshSnapshots\(\)/)
-assert.match(page, /saveInFlightRef\.current/)
-assert.match(page, /disabled=\{isSaving\}/)
+assert.doesNotMatch(page, /saveCurrentSnapshot|bkp-shopping-save-button/)
+assert.match(page, /createShoppingSnapshotAutosave\(/)
+assert.match(service, /upsert\(row, \{ onConflict: "id", ignoreDuplicates: true \}\)/)
+assert.match(service, /if \(id\) return updateShoppingListSnapshot/)
 assert.match(page, /data-shopping-list-actions/)
-assert.match(page, /repeat\(2, minmax\(0, 1fr\)\)/, "Save and Share must keep two overflow-safe columns on mobile")
+assert.match(page, /repeat\(2, minmax\(0, 1fr\)\)/, "Modify and Start must keep two overflow-safe columns on mobile")
 assert.match(page, /setPreviewSnapshot\(snapshot\)/, "Saved snapshots must remain viewable")
 assert.match(page, /previewSnapshot\.items\.map/, "The detail view must display saved items")
 assert.match(service, /shareMethod = MANUAL_SAVE_METHOD/)

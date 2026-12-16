@@ -150,7 +150,10 @@ import {createShoppingSnapshotAutosave,readPendingShoppingSnapshot,writePendingS
   writePendingShoppingSnapshot({...owner,items:null})
   assert.equal(readPendingShoppingSnapshot(owner),null)
 }
-assert.match(page, /!editingSnapshot && <button className="bkp-shopping-save-button"/)
+assert.doesNotMatch(page, /bkp-shopping-save-button|saveCurrentSnapshot/)
+assert.match(page, /if \(!user\?\.id \|\| !snapshotsReady \|\| editingSnapshot \|\| !items\.length/)
+assert.match(page, /saveShoppingListSnapshot\(\{ \.\.\.payload, title: snapshot\.title/)
+assert.match(page, /window\.localStorage\.setItem\(draftKey, snapshot\.id\)/)
 assert.doesNotMatch(page, /Terminer les modifications|confirmSnapshotEdit/)
 assert.match(page, /autoSaveRef\.current\.enqueue/)
 assert.match(page, /if \(!editingSnapshot\) saveShoppingListDraft/)

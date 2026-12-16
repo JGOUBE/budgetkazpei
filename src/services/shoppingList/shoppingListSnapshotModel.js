@@ -60,18 +60,20 @@ function pendingSnapshotKey(userId, id) {
 export function readPendingShoppingSnapshot({ userId, id, storage } = {}) {
   if (!userId || !id) return null
   try {
-    const row = JSON.parse((storage ?? globalThis.sessionStorage)?.getItem(pendingSnapshotKey(userId,id)) || "null")
+    const key = pendingSnapshotKey(userId,id)
+    const row = JSON.parse((storage ?? globalThis.localStorage)?.getItem(key) ?? (!storage ? globalThis.sessionStorage?.getItem(key) : null) ?? "null")
     return Array.isArray(row?.items) ? row.items : null
   } catch { return null }
 }
 export function writePendingShoppingSnapshot({ userId, id, items, storage } = {}) {
   if (!userId || !id) return false
   try {
-    const target = storage ?? globalThis.sessionStorage
+    const target = storage ?? globalThis.localStorage
     if (!target) return false
     const key = pendingSnapshotKey(userId,id)
     if (items === null) target.removeItem(key)
     else target.setItem(key,JSON.stringify({items}))
+    if (!storage) globalThis.sessionStorage?.removeItem(key)
     return true
   } catch { return false }
 }
