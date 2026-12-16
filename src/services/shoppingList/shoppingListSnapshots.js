@@ -100,14 +100,14 @@ export async function saveShoppingListSnapshot({
   missingPriceCount = 0,
   totalItems = 0,
   shareMethod = MANUAL_SAVE_METHOD,
+  id,
 }) {
   if (!userId) return null
 
   const snapshotItems = cloneShoppingListSnapshotItems(items)
 
-  const { data, error } = await supabase
-    .from("shopping_list_snapshots")
-    .insert({
+  const row = {
+      ...(id ? { id } : {}),
       user_id: userId,
       title,
       items: snapshotItems,
@@ -117,12 +117,18 @@ export async function saveShoppingListSnapshot({
       shared_at: shareMethod === MANUAL_SAVE_METHOD ? null : nowIso(),
       share_method: shareMethod,
       status: "active",
-    })
-    .select("*")
-    .single()
+  }
+  const table = supabase.from("shopping_list_snapshots")
+  const request = id
+    ? table.upsert(row, { onConflict: "id", ignoreDuplicates: true })
+    : table.insert(row)
+  const { data, error } = await request.select("*").maybeSingle()
 
   if (error) throw error
-  return normalizeSnapshot(data)
+  if (data) return normalizeSnapshot(data)
+  // A retry after a lost response must update the original list, never create a duplicate.
+  if (id) return updateShoppingListSnapshot({ userId, id, items, totalEstimated, missingPriceCount, totalItems })
+  throw new Error("snapshot_not_saved")
 }
 
 export async function markShoppingListSnapshotDeleted({ userId, id }) {
