@@ -6,7 +6,8 @@ import {
 import { classifyReceipt } from "./receiptClassifier"
 import { syncShoppingItemsFromReceipt } from "../../features/shopping/services/shoppingEngine"
 import { createScanMetric } from "./scanUsageService"
-import { syncAnonymizedMarketReceipt } from "./marketObservationService"
+import { syncAnonymizedMarketReceipt, syncVerifiedReceiptCatalogOnly } from "./marketObservationService"
+import { canSyncBalancedReceiptCatalog } from "./receiptCatalogSyncPolicy.js"
 import { isItemEligibleForSmartShopping } from "./receiptRules"
 
 type PythonScanPersistenceStatus =
@@ -28,6 +29,7 @@ type PythonScanPersistenceServices = {
   validateReceipt: typeof validateReceipt
   syncShoppingItemsFromReceipt: typeof syncShoppingItemsFromReceipt
   syncAnonymizedMarketReceipt: typeof syncAnonymizedMarketReceipt
+  syncVerifiedReceiptCatalogOnly: typeof syncVerifiedReceiptCatalogOnly
   createScanMetric: typeof createScanMetric
   now: () => number
 }
@@ -70,6 +72,7 @@ const defaultServices: PythonScanPersistenceServices = {
   validateReceipt,
   syncShoppingItemsFromReceipt,
   syncAnonymizedMarketReceipt,
+  syncVerifiedReceiptCatalogOnly,
   createScanMetric,
   now: () => performance.now(),
 }
@@ -504,6 +507,16 @@ export async function persistPythonScanResult({
       && persistableItems.length > 0
     ) {
       marketResult = await activeServices.syncAnonymizedMarketReceipt(currentReceipt.id)
+    } else if (trustedShoppingItems.length > 0 && shoppingItems.length > 0 &&
+      pythonStatus(draft) !== "needs_review" &&
+      canSyncBalancedReceiptCatalog(draftToPersist, persistableItems)) {
+      // The Python scanner intentionally disables collective market observations.
+      // A balanced receipt can still feed the independent, guarded catalog path.
+      try {
+        await activeServices.syncVerifiedReceiptCatalogOnly(currentReceipt.id)
+      } catch (error) {
+        console.warn("[scanner] catalog synchronization unavailable", error)
+      }
     }
 
     const importDurationMs = Math.round(activeServices.now() - startedAt)

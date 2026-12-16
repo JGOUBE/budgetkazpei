@@ -26,6 +26,8 @@ try {
     if (-not [Environment]::GetEnvironmentVariable($name) -and -not (Test-Path '.env.local') -and -not (Test-Path '.env.production.local')) { throw "Missing production configuration: $name" }
   }
   Invoke-Checked npm.cmd @('ci')
+  Invoke-Checked npm.cmd @('run','test:receipt-scanner-front')
+  Invoke-Checked npm.cmd @('run','test:shopping-list-snapshots')
   Invoke-Checked npm.cmd @('run','build')
   Invoke-Checked npx.cmd @('cap','sync','android')
   $gradle = Join-Path $root 'android/app/build.gradle'

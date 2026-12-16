@@ -1,0 +1,33 @@
+name: Receipt catalog regression
+on:
+  push:
+    branches:
+      - fix/receipt-shopping-search-20261215
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/services/scan/**'
+      - 'src/services/shoppingList/**'
+      - 'supabase/functions/market-record-observations/**'
+      - 'scripts/run-shopping-query-relevance-tests.mjs'
+      - '.github/workflows/receipt-catalog-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: https://ci.example.invalid
+      VITE_SUPABASE_ANON_KEY: ci-dummy-anon-key-no-real-account
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:shopping-query-relevance
+      - run: npm run test:receipt-scanner-front
+      - run: npm run test:market
+      - run: npm run build

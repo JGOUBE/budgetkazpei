@@ -1,3 +1,4 @@
+import { PREMIUM_PLUS_SAFETY_SCAN_LIMIT } from "../../config/plans.js"
 import { formatReceiptQuotaLabelFr, resolveReceiptQuotaState } from "../../features/receipts/hooks/useReceiptQuota"
 import { MONTHLY_SCAN_QUOTA_MESSAGE, ReceiptScannerApiError, scanLongReceiptWithApi, scanSingleReceiptWithApi } from "./receiptScannerApi"
 import {
@@ -146,6 +147,7 @@ function createPersistenceMocks(options: { failAt?: string, delayCreate?: boolea
     validateReceipt: [],
     syncShoppingItemsFromReceipt: [],
     syncAnonymizedMarketReceipt: [],
+    syncVerifiedReceiptCatalogOnly: [],
     createScanMetric: [],
   }
   let receiptIndex = 0
@@ -185,6 +187,11 @@ function createPersistenceMocks(options: { failAt?: string, delayCreate?: boolea
         calls.syncAnonymizedMarketReceipt.push({ receiptId })
         maybeFail("syncAnonymizedMarketReceipt")
         return { ok: true }
+      },
+      syncVerifiedReceiptCatalogOnly: async (receiptId: string) => {
+        calls.syncVerifiedReceiptCatalogOnly.push({ receiptId })
+        maybeFail("syncVerifiedReceiptCatalogOnly")
+        return { ok: true, scheduled: true }
       },
       createScanMetric: async (args: any) => {
         calls.createScanMetric.push(args)
@@ -231,29 +238,29 @@ export async function runReceiptScannerFrontRegressionFixtures(): Promise<Regres
     source: "scan_usage",
   })
   results.push(assertEqual("quota-free-server-plan", freeQuota.plan, "free"))
-  results.push(assertEqual("quota-free-1-on-1-label", formatReceiptQuotaLabelFr(freeQuota), "Analyses IA : 1 / 1 — Gratuit"))
+  results.push(assertEqual("quota-free-discovery-label", formatReceiptQuotaLabelFr(freeQuota), "Scanner découverte"))
   const premiumQuota = resolveReceiptQuotaState({
     usage: { used: 9, aiUsed: 9, manualUsed: 0, plan: "premium" },
     fallbackPlan: "free",
     source: "scan_usage",
   })
-  results.push(assertEqual("quota-premium-9-on-10-label", formatReceiptQuotaLabelFr(premiumQuota), "Analyses IA : 9 / 10 — Premium"))
+  results.push(assertEqual("quota-premium-commercial-label", formatReceiptQuotaLabelFr(premiumQuota), "Scanner Premium"))
   const premiumPlusQuota = resolveReceiptQuotaState({
     usage: { used: 27, aiUsed: 27, manualUsed: 0, plan: "premium_plus" },
     fallbackPlan: "free",
     source: "scan_usage",
   })
   const premiumPlusLabel = formatReceiptQuotaLabelFr(premiumPlusQuota)
-  results.push(assertEqual("quota-premium-plus-unlimited-label", premiumPlusLabel, "Analyses IA illimitées — Premium+"))
+  results.push(assertEqual("quota-premium-plus-commercial-label", premiumPlusLabel, "Scanner Premium"))
   results.push(assertFalse("quota-premium-plus-label-hides-digits", /\d/.test(premiumPlusLabel)))
-  results.push(assertFalse("quota-premium-plus-label-hides-safety-limit", premiumPlusLabel.includes("50")))
+  results.push(assertFalse("quota-premium-plus-label-hides-safety-limit", premiumPlusLabel.includes(String(PREMIUM_PLUS_SAFETY_SCAN_LIMIT))))
   const premiumPlusSafetyQuota = resolveReceiptQuotaState({
-    usage: { used: 50, aiUsed: 50, manualUsed: 0, plan: "premium_plus" },
+    usage: { used: PREMIUM_PLUS_SAFETY_SCAN_LIMIT, aiUsed: PREMIUM_PLUS_SAFETY_SCAN_LIMIT, manualUsed: 0, plan: "premium_plus" },
     fallbackPlan: "free",
     source: "scan_usage",
   })
   results.push(assertTrue("quota-premium-plus-safety-flag", premiumPlusSafetyQuota.safetyLimitReached))
-  results.push(assertEqual("quota-premium-plus-safety-label-stays-commercial", formatReceiptQuotaLabelFr(premiumPlusSafetyQuota), "Analyses IA illimitées — Premium+"))
+  results.push(assertEqual("quota-premium-plus-safety-label-stays-commercial", formatReceiptQuotaLabelFr(premiumPlusSafetyQuota), "Scanner Premium"))
   results.push(assertTrue("quota-refresh-after-python-success", shouldRefreshQuotaAfterPythonScan({ engineUsed: "python" })))
 
   const quotaApiError = new ReceiptScannerApiError({
@@ -725,6 +732,39 @@ export async function runReceiptScannerFrontRegressionFixtures(): Promise<Regres
   results.push(assertEqual("persist-trusted-market-service-only", trustedPersistenceMocks.calls.syncAnonymizedMarketReceipt.length, 1))
   results.push(assertEqual("persist-trusted-not-user-validated", trustedPersistenceMocks.calls.validateReceipt[0]?.items?.[0]?.item_status, "trusted"))
 
+  // A fully reconciled ticket may still have the Python partial status because
+  // of line-level warnings. The independent catalog path must not be blocked.
+  const balancedPartialResponse: ReceiptScanResponse = {
+    ...mixedPartialResponse,
+    should_feed_market_database: false,
+    should_feed_verified_articles: true,
+    budget_amount: 10.5,
+    unattributed_amount: null,
+    receipt: {
+      ...mixedPartialResponse.receipt,
+      declared_item_count: 2,
+      counted_quantity: 2,
+      product_line_count: 2,
+      items_total: 10.5,
+      article_total: 10.5,
+      immediate_discount_total: 0,
+      payable_total: 10.5,
+      total: 10.5,
+    },
+  }
+  const balancedPartialDraft = mapPythonScanToDraft(balancedPartialResponse)
+  const balancedPartialMocks = createPersistenceMocks()
+  const balancedPartialSaved = await persistPythonScanResult({
+    userId: "user-1",
+    draft: balancedPartialDraft,
+    items: balancedPartialDraft.items,
+    state: createPythonScanPersistenceState(),
+    services: balancedPartialMocks.services,
+  })
+  results.push(assertEqual("balanced-partial-saved", balancedPartialSaved.status, "saved"))
+  results.push(assertEqual("balanced-partial-catalog-only", balancedPartialMocks.calls.syncVerifiedReceiptCatalogOnly.length, 1))
+  results.push(assertEqual("balanced-partial-market-still-blocked", balancedPartialMocks.calls.syncAnonymizedMarketReceipt.length, 0))
+
   const partialPersistenceMocks = createPersistenceMocks()
   const partialDraft = mapPythonScanToDraft(partialResponse)
   const partialPersisted = await persistPythonScanResult({
@@ -760,6 +800,7 @@ export async function runReceiptScannerFrontRegressionFixtures(): Promise<Regres
   results.push(assertEqual("persist-partial-mixed-shopping-fed", mixedPartialPersistenceMocks.calls.syncShoppingItemsFromReceipt.length, 1))
   results.push(assertEqual("persist-partial-mixed-shopping-count", mixedPartialPersistenceMocks.calls.syncShoppingItemsFromReceipt[0]?.items?.length, 1))
   results.push(assertEqual("persist-partial-mixed-no-market", mixedPartialPersistenceMocks.calls.syncAnonymizedMarketReceipt.length, 0))
+  results.push(assertEqual("unbalanced-partial-no-catalog", mixedPartialPersistenceMocks.calls.syncVerifiedReceiptCatalogOnly.length, 0))
 
   const discountedPersistenceMocks = createPersistenceMocks()
   const discountedPersisted = await persistPythonScanResult({
