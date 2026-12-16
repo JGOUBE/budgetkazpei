@@ -8,6 +8,7 @@ const COPY = {
     close: "Fermer le guide",
     done: "J’ai compris",
     intro: "Posez le ticket à plat, sous une bonne lumière. Gardez votre téléphone bien au-dessus du ticket.",
+    wrinkled: "Un ticket légèrement froissé reste exploitable. Le scanner peut reconnaître tout ou partie des articles selon ce qui reste lisible. Essayez de l’aplatir au mieux.",
     good: "À faire",
     bad: "À éviter",
     orientation: "Ticket à la verticale",
@@ -21,7 +22,7 @@ const COPY = {
     clarityBad: "Flou, ombre ou reflet",
     formatTitle: "Choisissez le bon format",
     small: "Petit ticket : 1 photo",
-    smallHint: "Tout le ticket doit être lisible sur une seule photo.",
+    smallHint: "Cadrez le ticket entier, avec le texte le plus lisible possible.",
     medium: "Ticket moyen : 2 photos",
     large: "Grand ticket : 3 photos",
     overlap: "Prenez les photos de haut en bas. Faites apparaître quelques lignes communes sur deux photos successives.",
@@ -38,6 +39,7 @@ const COPY = {
     close: "Ferm lo gid",
     done: "Moin la konpran",
     intro: "Poz out tiké a pla, dann in landroi bien éclairé. Gard out téléfone bien an-dési tiké-la.",
+    wrinkled: "In tiké in pé froasé i pé servi kanmèm. Lo scanner i pé rekonèt tout ou in parti bann lartik dapré sa i pé lir. Éséy aplati ali otan k’ou pé.",
     good: "Fé komsa",
     bad: "Pa fé komsa",
     orientation: "Tiké dann bon sans",
@@ -51,7 +53,7 @@ const COPY = {
     clarityBad: "Flou, lonbraz ou reflé",
     formatTitle: "Swazi lo bon forma",
     small: "Ti tiké : 1 foto",
-    smallHint: "Tout tiké-la i doi lir dann in sèl foto.",
+    smallHint: "Met tout tiké-la dann in sèl foto, ek bann lékritir pli net posib.",
     medium: "Tiké mwayin : 2 foto",
     large: "Gran tiké : 3 foto",
     overlap: "Pran bann foto depi lo o ziska lo ba. Fé kèk linn parèt dann dé foto i suiv.",
@@ -149,6 +151,7 @@ export default function ReceiptScanGuide({ isKreol = false }) {
           </header>
           <div className="bkp-scan-guide-content">
             <p>{copy.intro}</p>
+            <p>{copy.wrinkled}</p>
             {[
               [copy.orientation, copy.orientationGood, copy.orientationBad, "sideways"],
               [copy.framing, copy.framingGood, copy.framingBad, "cropped"],
