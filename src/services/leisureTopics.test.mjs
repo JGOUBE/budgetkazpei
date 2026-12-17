@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { getLeisureTopics, matchesLeisureTopic, LEISURE_TOPIC_OPTIONS } from "../src/services/leisureTopics.mjs"
+import { getLeisureTopics, matchesLeisureTopic, LEISURE_TOPIC_OPTIONS } from "./leisureTopics.mjs"
 import { readFileSync } from "node:fs"
 const make = (title, tags = [], content_kind_resolved = "event", description = "") => ({
   title, tags, normalized_category: "leisure", content_kind_resolved, description,
@@ -27,7 +27,7 @@ assert.equal(permanent.find(t=>t.id==="all").count,2)
 assert.equal(permanent.find(t=>t.id==="water").count,2)
 assert.equal(permanent.some(t=>t.id==="year_end"),false)
 assert.ok(LEISURE_TOPIC_OPTIONS.every(t => t.fr && t.kr))
-const page = readFileSync(new URL("../src/pages/GoodDealsPage.jsx",import.meta.url),"utf8")
+const page = readFileSync(new URL("../pages/GoodDealsPage.jsx",import.meta.url),"utf8")
 assert.match(page,/matchesLeisureTopic\(deal, leisureTopic\)/)
 assert.match(page,/getLeisureTopics\(geographicallyVisibleDeals, leisureView\)/)
 assert.match(page,/includeRetailPromotions: false/)
