@@ -79,6 +79,7 @@ _STORE_CANONICAL_NAMES = (
     ("RUN MARKET", "Run Market"),
     ("RUNMARKET", "Run Market"),
     ("INTERMARCHE", "Intermarché"),
+    ("INTER MARCHE", "Intermarché"),
     ("SUPER U", "Super U"),
     ("HYPER U", "Hyper U"),
     ("U EXPRESS", "U Express"),
@@ -1080,6 +1081,11 @@ class ReceiptParserFR:
             for line in lines[:12]
         ]
 
+        # A printed Intermarché banner takes precedence over old product branding.
+        if any(re.match(r"^INTER[ -]?MARCHE(?:[ -]|$)", normalized)
+               for _, normalized in header):
+            return "Intermarché"
+
         # Split logos are common: "Carrefour" then "market" on the next OCR
         # row. Resolve the pair before the generic single-line dictionary.
         for index, (_, normalized) in enumerate(header):
@@ -1105,6 +1111,13 @@ class ReceiptParserFR:
                 if signal in normalized:
                     return canonical
 
+        # CLA is the confirmed legal/receipt label of the Saint-Leu store.
+        # Do not relabel historic tickets carrying explicit Leader Price branding.
+        if (any(re.match(r"^CLA[ -]+(?:SAINT|ST)[ -]+LEU(?:[ -]|$)", normalized)
+                for _, normalized in header)
+                or any(normalized == "CLA" for _, normalized in header[:3])):
+            return "Intermarché"
+
         for line in lines[:8]:
             text_value = _strip_product_marker(line.text.strip())
             normalized = _normalized_upper(text_value)
@@ -1126,6 +1139,11 @@ class ReceiptParserFR:
             return None
 
         store_normalized = _normalized_upper(store_name)
+        if store_normalized == "INTERMARCHE" and any(
+            re.search(r"\b(?:SAINT|ST)[ -]+LEU\b", _normalized_upper(line.text))
+            for line in lines[:12]
+        ):
+            return "Saint-Leu"
 
         for line in lines[:10]:
             text = line.text.strip()

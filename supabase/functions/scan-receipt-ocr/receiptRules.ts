@@ -523,11 +523,21 @@ export function extractTrustedTotal(text = ""): TrustedTotal {
 
 export function normalizeStoreName(text = "") {
   const clean = compactLine(text)
+  // Match a printed merchant header, not CLA inside unrelated product text.
+  const header = String(text || "").split(/\r?\n/).slice(0, 12).map(compactLine).filter(Boolean)
+  const intermarcheHeader = header.find(line => /^inter[ -]?marche(?:[ -]|$)/.test(line))
+  const saintLeuHeader = header.some(line => /\b(?:saint|st)[ -]+leu\b/.test(line))
+  if (intermarcheHeader) {
+    return { store_name: "Intermarché", normalized_store_name: "intermarche", store_location: saintLeuHeader ? "Saint-Leu" : "" }
+  }
   if ((clean.includes("leader price") || clean.includes("leaderprice") || clean.includes("leader pr1ce")) && (clean.includes("saint leu") || clean.includes("saint-leu"))) {
     return { store_name: "Leader Price Saint-Leu", normalized_store_name: "leader price", store_location: "Saint-Leu" }
   }
   if (clean.includes("leader price") || clean.includes("leaderprice") || clean.includes("leader pr1ce")) {
     return { store_name: "Leader Price", normalized_store_name: "leader price", store_location: "" }
+  }
+  if (header.some(line => /^cla[ -]+(?:saint|st)[ -]+leu(?:[ -]|$)/.test(line)) || header.slice(0, 3).includes("cla")) {
+    return { store_name: "Intermarché", normalized_store_name: "intermarche", store_location: saintLeuHeader ? "Saint-Leu" : "" }
   }
   if ((clean.includes("leclerc") || clean.includes("lecierc")) && clean.includes("le portail")) {
     return { store_name: "E.Leclerc Le Portail", normalized_store_name: "e.leclerc", store_location: "Le Portail" }
