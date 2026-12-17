@@ -1,5 +1,21 @@
 {
   "appId": "com.budgetkazpei.app",
   "appName": "BudgetKazPei",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "",
+      "channelUrl": "",
+      "allowModifyUrl": false,
+      "httpsOnly": true,
+      "allowHttpsToHttpRedirect": false,
+      "autoDeletePrevious": false,
+      "autoDeleteFailed": true,
+      "resetWhenUpdate": true,
+      "appReadyTimeout": 20000,
+      "allowPreview": false
+    }
+  }
 }

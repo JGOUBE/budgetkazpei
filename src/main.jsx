@@ -5,6 +5,7 @@ import "./index.css"
 import "./styles/budgetkazpei-2026.css"
 import "./styles/budgetkazpei-refinement.css"
 import App from "./App.jsx"
+import AndroidLiveUpdate from "./components/system/AndroidLiveUpdate.jsx"
 import ErrorBoundary from "./components/system/ErrorBoundary.jsx"
 import { ThemeProvider } from "./styles/ThemeProvider.jsx"
 import { AuthProvider } from "./context/AuthContext.jsx"
@@ -29,10 +30,11 @@ createRoot(rootElement).render(
     <ThemeProvider>
       <AuthProvider>
         <ErrorBoundary>
-          <><App /><PwaInstallBanner /></>
+          <><App /><PwaInstallBanner /><AndroidLiveUpdate /></>
         </ErrorBoundary>
       </AuthProvider>
     </ThemeProvider>
   </StrictMode>
 )
+
 
