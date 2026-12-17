@@ -3,6 +3,7 @@ import { BkIcons } from "../components/icons-budgetkazpei"
 import { loadPublishedGoodDeals } from "../services/retail/retailPromotionService"
 import { supabase } from "../services/supabase"
 import { LEISURE_PHOTOS, getLeisurePhoto } from "../services/leisurePhotos.mjs"
+import { getLeisureTopics, matchesLeisureTopic } from "../services/leisureTopics.mjs"
 import { createColorAliases } from "../styles/designSystem"
 import { useTheme } from "../styles/ThemeProvider"
 
@@ -1323,7 +1324,7 @@ function CategoryButton({ option, active, isKreol, onClick }) {
   )
 }
 
-function LeisureModeSelector({ activeMode, counts, isKreol, isMobile, onChange }) {
+function LeisureModeSelector({ activeMode, counts, isKreol, isMobile, onChange, topics, activeTopic, onTopicChange }) {
   const pageTheme = getGoodDealsThemeStyles()
 
   return (
@@ -1399,6 +1400,17 @@ function LeisureModeSelector({ activeMode, counts, isKreol, isMobile, onChange }
           )
         })}
       </div>
+
+      <label className="bkp-category-select-wrap" style={{ display: "block", marginTop: 14 }}>
+        <span style={{ display: "block", color: COLORS.text, fontSize: 13, fontWeight: 950, marginBottom: 7 }}>
+          {isKreol ? "Tém out sorti" : "Thème de la sortie"}
+        </span>
+        <select className="bkp-category-select" value={activeTopic} onChange={event => onTopicChange(event.target.value)}>
+          {topics.map(topic => (
+            <option key={topic.id} value={topic.id}>{isKreol ? topic.kr : topic.fr} ({topic.count})</option>
+          ))}
+        </select>
+      </label>
     </div>
   )
 }
@@ -1651,6 +1663,7 @@ function EmptyDealsState({
   isMobile,
   contentKind = "",
   hasShoppingSearchFilters = false,
+  hasLeisureTopicFilter = false,
 }) {
   const pageTheme = getGoodDealsThemeStyles()
 
@@ -1683,7 +1696,9 @@ function EmptyDealsState({
       </div>
 
       <h2 style={{ margin: 0, color: COLORS.text, fontSize: isMobile ? 21 : 25, fontWeight: 950 }}>
-        {hasShoppingSearchFilters
+        {hasLeisureTopicFilter
+          ? isKreol ? "Pa na sorti pou sa tém-la pou linstan" : "Aucune sortie pour ce thème pour le moment"
+          : hasShoppingSearchFilters
           ? isKreol
             ? "Nou la pa trouvé promo i korespond ek out recherche."
             : "Aucune promotion ne correspond à votre recherche."
@@ -1701,7 +1716,9 @@ function EmptyDealsState({
       </h2>
 
       <p style={{ margin: "10px auto 0", maxWidth: 620, color: COLORS.muted, fontSize: 14, lineHeight: 1.65 }}>
-        {hasShoppingSearchFilters
+        {hasLeisureTopicFilter
+          ? isKreol ? "Swazi in ot tém, in ot kominn ou tout bann tém." : "Choisissez un autre thème, une autre commune ou tous les thèmes."
+          : hasShoppingSearchFilters
           ? isKreol
             ? "Chanj out recherche ou efase bann filt pou revoir toute bann promo disponible."
             : "Modifiez votre recherche ou effacez les filtres pour revoir toutes les promotions disponibles."
@@ -1874,6 +1891,7 @@ export default function GoodDealsPage({
   const isKreol = isKreolLanguage(language)
   const [activeCategory, setActiveCategory] = useState("")
   const [leisureView, setLeisureView] = useState("event")
+  const [leisureTopic, setLeisureTopic] = useState("all")
   const [shoppingView, setShoppingView] = useState("product_promotion")
   const [shoppingProductCategory, setShoppingProductCategory] = useState("all")
   const [shoppingSearch, setShoppingSearch] = useState("")
@@ -2013,6 +2031,8 @@ export default function GoodDealsPage({
       )
   }, [geographicallyVisibleDeals])
 
+  const leisureTopics = useMemo(() => getLeisureTopics(geographicallyVisibleDeals, leisureView), [geographicallyVisibleDeals, leisureView])
+
   const shoppingCounts = useMemo(() => {
     return geographicallyVisibleDeals
       .filter(deal => deal.normalized_category === "shopping")
@@ -2073,7 +2093,7 @@ export default function GoodDealsPage({
       .filter(deal => activeCategory === "all" || deal.normalized_category === activeCategory)
       .filter(deal => {
         if (activeCategory === "leisure") {
-          return deal.content_kind_resolved === leisureView
+          return deal.content_kind_resolved === leisureView && matchesLeisureTopic(deal, leisureTopic)
         }
 
         if (activeCategory === "shopping") {
@@ -2109,6 +2129,7 @@ export default function GoodDealsPage({
     activeCategory,
     geographicallyVisibleDeals,
     leisureView,
+    leisureTopic,
     shoppingProductCategory,
     shoppingSearch,
     shoppingView,
@@ -2285,7 +2306,7 @@ export default function GoodDealsPage({
               onChange={event => {
                 const id = event.target.value
                 setActiveCategory(id)
-                if (id !== "leisure") setLeisureView("event")
+                if (id !== "leisure") { setLeisureView("event"); setLeisureTopic("all") }
                 if (id !== "shopping") setShoppingView("product_promotion")
               }}
             >
@@ -2305,7 +2326,7 @@ export default function GoodDealsPage({
                 isKreol={isKreol}
                 onClick={() => {
                   setActiveCategory(activeCategory === option.id ? "" : option.id)
-                  if (option.id !== "leisure") setLeisureView("event")
+                  if (option.id !== "leisure") { setLeisureView("event"); setLeisureTopic("all") }
                   if (option.id !== "shopping") setShoppingView("product_promotion")
                 }}
               />
@@ -2321,7 +2342,10 @@ export default function GoodDealsPage({
           counts={leisureCounts}
           isKreol={isKreol}
           isMobile={isMobile}
-          onChange={setLeisureView}
+          topics={leisureTopics}
+          activeTopic={leisureTopic}
+          onTopicChange={setLeisureTopic}
+          onChange={mode => { if (mode !== leisureView) { setLeisureView(mode); setLeisureTopic("all") } }}
         />
       )}
 
@@ -2379,6 +2403,7 @@ export default function GoodDealsPage({
           isKreol={isKreol}
           isMobile={isMobile}
           hasShoppingSearchFilters={hasActiveShoppingSearchFilters}
+          hasLeisureTopicFilter={activeCategory === "leisure" && leisureTopic !== "all"}
           contentKind={
             activeCategory === "leisure"
               ? leisureView
