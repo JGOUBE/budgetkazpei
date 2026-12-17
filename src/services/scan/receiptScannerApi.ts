@@ -1,4 +1,5 @@
 import { supabase } from "../supabase"
+import { normalizeStoreName } from "./receiptRules"
 import { PREMIUM_PLUS_SAFETY_MESSAGE } from "../../config/plans"
 import type { LongReceiptFiles, LongReceiptSegments, ReceiptScanError, ReceiptScanResponse } from "./receiptScannerTypes"
 
@@ -191,6 +192,21 @@ function isValidScanResponse(payload: any): payload is ReceiptScanResponse {
   )
 }
 
+// Normalize the merchant before showing a Python OCR preview or saving a draft.
+export function normalizeIntermarcheScanResponse(payload: ReceiptScanResponse): ReceiptScanResponse {
+  const original = payload.receipt.store_name || ""
+  const store = normalizeStoreName(original)
+  if (store.normalized_store_name !== "intermarche") return payload
+  return {
+    ...payload,
+    receipt: {
+      ...payload.receipt,
+      store_name: "Intermarché",
+      store_location: store.store_location || payload.receipt.store_location || null,
+    },
+  }
+}
+
 async function postScan(path: string, formData: FormData, options: ReceiptScannerApiOptions = {}): Promise<ReceiptScanResponse> {
   const config = getReceiptScannerApiConfig()
   const apiUrl = String(options.apiUrl || config.apiUrl).replace(/\/+$/, "")
@@ -219,7 +235,7 @@ async function postScan(path: string, formData: FormData, options: ReceiptScanne
     if (!isValidScanResponse(payload)) {
       throw localError("invalid_response")
     }
-    return payload
+    return normalizeIntermarcheScanResponse(payload)
   } catch (error) {
     if (error instanceof ReceiptScannerApiError) throw error
     throw new ReceiptScannerApiError(networkError(error))
