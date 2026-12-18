@@ -35,6 +35,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
+            "https://localhost",
             "https://budgetkazpei.re",
             "https://www.budgetkazpei.re",
             "https://budgetkazpei.vercel.app",
